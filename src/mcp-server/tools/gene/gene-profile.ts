@@ -75,7 +75,6 @@ export function describeProfile(
   });
   return {
     ...geneIdentity(resolved),
-    ...(gene.description && { description: gene.description }),
     synonyms: [...gene.synonyms],
     ...given({ chromosome: textOf(row.get(COLUMN.chromosome)) }),
     protein_classes: proteinClasses,

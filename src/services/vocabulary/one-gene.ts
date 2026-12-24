@@ -37,7 +37,7 @@ export function requireGene(snapshot: Snapshot, input: string): ResolvedGene {
   throw notFound(
     missed.some(({ sharedBy }) => sharedBy !== undefined)
       ? describeShared(missed)
-      : `The Human Protein Atlas has no record of "${input}".${nearest.length > 0 ? ` Did you mean ${oneOf.format(nearest)}?` : ''}`,
+      : `The Human Protein Atlas lists no gene under "${input}".${nearest.length > 0 ? ` Did you mean ${oneOf.format(nearest)}?` : ''}`,
     { reason: 'gene_not_found', input, nearest },
   );
 }

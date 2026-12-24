@@ -46,7 +46,10 @@ export const getCancerEvidenceTool = tool('hpa_get_cancer_evidence', {
     'Read what the Human Protein Atlas holds on up to 20 human genes in cancer: association with patient survival, protein change between tumor and normal tissue, antibody staining across tumor patients, and RNA specificity among cancers. Name one cancer or read all of them. To find genes by survival or tumor protein change, use hpa_search_genes.',
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: true },
   input: z.object({
-    genes: geneListInput(20, 'Symbol, synonym, Ensembl gene ID, or UniProt accession.'),
+    genes: geneListInput(
+      20,
+      'Symbol, synonym, Ensembl gene ID, or UniProt accession. For a protein name from a paper, pass the symbol: CDH1 for E-cadherin.',
+    ),
     cancer: optionalText(
       "Plain name such as pancreatic cancer, or a dataset's own label such as Lung Adenocarcinoma. Leave out for every cancer.",
     ),

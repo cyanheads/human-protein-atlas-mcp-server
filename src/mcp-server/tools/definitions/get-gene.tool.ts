@@ -36,7 +36,10 @@ export const getGeneTool = tool('hpa_get_gene', {
     'Profile up to 20 human genes: what each one is, its protein classes, how the Human Protein Atlas classifies its expression in every resource, where the protein sits in the cell, its published level in blood, and how reliable the antibody evidence is. Optional sections add antibody validation, staining summaries, isoforms, orthologs, and interaction partners. For values in each tissue or cell type, use hpa_get_expression.',
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: true },
   input: z.object({
-    genes: geneListInput(20, 'Symbol, synonym, Ensembl gene ID, or UniProt accession.'),
+    genes: geneListInput(
+      20,
+      'Symbol, synonym, Ensembl gene ID, or UniProt accession. For a protein name from a paper, pass the symbol: CDH1 for E-cadherin.',
+    ),
     sections: optionalChoiceList(
       GENE_SECTIONS,
       'More to read for each gene. The first five genes get sections; the rest are listed in deferred.',

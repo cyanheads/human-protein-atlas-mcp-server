@@ -333,13 +333,14 @@ export const searchGenesTool = tool(TOOL_NAME, {
         asked,
         new Set([...found.dropped, ...gone.map(({ ensemblId }) => ensemblId)]),
       );
-      const inputsOf = new Map(asked.genes.map(({ gene, inputs }) => [gene.ensemblId, inputs]));
+      const askedFor = new Map(asked.genes.map((resolved) => [resolved.gene.ensemblId, resolved]));
       const total = found.genes.length - gone.length;
       const nothing =
         found.genes.length === 0 ? await explainNoMatches(scope, search, found) : undefined;
 
       notices.push(
         ...describeUnresolved(resolution),
+        ...(total > 0 && search.query?.notice ? [search.query.notice] : []),
         ...search.clauses.flatMap(({ notice }) => notice ?? []),
         ...(search.sort.notice ? [search.sort.notice] : []),
         ...(input.location_role === 'main' && input.location === undefined
@@ -356,8 +357,8 @@ export const searchGenesTool = tool(TOOL_NAME, {
       return {
         genes: page.flatMap((gene) => {
           const row = rows.get(gene.ensemblId);
-          const inputs = inputsOf.get(gene.ensemblId) ?? [];
-          return row ? describeGene(snapshot, { gene, inputs }, row, shown) : [];
+          const resolved = askedFor.get(gene.ensemblId) ?? { gene, inputs: [] };
+          return row ? describeGene(snapshot, resolved, row, shown) : [];
         }),
         total,
         ...given({ next_offset: nextOffset(offset, page.length, found.genes.length) }),

@@ -333,7 +333,7 @@ describe('sections', () => {
     ]);
     expect(answer.data.not_found).toMatchObject([{ input: 'XIST' }]);
     expect(answer.data.notice).toBe(
-      '"p21" names 3 genes; pass one of the Ensembl IDs in candidates. HPA holds protein-coding genes only and has no record of "XIST". To search gene names and descriptions, use hpa_search_genes with query.',
+      '"p21" names 3 genes; pass one of the Ensembl IDs in candidates. HPA holds protein-coding genes only and lists none under "XIST". Pass the gene symbol if you know it. To search gene names and descriptions, use hpa_search_genes with query.',
     );
     expectSameSurfaces(answer, EMPTY);
   });
@@ -541,7 +541,7 @@ describe('a section that fails', () => {
     expect(answer.data.genes.map(({ symbol }) => symbol)).toEqual(['SLC30A8']);
     expect(answer.data.not_found).toEqual([{ input: 'EGFR', nearest: [] }]);
     expect(answer.data.sections_unavailable).toEqual([]);
-    expect(answer.data.notice).toContain('has no record of "EGFR"');
+    expect(answer.data.notice).toContain('lists none under "EGFR"');
     expectSameSurfaces(answer, EMPTY);
   });
 });
@@ -670,7 +670,7 @@ it('is read again, records too, when HPA moves to another release during the cal
   expect(atlas.urls.filter((url) => url === recordUrl(SLC30A8))).toHaveLength(2);
   const { notice = '' } = answer.data;
   expect(notice).toContain('moved to release 27.0 during this call');
-  expect(notice.split('has no record of "XIST"')).toHaveLength(2);
+  expect(notice.split('lists none under "XIST"')).toHaveLength(2);
   expect(answer.text.split('**Notice:**')).toHaveLength(2);
   expect(answer.text.split('**Credit:**')).toHaveLength(2);
   expectSameSurfaces(answer);

@@ -74,6 +74,45 @@ describe('a gene fits a query', () => {
     expect(found(snapshot, 'l1')).toEqual({ CD274: 4 });
   });
 
+  it('by a letter that is a word of its own, not by one that starts a word', () => {
+    const snapshot = snapshotOf(
+      { symbol: 'CELSR1', description: 'Cadherin EGF LAG seven-pass G-type receptor 1' },
+      { symbol: 'E1', description: 'Cadherin E' },
+      { symbol: 'KRT1', description: 'Keratin 1' },
+      { symbol: 'KRT10', description: 'Keratin 10' },
+    );
+    expect(found(snapshot, 'E-cadherin')).toEqual({ E1: 5 });
+    expect(found(snapshot, 'g type')).toEqual({ CELSR1: 5 });
+    // A digit still starts a number.
+    expect(found(snapshot, 'keratin 1')).toEqual({ KRT1: 2, KRT10: 5 });
+  });
+
+  it('last where the query stops inside a number', () => {
+    const snapshot = snapshotOf(
+      { symbol: 'CD3E' },
+      { symbol: 'CD33' },
+      { symbol: 'CD247', synonyms: ['CD3Z'] },
+      { symbol: 'A', synonyms: ['CD300'] },
+      { symbol: 'B', synonyms: ['CD34', 'CD3-like'] },
+    );
+    expect(found(snapshot, 'CD3')).toEqual({ CD3E: 3, CD247: 4, B: 4, CD33: 5, A: 5 });
+    // Cut in front of a number, not inside it.
+    expect(found(snapshot, 'CD')).toEqual({ CD3E: 3, CD33: 3, CD247: 3, A: 4, B: 4 });
+  });
+
+  it('in British spelling as well', () => {
+    const snapshot = snapshotOf(
+      { symbol: 'TNF', description: 'Tumor necrosis factor' },
+      { symbol: 'HBB', description: 'Hemoglobin subunit beta' },
+      { symbol: 'ESR1', description: 'Estrogen receptor 1' },
+      { symbol: 'PCK1', description: 'Phosphoenolpyruvate carboxykinase 1' },
+    );
+    expect(found(snapshot, 'tumour necrosis factor')).toEqual({ TNF: 2 });
+    expect(found(snapshot, 'Haemoglobin')).toEqual({ HBB: 5 });
+    expect(found(snapshot, 'oestrogen receptor')).toEqual({ ESR1: 5 });
+    expect(found(snapshot, 'phosphoenolpyruvate')).toEqual({ PCK1: 5 });
+  });
+
   it('not at all when the query has no letter or digit', () => {
     for (const query of ['—', '“”', '...']) {
       expect(searchText(BUNDLED_SNAPSHOT, query).size, query).toBe(0);

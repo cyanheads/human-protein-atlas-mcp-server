@@ -52,7 +52,10 @@ export const getExpressionTool = tool(TOOL_NAME, {
     'Read expression values for up to 50 human genes in one or more Human Protein Atlas sources: RNA in tissues, single-cell types, brain, immune cells, and cell lines, and protein by mass spectrometry or antibody staining. Name a tissue or cell type in focus to see how it ranks and what comes next, which is how to judge a marker. Each source has its own unit, so compare inside a source, never across.',
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: true },
   input: z.object({
-    genes: geneListInput(50, 'Symbol, synonym, Ensembl gene ID, or UniProt accession.'),
+    genes: geneListInput(
+      50,
+      'Symbol, synonym, Ensembl gene ID, or UniProt accession. For a protein name from a paper, pass the symbol: CDH1 for E-cadherin.',
+    ),
     sources: optionalChoiceList(
       VALUE_SOURCES,
       'Default tissue_rna, which holds tissues only; name cell_type_rna to see which cell types express a gene. With focus, the default is every source that has a focus name. tissue_rna_hpa, tissue_rna_gtex, and tissue_rna_fantom are read only when named.',

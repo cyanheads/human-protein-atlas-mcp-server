@@ -29,6 +29,7 @@ export const renderDiseaseProteins = (result: DiseaseOutput): string =>
       table(
         [
           'Protein',
+          'Description',
           'Disease',
           'Disease class',
           'Control',
@@ -42,9 +43,11 @@ export const renderDiseaseProteins = (result: DiseaseOutput): string =>
           'Ensembl ID',
           'UniProt',
           'Asked as',
+          'Also a synonym of',
         ],
         result.rows.map((row) => [
           link(row.symbol, row.page_url),
+          row.description,
           row.disease,
           row.disease_class,
           row.control,
@@ -58,6 +61,7 @@ export const renderDiseaseProteins = (result: DiseaseOutput): string =>
           row.ensembl_id,
           row.uniprot,
           row.inputs,
+          row.also_synonym_of,
         ]),
       ),
     ),

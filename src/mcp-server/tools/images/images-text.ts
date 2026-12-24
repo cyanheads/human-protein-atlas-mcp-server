@@ -28,9 +28,11 @@ const renderImages = (result: ImagesOutput): string =>
   sections(
     heading(2, `${result.symbol}: ${KIND_TITLE[result.kind]}`),
     facts(
+      ['Description', result.description],
       ['Ensembl ID', result.ensembl_id],
       ['UniProt', result.uniprot],
       ['Asked as', result.inputs],
+      ['Also a synonym of', result.also_synonym_of],
     ),
     facts(
       ['Kind', result.kind],

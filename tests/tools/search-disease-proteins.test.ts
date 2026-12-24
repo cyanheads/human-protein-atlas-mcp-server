@@ -67,6 +67,7 @@ describe('with the profiles loaded', () => {
             symbol: 'PAEP',
             ensembl_id: 'ENSG00000122133',
             uniprot: ['P09466'],
+            description: 'Progestagen associated endometrial protein',
             disease: 'Ovarian cancer',
             disease_class: 'Cancer',
             control: 'healthy',
@@ -83,6 +84,7 @@ describe('with the profiles loaded', () => {
             symbol: 'MUC16',
             ensembl_id: 'ENSG00000181143',
             uniprot: ['Q8WXI7'],
+            description: 'Mucin 16, cell surface associated',
             disease: 'Ovarian cancer',
             disease_class: 'Cancer',
             control: 'healthy',
@@ -444,7 +446,7 @@ describe('with the profiles loaded', () => {
           'disease "Ovarian cancer"; genes (0 resolved); control all_other; adjusted p at most 0.05',
       });
       expect(answer.data.notice).toBe(
-        'HPA holds protein-coding genes only and has no record of "XIST". To search gene names and descriptions, use hpa_search_genes with query. No entry in genes leads to one gene, so nothing matches.',
+        'HPA holds protein-coding genes only and lists none under "XIST". Pass the gene symbol if you know it. To search gene names and descriptions, use hpa_search_genes with query. No entry in genes leads to one gene, so nothing matches.',
       );
       expectSameSurfaces(answer);
     });
@@ -786,7 +788,7 @@ describe('when HPA moves to another release during the call', () => {
     expect(answer.data.release).toBe('27.0, 2027-05-05');
     expect(answer.data.credit).toMatch(/^Human Protein Atlas \(v27\.proteinatlas\.org\)/);
     expect(answer.data.notice).toBe(
-      'The Human Protein Atlas moved to release 27.0 during this call, so everything here was read again from it. limit was 5,000; this tool returns at most 1,000 per call. If the answer has a next_offset, pass it to continue. HPA holds protein-coding genes only and has no record of "XIST". To search gene names and descriptions, use hpa_search_genes with query. control was not given, so these rows compare with healthy people.',
+      'The Human Protein Atlas moved to release 27.0 during this call, so everything here was read again from it. limit was 5,000; this tool returns at most 1,000 per call. If the answer has a next_offset, pass it to continue. HPA holds protein-coding genes only and lists none under "XIST". Pass the gene symbol if you know it. To search gene names and descriptions, use hpa_search_genes with query. control was not given, so these rows compare with healthy people.',
     );
     expect(answer.text.split('**Notice:**')).toHaveLength(2);
     expect(answer.text.split('**Credit:**')).toHaveLength(2);

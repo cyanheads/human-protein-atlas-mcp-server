@@ -6,6 +6,7 @@
 import { z } from '@cyanheads/mcp-ts-core';
 import { genePageUrl } from '@/mcp-server/shared/credits.js';
 import {
+  geneIdentity,
   geneIdentityFields,
   nextOffsetField,
   pageUrlField,
@@ -88,15 +89,18 @@ export function describeRow(
   asked: GeneResolution,
   row: DiseaseRow,
 ): DiseaseOutput['rows'][number] {
-  const gene = genes.get(row.ensemblId);
-  const inputs = asked.genes.find((entry) => entry.gene === gene)?.inputs;
+  const { ensemblId } = row;
   // The file and the snapshot are of one release, and it names the same genes in both.
-  const symbol = gene?.symbol ?? row.ensemblId;
+  const gene = genes.get(ensemblId) ?? {
+    ensemblId,
+    symbol: ensemblId,
+    antibodies: [],
+    description: '',
+    synonyms: [],
+    uniprot: [],
+  };
   return {
-    symbol,
-    ensembl_id: row.ensemblId,
-    uniprot: [...(gene?.uniprot ?? [])],
-    ...given({ inputs: inputs && [...inputs] }),
+    ...geneIdentity(asked.genes.find((entry) => entry.gene === gene) ?? { gene, inputs: [] }),
     disease: row.disease,
     disease_class: row.diseaseClass,
     control: row.control,
@@ -106,6 +110,6 @@ export function describeRow(
     adjusted_p: row.adjustedP,
     adjusted_p_text: row.adjustedPText,
     ...given({ model_importance: row.modelImportance, model_selected_in: row.modelSelectedIn }),
-    page_url: genePageUrl(release, { ensemblId: row.ensemblId, symbol }, 'blood'),
+    page_url: genePageUrl(release, gene, 'blood'),
   };
 }

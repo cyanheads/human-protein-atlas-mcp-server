@@ -49,7 +49,7 @@ export const searchDiseaseProteinsTool = tool(TOOL_NAME, {
     ),
     genes: optionalGeneListInput(
       100,
-      'Symbol, synonym, Ensembl gene ID, or UniProt accession. Without disease, every disease is searched for them.',
+      'Symbol, synonym, Ensembl gene ID, or UniProt accession. For a protein name from a paper, pass the symbol: CDH1 for E-cadherin. Without disease, every disease is searched for them.',
     ),
     control: optionalChoice(
       DISEASE_CONTROLS,

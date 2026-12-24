@@ -43,6 +43,7 @@ const renderGene = (gene: GeneProfile, label: string): string =>
       ['Ensembl ID', gene.ensembl_id],
       ['UniProt', gene.uniprot],
       ['Asked as', gene.inputs],
+      ['Also a synonym of', gene.also_synonym_of],
     ),
     facts(
       ['Description', gene.description],

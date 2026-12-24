@@ -64,7 +64,6 @@ const geneSchema = z
     inputs: geneIdentityFields.inputs.describe(
       'Entries of genes this row answers. Absent when that is the symbol itself.',
     ),
-    description: z.string().describe('Full name of the gene or its protein.'),
     protein_classes: z.array(z.string()).describe("HPA's protein classes."),
     classes: z
       .array(classSchema)

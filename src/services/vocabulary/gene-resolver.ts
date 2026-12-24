@@ -28,7 +28,10 @@ const MAX_COMPARED = 100;
  */
 export function resolveGenes(snapshot: Snapshot, inputs: readonly string[]): GeneResolution {
   const index = geneIndexOf(snapshot);
-  const genes = new Map<string, { gene: GeneEntry; inputs: string[] }>();
+  const genes = new Map<
+    string,
+    { alsoSynonymOf?: readonly string[]; gene: GeneEntry; inputs: string[] }
+  >();
   const candidates: GeneCandidate[] = [];
   const notFound: GeneMiss[] = [];
   let compared = 0;
@@ -44,9 +47,13 @@ export function resolveGenes(snapshot: Snapshot, inputs: readonly string[]): Gen
     } else if (others.length > 0 && match.matchedBy !== 'ensembl') {
       candidates.push({ input, matchedBy: match.matchedBy, matches: match.matches });
     } else {
-      const known = genes.get(gene.ensemblId);
-      if (known) known.inputs.push(input);
-      else genes.set(gene.ensemblId, { gene, inputs: [input] });
+      const known = genes.get(gene.ensemblId) ?? { gene, inputs: [] };
+      known.inputs.push(input);
+      if (match.matchedBy === 'symbol') {
+        const others = index.synonyms.get(fold(gene.symbol)).filter((other) => other !== gene);
+        if (others.length > 0) known.alsoSynonymOf = others.map(({ symbol }) => symbol);
+      }
+      genes.set(gene.ensemblId, known);
     }
   }
   return { genes: [...genes.values()] satisfies ResolvedGene[], candidates, notFound };
@@ -191,13 +198,15 @@ export function describeUnresolved({
   const unknown = notFound.filter(({ sharedBy }) => sharedBy === undefined);
   if (unknown.length > 0) {
     const names = quote(unknown, oneOf);
-    sentences.push(`HPA holds protein-coding genes only and has no record of ${names}.`);
+    // Not that HPA lacks the gene: it has E-cadherin, as CDH1.
+    sentences.push(`HPA holds protein-coding genes only and lists none under ${names}.`);
   }
   // An Ensembl ID isn't part of any name or description.
   const words = notFound.filter(({ input }) => !ENSEMBL_LIKE.test(input.trim()));
   if (words.length - shared.length > MAX_COMPARED) {
     sentences.push(`Similar symbols are looked up for the first ${MAX_COMPARED} names only.`);
   }
+  if (words.length > shared.length) sentences.push('Pass the gene symbol if you know it.');
   if (words.length > 0) {
     sentences.push('To search gene names and descriptions, use hpa_search_genes with query.');
   }

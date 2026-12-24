@@ -374,7 +374,7 @@ describe('hpa_search_genes', () => {
         ],
         not_found: [{ input: 'XIST' }],
         notice:
-          '"p21" names 3 genes; pass one of the Ensembl IDs in candidates. HPA holds protein-coding genes only and has no record of "XIST". To search gene names and descriptions, use hpa_search_genes with query.',
+          '"p21" names 3 genes; pass one of the Ensembl IDs in candidates. HPA holds protein-coding genes only and lists none under "XIST". Pass the gene symbol if you know it. To search gene names and descriptions, use hpa_search_genes with query.',
       });
       expect(sent()).toEqual([`external_id:${ALB},${CYP3A4},${SLC30A8}`]);
       expectSameSurfaces(answer);
@@ -403,7 +403,7 @@ describe('hpa_search_genes', () => {
       expect(answer.data).toMatchObject({ ...NO_GENES, total: 0, not_found: [{ input: 'XIST' }] });
       expect(answer.data).not.toHaveProperty('filter_counts');
       expect(answer.data.notice).toBe(
-        'HPA holds protein-coding genes only and has no record of "XIST". To search gene names and descriptions, use hpa_search_genes with query. No entry in genes leads to one gene, so nothing matches.',
+        'HPA holds protein-coding genes only and lists none under "XIST". Pass the gene symbol if you know it. To search gene names and descriptions, use hpa_search_genes with query. No entry in genes leads to one gene, so nothing matches.',
       );
       expect(answer.data.credit).toBe(HPA_CREDIT);
       expect(atlas.requests).toEqual([]);
@@ -457,7 +457,7 @@ describe('hpa_search_genes', () => {
       expect(symbolsOf(answer)).toEqual(['CYP3A4']);
       expect(answer.data.total).toBe(1);
       expect(answer.data.not_found).toEqual([{ input: 'ALB', nearest: [] }]);
-      expect(answer.data.notice).toContain('has no record of "ALB"');
+      expect(answer.data.notice).toContain('lists none under "ALB"');
       expectSameSurfaces(answer);
     });
 
@@ -472,7 +472,7 @@ describe('hpa_search_genes', () => {
         total: 0,
         not_found: [{ input: 'ALB', nearest: [] }],
         notice:
-          'HPA holds protein-coding genes only and has no record of "ALB". To search gene names and descriptions, use hpa_search_genes with query.',
+          'HPA holds protein-coding genes only and lists none under "ALB". Pass the gene symbol if you know it. To search gene names and descriptions, use hpa_search_genes with query.',
       });
       expectSameSurfaces(answer);
     });
@@ -532,15 +532,31 @@ describe('hpa_search_genes', () => {
         ...NO_GENES,
         total: 0,
         notice:
-          'No symbol, synonym, or description matches. hpa_get_gene accepts Ensembl and UniProt IDs.',
+          'No symbol, synonym, or description matches. If you know the gene symbol, an Ensembl ID, or a UniProt accession, pass it in genes.',
       });
       expectSameSurfaces(one);
       const several = await bench.call({ query: 'insulin xyzzy', location: 'annulus' });
       expect(several.data.notice).toBe(
-        'No symbol, synonym, or description matches. hpa_get_gene accepts Ensembl and UniProt IDs. Every word of query has to match, so try fewer words.',
+        'No symbol, synonym, or description matches. If you know the gene symbol, an Ensembl ID, or a UniProt accession, pass it in genes. Every word of query has to match, so try fewer words.',
       );
       expect(several.data).not.toHaveProperty('filter_counts');
       expect(atlas.requests).toEqual([]);
+    });
+
+    it('that is one name says when the genes only have its parts', async () => {
+      answersAnyGene();
+      // HPA has it as ACTA2, under none of these words.
+      const smooth = await bench.call({ query: '\u03b1-SMA' });
+      expect(symbolsOf(smooth)).not.toContain('ACTA2');
+      expect(smooth.data.total).toBeGreaterThan(0);
+      expect(smooth.data.notice).toBe(
+        'No gene has "\u03b1-SMA" as its symbol, a synonym, or its full name; these only have its parts. If you know the gene symbol, pass it in genes.',
+      );
+      expectSameSurfaces(smooth);
+      // A synonym, the start of a symbol, one word, and several words.
+      for (const query of ['PD-L1', 'NKX2-', 'kinase', 'insulin receptor']) {
+        expect((await bench.call({ query })).data.notice, query).toBeUndefined();
+      }
     });
   });
 

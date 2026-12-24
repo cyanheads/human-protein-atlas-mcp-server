@@ -203,6 +203,11 @@ export interface SnapshotSources {
 // ── Resolving genes ─────────────────────────────────────────────────────
 
 export interface ResolvedGene {
+  /**
+   * Symbols of other genes that have this one's symbol as a synonym, when it was
+   * asked for by symbol. TTF1 is a gene, and a synonym of NKX2-1.
+   */
+  readonly alsoSynonymOf?: readonly string[];
   readonly gene: GeneEntry;
   /** The caller's strings that led here. */
   readonly inputs: readonly string[];

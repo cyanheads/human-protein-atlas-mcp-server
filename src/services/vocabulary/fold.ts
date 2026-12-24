@@ -53,6 +53,15 @@ export const splitWords = (text: string): string[] =>
     .map(fold)
     .filter((word) => word !== '');
 
-/** The folded words of a name, a plural as its singular, for finding names that share one. */
+/**
+ * The folded words of a name, for finding names that share one: a plural as its
+ * singular, and `CD8+` as `cd8`.
+ */
 export const foldWords = (text: string): string[] =>
-  splitWords(text).map((word) => word.replace(/(?<=..)s$/, ''));
+  splitWords(text)
+    .map((word) => word.replace(/\++$/, '').replace(/(?<=..)s$/, ''))
+    .filter((word) => word !== '');
+
+/** Whether a name goes on with a digit where a text ends in one: CD33 is no kind of CD3. */
+export const cutsNumber = (name: string, text: string): boolean =>
+  /\d$/.test(text) && name.startsWith(text) && /^\d/.test(name.slice(text.length));

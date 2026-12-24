@@ -71,7 +71,7 @@ export async function explainNoMatches(
 }
 
 const describeQueryMiss = (text: string): string =>
-  `No symbol, synonym, or description matches. hpa_get_gene accepts Ensembl and UniProt IDs.${splitWords(text).length > 1 ? ' Every word of query has to match, so try fewer words.' : ''}`;
+  `No symbol, synonym, or description matches. If you know the gene symbol, an Ensembl ID, or a UniProt accession, pass it in genes.${splitWords(text).length > 1 ? ' Every word of query has to match, so try fewer words.' : ''}`;
 
 // ── Counts ──────────────────────────────────────────────────────────────
 

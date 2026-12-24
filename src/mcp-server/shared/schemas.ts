@@ -168,21 +168,32 @@ export const geneIdentityFields = {
   symbol: z.string().describe('Gene symbol.'),
   ensembl_id: z.string().describe('Ensembl gene ID.'),
   uniprot: z.array(z.string()).describe('UniProt accessions. Empty when HPA links none.'),
+  description: z.string().describe('Full name of the gene or its protein.'),
   inputs: z.array(z.string()).optional().describe('The requested names that led to this gene.'),
+  also_synonym_of: z
+    .array(z.string())
+    .optional()
+    .describe(
+      'Other genes that go by the symbol asked for, as a synonym. If description is not what was meant, pass one of these.',
+    ),
 };
 
 export interface GeneIdentity {
+  also_synonym_of?: string[];
+  description: string;
   ensembl_id: string;
   inputs?: string[];
   symbol: string;
   uniprot: string[];
 }
 
-export const geneIdentity = ({ gene, inputs }: ResolvedGene): GeneIdentity => ({
+export const geneIdentity = ({ alsoSynonymOf, gene, inputs }: ResolvedGene): GeneIdentity => ({
   symbol: gene.symbol,
   ensembl_id: gene.ensemblId,
   uniprot: [...gene.uniprot],
+  description: gene.description,
   ...(inputs.length > 0 && { inputs: [...inputs] }),
+  ...(alsoSynonymOf && { also_synonym_of: [...alsoSynonymOf] }),
 });
 
 /** What didn't resolve to one gene, on every tool that takes a gene list. */
@@ -220,7 +231,7 @@ export const unresolvedFields = {
         .describe('One name without a gene.'),
     )
     .describe(
-      'Requested names HPA has no protein-coding gene for, or that fit too many genes to list. The notice says which.',
+      'Requested names HPA lists no protein-coding gene under, or that fit too many genes to list. The notice says which.',
     ),
 };
 

@@ -163,6 +163,8 @@ describe('an input HPA has no gene for', () => {
     ['EGFRR', ['EGFR', 'EGF', 'EGFL6']],
     ['cyp3a44', ['CYP3A4', 'CYP3A43', 'CYP3A5']],
     ['INSX', ['INS', 'INSC', 'INSR']],
+    // CD33 and CD34 are as close, and have another number.
+    ['CD3', ['CD3D', 'CD3E', 'CD3G']],
     ['QQ', []],
     ['ZZZZZZZZ', []],
   ])('%j comes with the closest symbols %j', (input, nearest) => {
@@ -255,6 +257,28 @@ describe('a list', () => {
       },
     });
   });
+
+  it('says which other genes have a symbol as a synonym', () => {
+    const othersOf = (...inputs: string[]) =>
+      resolveGenes(snapshot, inputs).genes.map(({ alsoSynonymOf, gene }) => [
+        gene.symbol,
+        alsoSynonymOf,
+      ]);
+    // TTF-1, the lung marker, is NKX2-1.
+    expect(othersOf('TTF1')).toEqual([['TTF1', ['NKX2-1']]]);
+    expect(othersOf('ar', 'ALB')).toEqual([
+      ['AR', ['AKR1B1', 'AREG']],
+      ['ALB', ['FBF1']],
+    ]);
+    // An ID or a synonym says which gene is meant, and EGFR is nobody else's name.
+    expect(othersOf('ENSG00000125482', 'P10275', 'albumin', 'EGFR')).toEqual([
+      ['TTF1', undefined],
+      ['AR', undefined],
+      ['ALB', undefined],
+      ['EGFR', undefined],
+    ]);
+    expect(othersOf('ENSG00000125482', 'TTF1')).toEqual([['TTF1', ['NKX2-1']]]);
+  });
 });
 
 describe('genes HPA no longer holds', () => {
@@ -275,7 +299,8 @@ describe('the sentences about what did not resolve', () => {
   const describeInputs = (...inputs: string[]) =>
     describeUnresolved(resolveGenes(snapshot, inputs));
 
-  const NO_RECORD = 'HPA holds protein-coding genes only and has no record of';
+  const NONE_UNDER = 'HPA holds protein-coding genes only and lists none under';
+  const SYMBOL = 'Pass the gene symbol if you know it.';
   const SEARCH = 'To search gene names and descriptions, use hpa_search_genes with query.';
 
   it('are none when everything did', () => {
@@ -294,16 +319,18 @@ describe('the sentences about what did not resolve', () => {
     ]);
   });
 
-  it('point to the search by words for a name without a record', () => {
-    expect(describeInputs('XIST')).toEqual([`${NO_RECORD} "XIST".`, SEARCH]);
+  it('point to the symbol, then to the search by words, for a name without a gene', () => {
+    // HPA has the gene, as CDH1.
+    expect(describeInputs('E-cadherin')).toEqual([`${NONE_UNDER} "E-cadherin".`, SYMBOL, SEARCH]);
   });
 
-  it('leave the search out when every miss is an Ensembl ID', () => {
+  it('leave both out when every miss is an Ensembl ID', () => {
     expect(describeInputs('ENSG00000229807', 'ENST00000269305')).toEqual([
-      `${NO_RECORD} "ENSG00000229807" or "ENST00000269305".`,
+      `${NONE_UNDER} "ENSG00000229807" or "ENST00000269305".`,
     ]);
     expect(describeInputs('ENSG00000229807', 'XIST')).toEqual([
-      `${NO_RECORD} "ENSG00000229807" or "XIST".`,
+      `${NONE_UNDER} "ENSG00000229807" or "XIST".`,
+      SYMBOL,
       SEARCH,
     ]);
   });
@@ -311,7 +338,7 @@ describe('the sentences about what did not resolve', () => {
   it('quote five names and count the rest', () => {
     const missing = Array.from({ length: 1_006 }, (_, index) => `NOGENE${index}`);
     expect(describeInputs(...missing)[0]).toBe(
-      `${NO_RECORD} "NOGENE0", "NOGENE1", "NOGENE2", "NOGENE3", "NOGENE4", or 1,001 more.`,
+      `${NONE_UNDER} "NOGENE0", "NOGENE1", "NOGENE2", "NOGENE3", "NOGENE4", or 1,001 more.`,
     );
   });
 
@@ -322,7 +349,8 @@ describe('the sentences about what did not resolve', () => {
     ]);
     expect(describeInputs('novel protein', 'XIST', 'Novel Protein')).toEqual([
       '"novel protein" and "Novel Protein" each fit more than 20 genes, too many to list.',
-      `${NO_RECORD} "XIST".`,
+      `${NONE_UNDER} "XIST".`,
+      SYMBOL,
       SEARCH,
     ]);
   });
@@ -337,7 +365,8 @@ describe('the sentences about what did not resolve', () => {
   it('come for both kinds, the candidates first', () => {
     expect(describeInputs('XIST', 'p21')).toEqual([
       '"p21" names 3 genes; pass one of the Ensembl IDs in candidates.',
-      `${NO_RECORD} "XIST".`,
+      `${NONE_UNDER} "XIST".`,
+      SYMBOL,
       SEARCH,
     ]);
   });
@@ -387,13 +416,13 @@ describe('the one gene a tool needs', () => {
     expect(() => requireGene(snapshot, 'EGFRR')).toThrow(
       expect.objectContaining({
         message:
-          'The Human Protein Atlas has no record of "EGFRR". Did you mean EGFR, EGF, or EGFL6?',
+          'The Human Protein Atlas lists no gene under "EGFRR". Did you mean EGFR, EGF, or EGFL6?',
         data: { reason: 'gene_not_found', input: 'EGFRR', nearest: ['EGFR', 'EGF', 'EGFL6'] },
       }),
     );
     expect(() => requireGene(snapshot, 'XIST')).toThrow(
       expect.objectContaining({
-        message: 'The Human Protein Atlas has no record of "XIST".',
+        message: 'The Human Protein Atlas lists no gene under "XIST".',
         data: { reason: 'gene_not_found', input: 'XIST', nearest: [] },
       }),
     );

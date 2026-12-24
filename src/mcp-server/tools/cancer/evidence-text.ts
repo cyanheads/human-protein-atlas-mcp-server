@@ -26,12 +26,14 @@ export function renderEvidence(result: EvidenceOutput): string {
       2,
       'Genes',
       table(
-        ['Gene', 'Ensembl ID', 'UniProt', 'Asked as', 'Page'],
+        ['Gene', 'Description', 'Asked as', 'Also a synonym of', 'Ensembl ID', 'UniProt', 'Page'],
         genes.map((gene) => [
           gene.symbol,
+          gene.description,
+          gene.inputs,
+          gene.also_synonym_of,
           gene.ensembl_id,
           gene.uniprot,
-          gene.inputs,
           link(gene.symbol, gene.page_url),
         ]),
       ),

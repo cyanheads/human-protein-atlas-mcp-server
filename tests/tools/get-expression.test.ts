@@ -241,6 +241,7 @@ describe("on the package's own names", () => {
           {
             ...gene,
             uniprot: ['P08684'],
+            description: 'Cytochrome P450 family 3 subfamily A member 4',
             inputs: ['CYP3A4'],
             page_url: 'https://v26.proteinatlas.org/ENSG00000160868-CYP3A4',
           },
@@ -338,6 +339,7 @@ describe("on the package's own names", () => {
           symbol: 'OR4F5',
           ensembl_id: OR4F5,
           uniprot: [],
+          description: 'Olfactory receptor family 4 subfamily F member 5',
           inputs: ['OR4F5'],
           page_url: 'https://v26.proteinatlas.org/ENSG00000186092-OR4F5',
         },
@@ -607,7 +609,9 @@ describe("on the package's own names", () => {
           symbol: 'ALB',
           ensembl_id: ALB,
           uniprot: ['P02768'],
+          description: 'Albumin',
           inputs: ['P02768', 'ALB', 'ENSG00000163631.18'],
+          also_synonym_of: ['FBF1'],
           secretome_location: 'Secreted to blood',
           page_url: 'https://v26.proteinatlas.org/ENSG00000163631-ALB',
         },
@@ -626,7 +630,7 @@ describe("on the package's own names", () => {
       ]);
       expect(answer.data.not_found).toMatchObject([{ input: 'XIST' }]);
       expect(answer.data.notice).toBe(
-        '"p21" names 3 genes; pass one of the Ensembl IDs in candidates. HPA holds protein-coding genes only and has no record of "XIST". To search gene names and descriptions, use hpa_search_genes with query.',
+        '"p21" names 3 genes; pass one of the Ensembl IDs in candidates. HPA holds protein-coding genes only and lists none under "XIST". Pass the gene symbol if you know it. To search gene names and descriptions, use hpa_search_genes with query.',
       );
       expectSameSurfaces(answer);
     });
@@ -647,7 +651,7 @@ describe("on the package's own names", () => {
       expect(answer.data.genes.map(({ symbol }) => symbol)).toEqual(['CYP3A4']);
       expect(answer.data.sources[0]?.genes.map(({ symbol }) => symbol)).toEqual(['CYP3A4']);
       expect(answer.data.not_found).toEqual([{ input: 'ALB', nearest: [] }]);
-      expect(answer.data.notice).toContain('has no record of "ALB"');
+      expect(answer.data.notice).toContain('lists none under "ALB"');
       expectSameSurfaces(answer);
     });
 
@@ -1134,7 +1138,7 @@ describe("on the package's own names", () => {
     expect(notice).toContain(
       'The Human Protein Atlas moved to release 27.0 during this call, so everything here was read again from it.',
     );
-    expect(notice.split('has no record of "XIST"')).toHaveLength(2);
+    expect(notice.split('lists none under "XIST"')).toHaveLength(2);
     expect(answer.text.split('**Notice:**')).toHaveLength(2);
     expect(answer.text.split('**Credit:**')).toHaveLength(2);
     expectSameSurfaces(answer);

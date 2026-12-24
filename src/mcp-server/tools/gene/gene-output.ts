@@ -183,7 +183,6 @@ const interactionsSchema = z
 const geneSchema = z
   .object({
     ...geneIdentityFields,
-    description: optionalText('Full name of the gene or its protein.'),
     synonyms: names('Other names of the gene.'),
     chromosome: optionalText('Chromosome.'),
     protein_classes: names("HPA's protein classes."),

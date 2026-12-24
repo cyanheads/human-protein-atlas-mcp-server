@@ -60,7 +60,9 @@ export const getImagesTool = tool(TOOL_NAME, {
     "Show the Human Protein Atlas staining pictures for one human gene: antibody staining in normal tissue or tumors, immunofluorescence inside cells, multiplex staining that separates cell types, or western blots. Returns the pictures with their antibody and its reliability, and what HPA read from them: staining levels or overlaps with the donor's sex and age for tissue, tumors, and multiplex, places in the cell for cells, and lanes for blots. A reading covers every sample of a tissue or patient, not one picture.",
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: true },
   input: z.object({
-    gene: textInput('One gene: symbol, synonym, Ensembl gene ID, or UniProt accession.'),
+    gene: textInput(
+      'One gene: symbol, synonym, Ensembl gene ID, or UniProt accession. For a protein name from a paper, pass the symbol: CDH1 for E-cadherin.',
+    ),
     kind: choice(
       PICTURE_KINDS,
       'tissue',
@@ -101,9 +103,9 @@ export const getImagesTool = tool(TOOL_NAME, {
     {
       reason: 'gene_not_found',
       code: JsonRpcErrorCode.NotFound,
-      when: 'HPA holds no such gene.',
+      when: 'HPA lists no protein-coding gene under this name.',
       recovery:
-        'Call hpa_search_genes with query to find the gene, then pass its Ensembl ID. HPA holds protein-coding genes only.',
+        'Pass the gene symbol if you know it, or find the gene with query in hpa_search_genes and pass its Ensembl ID. HPA holds protein-coding genes only.',
       thrownBy: 'service',
     },
     {

@@ -233,12 +233,14 @@ describe('a gene of an answer', () => {
       symbol: 'TP53',
       ensembl_id: 'ENSG00000141510',
       uniprot: ['P04637'],
+      description: 'Tumor protein p53',
       inputs: ['p53', 'LFS1'],
     });
     expect(geneIdentity({ gene: { ...TP53, uniprot: [] }, inputs: [] })).toEqual({
       symbol: 'TP53',
       ensembl_id: 'ENSG00000141510',
       uniprot: [],
+      description: 'Tumor protein p53',
     });
   });
 

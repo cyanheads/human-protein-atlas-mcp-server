@@ -5,7 +5,7 @@
  */
 
 import { editDistance } from './edit-distance.js';
-import { fold } from './fold.js';
+import { cutsNumber, fold } from './fold.js';
 import type { GeneEntry, Snapshot } from './types.js';
 
 export interface GeneIndex {
@@ -145,6 +145,7 @@ function createSymbolSearch(symbols: Iterable<string>): GeneIndex['nearestSymbol
           (a, b) =>
             a.edits - b.edits ||
             sharedStart(b.upper, text) - sharedStart(a.upper, text) ||
+            Number(cutsNumber(a.upper, text)) - Number(cutsNumber(b.upper, text)) ||
             (a.symbol < b.symbol ? -1 : 1),
         )
         .slice(0, MAX_NEAREST)

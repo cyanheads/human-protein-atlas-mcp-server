@@ -97,7 +97,6 @@ export function describeGene(
   return {
     ...identity,
     ...(inputs.some((input) => input !== identity.symbol) && { inputs }),
-    description: resolved.gene.description,
     protein_classes: [...proteinClasses],
     classes: classes.flatMap((list) => describeClass(row, list)),
     values: places.map((place) => {

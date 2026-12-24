@@ -6,9 +6,10 @@
 
 import { buildClauses } from '@/services/vocabulary/query-clauses.js';
 import type { Clause, SearchFilters, Snapshot } from '@/services/vocabulary/types.js';
+import { given } from '@/utils/given.js';
 import { type ClassFilter, readClassFilters } from './class-filters.js';
 import { planSort, type Sort, type SortPlan } from './sort-plan.js';
-import { searchText } from './text-search.js';
+import { describeLooseFits, searchText } from './text-search.js';
 import { type RequestedLimit, readLimits, type ValueLimit } from './value-limits.js';
 
 /** HPA takes no more in one search. A longer list is applied to its answer instead. */
@@ -38,6 +39,8 @@ export interface GeneSearch {
   readonly query?: {
     /** From `searchText`. */
     readonly fits: ReadonlyMap<string, number>;
+    /** Said when genes are found that only have parts of the name asked for. */
+    readonly notice?: string;
     readonly text: string;
   };
   readonly sort: SortPlan;
@@ -55,10 +58,7 @@ export interface LocalFilter {
  */
 export function planSearch(snapshot: Snapshot, request: SearchRequest): GeneSearch {
   const { filters, geneIds } = request;
-  const query =
-    request.query === undefined
-      ? undefined
-      : { text: request.query, fits: searchText(snapshot, request.query) };
+  const query = request.query === undefined ? undefined : planQuery(snapshot, request.query);
   const local: LocalFilter[] = [
     ...(query
       ? [{ filter: 'query', applied: `query "${query.text}"`, genes: query.fits } as const]
@@ -106,6 +106,11 @@ export function planSearch(snapshot: Snapshot, request: SearchRequest): GeneSear
       limitPlace: (limits.find(({ lowest }) => lowest !== undefined) ?? limits[0])?.place,
     }),
   };
+}
+
+function planQuery(snapshot: Snapshot, text: string): NonNullable<GeneSearch['query']> {
+  const fits = searchText(snapshot, text);
+  return { fits, text, ...given({ notice: describeLooseFits(text, fits) }) };
 }
 
 /** Genes that meet every local filter. Undefined when there is none, so every gene does. */

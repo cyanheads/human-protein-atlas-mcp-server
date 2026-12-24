@@ -154,6 +154,7 @@ describe('with both files loaded', () => {
           symbol: 'CEACAM5',
           ensembl_id: CEACAM5,
           uniprot: ['P06731'],
+          description: 'CEA cell adhesion molecule 5',
           inputs: ['CEACAM5'],
           page_url: 'https://v26.proteinatlas.org/ENSG00000105388-CEACAM5/cancer',
           survival: {
@@ -274,6 +275,7 @@ describe('with both files loaded', () => {
       symbol: 'OR4F5',
       ensembl_id: OR4F5,
       uniprot: [],
+      description: 'Olfactory receptor family 4 subfamily F member 5',
       inputs: ['OR4F5'],
       page_url: 'https://v26.proteinatlas.org/ENSG00000186092-OR4F5/cancer',
       survival: { results: [], not_tested: expect.objectContaining({ length: 31 }) },
@@ -583,7 +585,7 @@ describe('with both files loaded', () => {
         not_found: [{ input: 'XIST' }],
         credit: HPA_CREDIT,
       });
-      expect(answer.data.notice).toContain('has no record of "XIST"');
+      expect(answer.data.notice).toContain('lists none under "XIST"');
       expect(atlas.requests).toEqual([]);
       expectSameSurfaces(asShown(answer));
     });
@@ -773,7 +775,7 @@ it('is read again, files included, when HPA moves to another release during the 
   expect(answer.data.release).toBe('27.0, 2027-05-05');
   expect(answer.data.credit).toMatch(/^Human Protein Atlas \(v27\.proteinatlas\.org\)/);
   expect(answer.data.notice).toContain('moved to release 27.0 during this call');
-  expect(answer.data.notice?.split('has no record of "XIST"')).toHaveLength(2);
+  expect(answer.data.notice?.split('lists none under "XIST"')).toHaveLength(2);
   expect(answer.text.split('**Notice:**')).toHaveLength(2);
   expect(answer.text.split('**Credit:**')).toHaveLength(2);
   expectSameSurfaces(asShown(answer));

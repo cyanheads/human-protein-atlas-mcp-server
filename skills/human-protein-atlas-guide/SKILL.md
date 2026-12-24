@@ -20,6 +20,8 @@ The tools cover human protein-coding genes: RNA and protein across tissues, cell
 | Names of tissues, cell types, cancers, diseases | `hpa_list_reference` | filters and `focus` |
 
 - Some names fit several genes: synonyms such as PSA and p21, and a few symbols that have two or three Ensembl records (MATR3, PRODH, TBCE). They come back under `candidates` with nothing chosen. Pick by description, and repeat with the Ensembl ID.
+- HPA knows a gene by its symbol, synonyms, and full name, and often not by the protein name a paper uses. E-cadherin is CDH1, α-SMA ACTA2, and claudin-18.2 CLDN18: pass the symbol. A name under `not_found` says nothing about what HPA holds on the gene.
+- A symbol can be the everyday name of another protein. TTF1 is a gene, and the lung marker TTF-1 is NKX2-1. Compare `description` with what was meant, and read `also_synonym_of`, which names the other genes.
 - Values are listed by tissue and specificity classes by tissue group. Colon has its own RNA value, but its class is Intestine, which it shares with duodenum, rectum, and small intestine. Say which one a claim rests on.
 - A name can exist in one source and not in another. "Beta cells" is a cell type in multiplex staining only; the single-cell data has pancreatic islet cells as one type.
 
@@ -52,7 +54,7 @@ The tools cover human protein-coding genes: RNA and protein across tissues, cell
 ### Is this gene a good marker?
 
 1. Read expression with the tissue and the cell type in `focus`, and look at rank, runner-up, and fold in each source.
-2. Check the protein: mass spectrometry, then staining, where `as_strong_elsewhere` counts other tissues at the same level.
+2. Check the protein: mass spectrometry, then staining, where `as_strong_elsewhere` counts the entries of other tissues at that level or higher. An entry is a cell type in a tissue, so the count can pass the number of tissues.
 3. Read the antibody section of the gene's profile. If the staining rests on one antibody, show its pictures.
 4. Give the answer per source, and say where RNA and protein disagree.
 
