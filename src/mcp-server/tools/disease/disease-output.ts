@@ -4,9 +4,11 @@
  */
 
 import { z } from '@cyanheads/mcp-ts-core';
+import { genePageUrl } from '@/mcp-server/shared/credits.js';
 import {
   geneIdentityFields,
   nextOffsetField,
+  pageUrlField,
   unresolvedFields,
 } from '@/mcp-server/shared/schemas.js';
 import { given } from '@/services/atlas/record-xml.js';
@@ -51,6 +53,7 @@ const rowSchema = z
       .describe(
         "How many of the model's 100 training runs chose the protein. Absent when none was published.",
       ),
+    page_url: pageUrlField.describe("The gene's blood page in this HPA release, to cite."),
   })
   .describe('One assay in one disease.');
 
@@ -81,15 +84,16 @@ export type DiseaseOutput = z.output<typeof diseaseOutput>;
 
 /** @param asked The genes of the request, for the names that led to each. */
 export function describeRow(
-  { genes }: Snapshot,
+  { genes, release }: Snapshot,
   asked: GeneResolution,
   row: DiseaseRow,
 ): DiseaseOutput['rows'][number] {
   const gene = genes.get(row.ensemblId);
   const inputs = asked.genes.find((entry) => entry.gene === gene)?.inputs;
+  // The file and the snapshot are of one release, and it names the same genes in both.
+  const symbol = gene?.symbol ?? row.ensemblId;
   return {
-    // The file and the snapshot are of one release, and it names the same genes in both.
-    symbol: gene?.symbol ?? row.ensemblId,
+    symbol,
     ensembl_id: row.ensemblId,
     uniprot: [...(gene?.uniprot ?? [])],
     ...given({ inputs: inputs && [...inputs] }),
@@ -102,5 +106,6 @@ export function describeRow(
     adjusted_p: row.adjustedP,
     adjusted_p_text: row.adjustedPText,
     ...given({ model_importance: row.modelImportance, model_selected_in: row.modelSelectedIn }),
+    page_url: genePageUrl(release, { ensemblId: row.ensemblId, symbol }, 'blood'),
   };
 }

@@ -77,6 +77,7 @@ describe('with the profiles loaded', () => {
             adjusted_p_text: '2.63E-53',
             model_importance: 12,
             model_selected_in: 63,
+            page_url: 'https://v26.proteinatlas.org/ENSG00000122133-PAEP/blood',
           },
           {
             symbol: 'MUC16',
@@ -92,6 +93,7 @@ describe('with the profiles loaded', () => {
             adjusted_p_text: '3.93E-31',
             model_importance: 10.2,
             model_selected_in: 55,
+            page_url: 'https://v26.proteinatlas.org/ENSG00000181143-MUC16/blood',
           },
         ],
         groups: [{ control: 'healthy', platform: 'olink', total: 3 }],

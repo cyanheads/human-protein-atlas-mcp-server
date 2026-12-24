@@ -5,7 +5,7 @@
  */
 
 import { unresolvedTables } from '@/mcp-server/shared/gene-tables.js';
-import { facts, sections, table, titled } from '@/mcp-server/shared/render.js';
+import { facts, link, sections, table, titled } from '@/mcp-server/shared/render.js';
 import type { DiseaseOutput } from './disease-output.js';
 
 export const renderDiseaseProteins = (result: DiseaseOutput): string =>
@@ -44,7 +44,7 @@ export const renderDiseaseProteins = (result: DiseaseOutput): string =>
           'Asked as',
         ],
         result.rows.map((row) => [
-          row.symbol,
+          link(row.symbol, row.page_url),
           row.disease,
           row.disease_class,
           row.control,
