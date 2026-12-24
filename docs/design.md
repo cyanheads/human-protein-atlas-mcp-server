@@ -33,7 +33,7 @@ Two things make HPA easy to misread, and the design is built around them. Its as
 - Read-only, keyless, no per-user state. stdio and Streamable HTTP, `sessionMode: 'stateless'`. Node 24+ or Bun 1.4.4+. Not Workers (no SQLite or filesystem).
 - Published HPA data only. No diagnosis, treatment advice, or clinical claim. No scores of the server's own: computed values are ranks, counts, and ratios inside one source.
 - No image analysis. A picture comes with HPA's reading of it and nothing added.
-- HPA content is CC BY 4.0. Every response credits it and links the versioned record; third-party data carries its own credit line ([Credits](#credits)).
+- HPA content is CC BY 4.0. Every response credits it, and every row about a gene links the versioned record; third-party data carries its own credit line ([Credits](#credits)).
 - HPA publishes no rate limit. The server sends at most one request a second with at most two in flight.
 - The search fields `tissue_category_ms_ptdb`, `tissue_tau_score_ms_ptdb`, `cancer_de_ms_ptdb`, `cancer_category_ms_ptdb`, and `cancer_tau_score_ms_ptdb` are not supported, in filters or in `advanced_query`.
 - Text from HPA is returned as data and escaped so that it renders as written.
@@ -79,7 +79,7 @@ Three more sources have classes but no values. They are accepted by `elevated_in
 
 ### What every value answer states
 
-Carried as `comparability` per block and `caveats` per answer. Each caveat appears only when its condition holds.
+`hpa_get_expression` carries these as `comparability` per block and `caveats` per answer, each caveat only when its condition holds. Values in `hpa_search_genes` carry their unit, and its field says to compare genes at one place only.
 
 | Condition | Text |
 |:--|:--|
@@ -122,7 +122,7 @@ Inputs accept a symbol, synonym, Ensembl gene ID, UniProt accession, or a protei
 Every gene in a response carries `symbol`, `ensembl_id`, `uniprot[]`, and `inputs[]`, the strings that led to it. Two inputs for one gene give one row.
 
 - `candidates[]` { `input`, `matched_by` (symbol, synonym, uniprot, description), `matches[]` { `symbol`, `ensembl_id`, `description` } }
-- `not_found[]` { `input`, `nearest[]` }, up to three symbols within two edits, or one for a symbol under five letters
+- `not_found[]` { `input`, `nearest[]` }, up to three symbols within two edits, or one for a symbol under five letters, and none for a name under three
 
 Neither fails the rest of a batch. When nothing resolves the answer is still a success, with no rows, and a `genes` list that resolves to nothing matches nothing: it is never read as "no filter". When either list is non-empty the notice says: `"p21" names 3 genes; pass one of the Ensembl IDs in candidates.` and `HPA holds protein-coding genes only and has no record of "XIST".`, followed by `To search gene names and descriptions, use hpa_search_genes with query.` unless every miss is an Ensembl ID.
 
@@ -150,6 +150,7 @@ Every tissue, cell type, cancer, disease, location, keyword, and class is matche
 | `cell_type_protein_ms` | alveolar cells type 1 and 2 | Alveolar cell types |
 | `cell_type_protein_ms` | CD4 T-cells, CD8 T-cells | T-cells |
 | `cell_type_protein_ms` | ciliated cells, secretory cells | Fallopian tube cells |
+| `brain_cell_type_rna` | the kinds of excitatory, inhibitory, and neurotransmitter neurons | Excitatory, Inhibitory, Specialized neurotransmitter neurons (`class-groups.ts`) |
 
 GTEx already uses group names (`brain`, `intestine`, `lymphoid tissue`), so `focus: ["colon"]` with `tissue_rna_gtex` goes to `focus_not_in_source`, with that group named.
 
@@ -208,9 +209,9 @@ A dataset label ("Kidney Chromophobe") selects that label alone. Response text a
 ### Shared conventions
 
 - **Blank text is unset** in every optional input, and an object with only blank members is unset. Enums fold case, spaces, and hyphens, and each input's enum holds only the sources it accepts. Strings hold at most 200 characters, `advanced_query` 1,000. Nested input objects are strict.
-- **Lists** trim, drop blanks, and remove duplicates before the length check. A gene list sent as one string is split on commas and line breaks (the framework's own repair of a lone string doesn't reach a field behind `z.preprocess`). A required list left empty, or a list over its stated maximum, is refused by the schema.
+- **Lists** trim, drop blanks, and remove duplicates before the length check; lists of objects keep repeats. A gene list sent as one string is split on commas, semicolons, and line breaks (the framework's own repair of a lone string doesn't reach a field behind `z.preprocess`). A required list left empty, or a list over its stated maximum, is refused by the schema.
 - **`limit`** has a schema minimum and default and no maximum. Its description states the default and the cap once. A larger value is lowered to the cap with a notice (`limit was 5,000; this tool returns at most 1,000 per call. If the answer has a next_offset, pass it to continue.`), a `ctx.log.info` line, and a count on `createCounter('hpa.limit.clamped', …)` labelled by tool. With `HPA_CLAMP_LIMITS=false` the call is refused as `limit_too_large`. A limit equal to the schema default is never refused, because the caller may not have chosen it.
-- **`offset`** defaults to 0. Paged output has `total`, and `next_offset` while more remain. An offset past the end returns no rows and says how many there are.
+- **`offset`** defaults to 0. Paged output has `next_offset` while more remain, and `total` except in `hpa_get_expression`, whose lists each have their own length. An offset past the end returns no rows and says how many there are.
 - **Enrichment on every tool:** `release` ("26.0, 2026-11-11"), `credit`, and optional `notice`. Search tools add `applied_filters` (text, after name mapping) and `sorted_by`. `release` and `credit` are written on every path. `ctx.enrich.notice` keeps only its last text, so fragments collect in `scope.notices` and are joined and written once, at the end. A notice can hold caller text, so each tool's `enrichmentTrailer` renders it through `escapeMarkdownInline`.
 - **`format()`** renders every field as Markdown, tables for rows. HPA text goes through `escapeMarkdownInline`, links through `markdownLink`. An absent field is absent on both surfaces.
 - **Numbers** arrive as strings or numbers and are parsed per column. A p-value keeps its source text beside the number.
@@ -298,7 +299,7 @@ Categories are "Tissue enriched", "Group enriched" (the same everywhere), "Tissu
 
 `predicted_membrane` and `stained_plasma_membrane` are two kinds of evidence for "surface" and stay separate; the second is absent when the protein was not located. The longest record measured, EGFR with every class column, is 3.3 KB of JSON, and a typical row is about 0.7 KB (*estimate*), so 1,000 rows stay under 1 MB. Elevated names run to 20 (ZBTB22), synonyms to 25 (EPCAM), and classes to 15 (TFRC), and all are returned.
 
-**Errors:** `no_filter` (ValidationError; "No filter was given"): "Pass query, genes, elevated_in, or another filter. hpa_list_reference with topic sources lists what elevated_in accepts." `bad_value_limit` (ValidationError; "A value limit has no bound, min above max, or the wrong kind of bound for its source"): "Give min or max for a numeric source, or min_level or max_level for tissue_protein_ihc, with the lower bound first, and repeat the call." `cancer_not_covered` (ValidationError; "The dataset behind this filter does not cover the cancer"): "Repeat the call with a cancer listed in this error, or without this filter. For genes you already have, hpa_get_cancer_evidence reads every dataset that covers this cancer." `bad_query` (ValidationError; "advanced_query has an unknown field, an unknown value, or OR between fields"): "Call hpa_list_reference with topic search_fields for the accepted fields and values, then repeat the call. Use commas for alternatives inside one field." `query_refused` (ValidationError, service; "HPA answered 400"): "Remove advanced_query or add a filter that narrows it, then repeat the call."
+**Errors:** `no_filter` (ValidationError; "No filter was given"): "Pass query, genes, elevated_in, or another filter. hpa_list_reference with topic sources lists what elevated_in accepts." `bad_value_limit` (ValidationError; "A value limit has no bound, min above max, or the wrong kind of bound for its source"): "Give min or max for a numeric source, or min_level or max_level for tissue_protein_ihc, with the lower bound first, and repeat the call." `cancer_not_covered` (ValidationError; "The dataset behind this filter does not cover the cancer"): "Repeat the call with a cancer listed in this error, or without this filter. For genes you already have, hpa_get_cancer_evidence reads every dataset that covers this cancer." `bad_query` (ValidationError; "advanced_query has an unknown field, an unknown value, or OR between fields"): "Call hpa_list_reference with topic search_fields for the accepted fields and values, then repeat the call. Use commas for alternatives inside one field." `query_refused` (ValidationError, service; "HPA answered 400, or the filters make a longer search than it accepts"): "Shorten or remove advanced_query, or remove filters, then repeat the call."
 
 `advanced_query` is split on ` AND ` and ` NOT ` (upper case only), then on `:`, `;`, and `,`. Some values hold a separator (`14:Adipose tissue - Angiogenesis`, `Alanine; aspartate and glutamate metabolism`), and HPA accepts them as written, so each slot takes the longest listed value that fits before it is split. Every field must be in the snapshot, and so must every value of a field with a closed list. Values of open fields are passed on, and the notice names them as unchecked. Blank values and parts are left out, as HPA's own form does. `sort_by` is refused.
 
@@ -564,7 +565,7 @@ A gene's list is at most 31 survival rows, 11 fold changes, and 20 staining rows
 
 **One comparison per call.** An omitted `control` is settled once, after `disease`, `genes`, and `platform` are applied and before `direction` and `max_adjusted_p`, so `platform: somascan` always gets all_other. Rows of different comparisons are never ranked together. The notice names any requested gene that the comparison leaves out: "GENE has no healthy comparison; repeat with control all_other."
 
-**Output:** `rows[]` { `symbol`, `ensembl_id`, `uniprot[]`, `inputs[]?` when genes were asked for, `disease`, `disease_class`, `control`, `platform`, `assay_id`, `log2_fold_change`, `adjusted_p`, `adjusted_p_text`, `model_importance?`, `model_selected_in?` }, `groups[]` { `control`, `platform`, `total` }, `total`, `next_offset?`, `applied_control`, `candidates[]`, `not_found[]`.
+**Output:** `rows[]` { `symbol`, `ensembl_id`, `uniprot[]`, `inputs[]?` when genes were asked for, `disease`, `disease_class`, `control`, `platform`, `assay_id`, `log2_fold_change`, `adjusted_p`, `adjusted_p_text`, `model_importance?`, `model_selected_in?`, `page_url` }, `groups[]` { `control`, `platform`, `total` }, `total`, `next_offset?`, `applied_control`, `candidates[]`, `not_found[]`.
 
 Rows are grouped by platform, Olink first, then ranked by absolute fold change. When a page ends before the second group the notice says so, as for ovarian cancer against all other diseases: "2,544 SomaScan rows follow the 2,411 Olink rows. Pass platform somascan to start there." A protein can have several assays (up to 8 for one gene), and each is a row; one SomaScan assay names two genes and gives a row for each. `model_selected_in` is how many of HPA's 100 training runs chose the protein, and `model_importance` its mean importance (0–100); both are absent when HPA published none.
 
@@ -639,6 +640,7 @@ One module-level `createPacer({ name: 'proteinatlas', minStartGapMs: 1000, maxCo
 | Kind | Address, on `https://www.proteinatlas.org` | Attempt timeout | Measured | Largest body accepted |
 |:--|:--|--:|:--|--:|
 | `count` | HEAD on the search address; the count is the `x-total-results` header | 10 s | 0.5 s | — |
+| `options` | the values of one search field, read only when a snapshot is built | 10 s | — | 4 MB |
 | `page` | `/`, `/about/help/dataaccess` | 10 s | 0.7–1.0 s, 0.5 MB | 4 MB |
 | `search` | `/api/search_download.php?search=…&format=json&columns=…&compress=no` | 25 s | 0.5–4.4 s | 64 MB |
 | `genome` | the same, for all genes | 40 s | 14–18.6 s | 64 MB |
@@ -687,14 +689,14 @@ A snapshot is everything needed to check inputs offline for one release.
 | Part | Built from | Size |
 |:--|:--|:--|
 | Release version and date | `https://www.proteinatlas.org/`, the JSON-LD block (`"version":"26.0","dateModified":"2026-11-11"`) | |
-| 97 search fields and their values | the search form on the same page | 14 KB gzipped |
+| 91 of its 97 search fields, and their values | the search form on the same page | 14 KB gzipped |
 | 2,020 columns behind 621 specifiers | `/about/help/dataaccess` | 15 KB gzipped |
 | Genes: symbol, synonyms, Ensembl, UniProt, description, antibodies | `/download/proteinatlas.tsv.zip` (7.2 MB) | 780 KB gzipped |
 | Keywords: 150 disease, 227 process, 130 function | the same file, without two protein classes HPA lists among the diseases | |
 | Multiplex panels, tissues, and cell types | `/search_ajax.php`, at package build only | small |
 | Aliases, class groups, cancer crosswalk, label definitions | written by hand in the source | |
 
-The unsupported fields are left out when a snapshot is built, so nothing downstream can accept them.
+The unsupported fields, and `sort_by`, which orders rather than filters, are left out when a snapshot is built, so nothing downstream can accept them.
 
 - **Bundled:** `assets/snapshot.json.gz`, about 0.8 MB, written by `scripts/build-snapshot.ts` with the same `buildSnapshot` the server uses. A new install answers without waiting.
 - **Live:** three requests, about 5 s (*estimate*), when HPA has a newer release than the bundled one. The result is saved beside the index, so the next start reuses it. A saved copy is ignored when it can't be read, when it is no newer than the bundled one, or when its multiplex names are from an older release than the bundle's.
@@ -743,7 +745,7 @@ CREATE TABLE change (disease INTEGER, control INTEGER, assay INTEGER, log2fc REA
 CREATE INDEX change_disease ON change (disease, control, p);
 CREATE INDEX change_assay ON change (assay, control);
 CREATE INDEX assay_gene ON assay (ensembl_id);
-CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT);  -- schema, release, last_modified, etag, rows
+CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT);  -- layout, file, release, rows, last_modified, etag, names, diseases
 ```
 
 An `assay` row is one binder and gene pair. Indexes exist before loading: built afterwards, the first one alone holds the event loop for 0.54 s. A load is one transaction with its journal in memory and a small page cache, so most pages are written while rows arrive. The longest pause measured is 0.03 s on Node and 0.03–0.14 s on Bun.
@@ -809,7 +811,7 @@ The server reads the snapshot from `new URL('../../../assets/snapshot.json.gz', 
 
 **Identifiers:** Ensembl IDs for genes with shared symbols (MATR3, PRODH, TBCE) and synonyms (PSA, p21); antibody IDs from `hpa_get_gene`; class groups against tissue names.
 
-**Workflows:** marker check to pictures; target search with limits, then cancer evidence, then normal-tissue staining; disease to proteins to where they are made (`hpa_search_genes` with `genes` and `secreted_to`).
+**Workflows:** marker check to pictures; target search with limits, then cancer evidence, then normal-tissue staining; disease to proteins to where they are made (`hpa_search_genes` with `genes`).
 
 ## Decisions
 
@@ -821,7 +823,7 @@ The server reads the snapshot from `new URL('../../../assets/snapshot.json.gz', 
 | Staining limits take level names, not 0 to 3 | `max: 1` means "at the detection cutoff" for RNA and would mean "low staining allowed" here, with nothing to show the mix-up |
 | One database file per data file, published by rename | No lock or lease: finished files never change, and a duplicate load costs little |
 | Files refresh with the release, not on a timer | HPA regenerates them all for each release |
-| Loads run in the server process | The longest pause is 0.19 s, once per file and release, so a child process isn't needed |
+| Loads run in the server process | No pause is over 0.2 s, once per file and release, so a child process isn't needed |
 | Picture bytes on both surfaces | A client that reads only the structured result still gets the picture |
 | The whole blot instead of its `_medium` copy | 52 KB, and the 170 px copy is hard to read |
 | Western blots are a picture kind | They answer "how good is this antibody" better than a verdict does |

@@ -58,7 +58,7 @@ const tidyObject = (value: unknown) => {
   return filled.length > 0 ? Object.fromEntries(filled) : undefined;
 };
 
-/** Object items stay distinct: only text and numbers are compared for repeats. */
+/** Object items are kept as they are, repeats included. */
 const tidyObjectList = (value: unknown) => {
   if (value === undefined || value === null) return;
   const items = typeof value === 'string' ? (readJsonList(value) ?? tidy(value)) : value;
