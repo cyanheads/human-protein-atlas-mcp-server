@@ -1,6 +1,6 @@
 {
   "name": "human-protein-atlas-mcp-server",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Find where human genes and proteins are expressed, how specific that expression is, and what the evidence shows, antibody staining images included, from the Human Protein Atlas via MCP. STDIO or Streamable HTTP.",
   "author": {
     "name": "cyanheads",

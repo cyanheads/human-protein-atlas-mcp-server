@@ -1,6 +1,6 @@
 # human-protein-atlas-mcp-server - Directory Structure
 
-Generated on: 2026-12-24 09:15:13
+Generated on: 2026-12-24 13:01:03
 
 ```text
 human-protein-atlas-mcp-server/
@@ -27,6 +27,7 @@ human-protein-atlas-mcp-server/
 │   ├── NOTICE.md
 │   └── snapshot.json.gz
 ├── changelog/
+│   ├── 0.1.x/
 │   └── template.md
 ├── docs/
 │   └── design.md
@@ -421,6 +422,7 @@ human-protein-atlas-mcp-server/
 ├── biome.json
 ├── bun.lock
 ├── bunfig.toml
+├── CHANGELOG.md
 ├── CLAUDE.md
 ├── devcheck.config.json
 ├── Dockerfile
