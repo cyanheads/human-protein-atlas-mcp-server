@@ -146,28 +146,16 @@ COPY --from=build /usr/src/app/skills ./skills
 # The bundled release snapshot, read on the first call, and its credit
 COPY --from=build /usr/src/app/assets ./assets
 
-# Mirror CLI (MirrorService adopters only — Tier 3, opt-in):
-# Copy your mirror lifecycle scripts and emit a runtime tsconfig so Bun resolves
-# the @/ path alias against ./dist/ rather than ./src/.
-# See the api-mirror skill for the full recipe.
-#
-# COPY --from=build /usr/src/app/scripts/<your>-mirror-init.ts \
-#                   /usr/src/app/scripts/<your>-mirror-refresh.ts \
-#                   /usr/src/app/scripts/<your>-mirror-verify.ts \
-#                   /usr/src/app/scripts/_mirror-context.ts \
-#                   ./scripts/
-# RUN echo '{"compilerOptions":{"baseUrl":".","paths":{"@/*":["./dist/*"]}}}' > tsconfig.json
-
 # The 'oven/bun' image already provides a non-root user named 'bun'.
 # We will use this existing user for enhanced security.
 
 # Create and set permissions for the log directory, assigning ownership to the 'bun' user.
 RUN mkdir -p /var/log/human-protein-atlas-mcp-server && chown -R bun:bun /var/log/human-protein-atlas-mcp-server
 
-# Writable data dirs for on-disk SQLite stores (catalog index / observations
-# mirror), owned by the runtime user. Mount a volume over either in production.
-RUN mkdir -p /usr/src/app/.cache /usr/src/app/.mirror \
-  && chown -R bun:bun /usr/src/app/.cache /usr/src/app/.mirror
+# Folder for the data files downloaded from the Human Protein Atlas and the name
+# lists of a newer release (HPA_INDEX_DIR, set below), owned by the runtime user.
+# Mount a volume over it to keep them across containers.
+RUN mkdir -p /usr/src/app/.mirror && chown -R bun:bun /usr/src/app/.mirror
 
 # Switch to the non-root user
 USER bun
