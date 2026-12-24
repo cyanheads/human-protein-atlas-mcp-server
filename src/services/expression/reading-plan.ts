@@ -6,8 +6,9 @@
 
 import type { McpError } from '@cyanheads/mcp-ts-core/errors';
 import { fold } from '@/services/vocabulary/fold.js';
+import { findHint } from '@/services/vocabulary/name-aliases.js';
 import { createNameList, missName, unknownName } from '@/services/vocabulary/name-resolver.js';
-import { multiplexFilter } from '@/services/vocabulary/places.js';
+import { missClassed, multiplexFilter } from '@/services/vocabulary/places.js';
 import { LIVE_SOURCES, VALUE_SOURCES, type ValueSource } from '@/services/vocabulary/sources.js';
 import { findStandIn } from '@/services/vocabulary/stand-ins.js';
 import type { FoundName, NameList, NameMiss, Snapshot } from '@/services/vocabulary/types.js';
@@ -27,6 +28,8 @@ export interface FocusName {
 export interface FocusMiss {
   /** As the caller wrote it. */
   readonly name: string;
+  /** How the source splits or pools it. */
+  readonly note?: string;
   readonly source: ValueSource;
   /** What the source holds in its place. */
   readonly useInstead?: string;
@@ -73,7 +76,14 @@ export function planReading(
     for (const name of asked) {
       if (inSource?.has(name)) continue;
       const useInstead = findStandIn(snapshot, source, name);
-      missing.push({ source, name, ...(useInstead !== undefined && { useInstead }) });
+      const note =
+        useInstead === undefined ? findHint(snapshot.names.values[source], name)?.note : undefined;
+      missing.push({
+        source,
+        name,
+        ...(useInstead !== undefined && { useInstead }),
+        ...(note !== undefined && { note }),
+      });
     }
   }
 
@@ -86,7 +96,10 @@ export function planReading(
     missing,
     notices: [
       ...describeAliases(sources.flatMap((source) => [...(found.get(source) ?? [])])),
-      ...unread.map((name) => describeUnread(snapshot, name, sources, holdersOf(name))),
+      ...unread.map(
+        (name) =>
+          `"${name}" is in none of the sources read. To rank it, name ${oneOf.format(holdersOf(name))} in sources.`,
+      ),
     ],
   };
 }
@@ -130,22 +143,6 @@ function describeAliases(found: readonly (readonly [string, readonly FoundFocus[
   return readAs.length > 0 ? [`Read ${everyOne.format(new Set(readAs))}.`] : [];
 }
 
-/** A focus name that only sources outside this call have. */
-function describeUnread(
-  snapshot: Snapshot,
-  name: string,
-  sources: readonly ValueSource[],
-  holders: readonly ValueSource[],
-): string {
-  const notes = sources.flatMap(
-    (source) => missName(snapshot.names.values[source], name).note ?? [],
-  );
-  return [
-    `"${name}" is in none of the sources read. To rank it, name ${oneOf.format(holders)} in sources.`,
-    ...notes.slice(0, 1),
-  ].join(' ');
-}
-
 function unknownFocus(
   snapshot: Snapshot,
   sources: readonly ValueSource[],
@@ -161,20 +158,21 @@ function unknownFocus(
       ? [`No source has ${oneOf.format(others.map((other) => `"${other}"`))} either.`]
       : []),
   ];
-  return unknownName('focus', nearestMiss(lists, name), more.join(' ') || undefined);
+  const miss =
+    explainedMiss(lists, name) ?? missClassed(snapshot, name) ?? nearestMiss(lists, name);
+  return unknownName('focus', miss, more.join(' ') || undefined);
 }
 
+/** The first miss that says how HPA splits or pools the name. */
+const explainedMiss = (lists: readonly NameList[], name: string): NameMiss | undefined =>
+  lists.map((list) => missName(list, name)).find(({ note }) => note !== undefined);
+
 /**
- * The miss that says most: one with an explanation, else the nearest names of all
- * lists together. Cell lines come last, because their short codes are near any
- * short word.
+ * The nearest names of all lists together. Cell lines come last, because their short
+ * codes are near any short word.
  */
 function nearestMiss(lists: readonly NameList[], name: string): NameMiss {
-  const misses = lists.map((list) => missName(list, name));
-  const explained = misses.find(({ note }) => note !== undefined);
-  if (explained) return explained;
-
-  const [only, ...others] = misses;
+  const [only, ...others] = lists.map((list) => missName(list, name));
   if (only && others.length === 0) return only;
 
   const isLines = ({ topic }: NameList) => topic === 'cell_lines';

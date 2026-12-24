@@ -170,6 +170,10 @@ const focusMissSchema = z
       .string()
       .optional()
       .describe('What this source holds in its place, to pass in focus.'),
+    note: z
+      .string()
+      .optional()
+      .describe('How this source splits or pools it, with the names to pass in focus.'),
   })
   .describe('One focus name one source lacks.');
 

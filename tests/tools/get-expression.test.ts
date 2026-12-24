@@ -744,6 +744,28 @@ describe("on the package's own names", () => {
       expectSameSurfaces(answer);
     });
 
+    it('a source splits or pools is explained on its row', async () => {
+      atlas.answerSearches(ATLAS_TABLE);
+      const answer = await bench.call({
+        genes: ['CYP3A4'],
+        focus: ['CD8+ T cells', 'hepatocytes'],
+        sources: ['immune_cell_rna'],
+        limit: 1,
+      });
+      expect(answer.data.focus_not_in_source).toEqual([
+        {
+          source: 'immune_cell_rna',
+          name: 'CD8+ T cells',
+          note: 'HPA holds these T cells separately here: naive CD8 T-cell and memory CD8 T-cell.',
+        },
+        { source: 'immune_cell_rna', name: 'hepatocytes' },
+      ]);
+      expect(answer.data.notice).toBe(
+        '"CD8+ T cells" is in none of the sources read. To rank it, name cell_type_protein_ms in sources. "hepatocytes" is in none of the sources read. To rank it, name cell_type_rna, cell_type_protein_ms, or tissue_protein_ihc in sources.',
+      );
+      expectSameSurfaces(answer);
+    });
+
     it('no source has is refused with the nearest names, before any request', async () => {
       const failure = await bench.fail({ genes: ['CYP3A4'], focus: ['livr', 'liver', 'xyzzy'] });
       expect(failure).toMatchObject({
@@ -760,6 +782,38 @@ describe("on the package's own names", () => {
       expect(failure.text).toContain('Call hpa_list_reference with the topic named in this error');
       expect(atlas.requests).toEqual([]);
     });
+
+    it.each([
+      [
+        'Granulocytes',
+        'immune_cells',
+        [],
+        "HPA gives it classes in immune_lineage_rna, without values. hpa_get_gene shows a gene's class there, and elevated_in of hpa_search_genes finds the genes elevated in it.",
+      ],
+      [
+        'Alveolar cell types',
+        'cell_types',
+        ['Alveolar cells type 1', 'Alveolar cells type 2'],
+        'HPA gives it classes in cell_type_protein_ms, without values. To read values, pass its members: Alveolar cells type 1 and Alveolar cells type 2.',
+      ],
+      [
+        'Leukemia',
+        'cell_lines',
+        [],
+        'HPA gives it classes in cell_line_rna, without values. To read values, pass some of its 93 members: hpa_list_reference with topic cell_lines and filter Leukemia lists them.',
+      ],
+    ])(
+      'that HPA only classes, %s, is refused with what takes it',
+      async (name, topic, nearest, note) => {
+        const failure = await bench.fail({ genes: ['CYP3A4'], focus: [name] });
+        expect(failure).toMatchObject({
+          reason: 'unknown_name',
+          data: { field: 'focus', value: name, topic, nearest },
+        });
+        expect(failure.message).toContain(note);
+        expect(failure.message).not.toContain('Did you mean');
+      },
+    );
 
     it('for beta cells is refused with where they can be asked for', async () => {
       const failure = await bench.fail({ genes: ['SLC30A8'], focus: ['beta cells'] });

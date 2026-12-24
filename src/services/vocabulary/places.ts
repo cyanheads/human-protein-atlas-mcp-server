@@ -13,7 +13,7 @@ import {
   type LimitSource,
   type Source,
 } from './sources.js';
-import type { NameList, Place, Snapshot, ValueColumn } from './types.js';
+import type { NameList, NameMiss, Place, ReferenceTopic, Snapshot, ValueColumn } from './types.js';
 import { readTissueLevels } from './value-columns.js';
 
 /** Value columns of a source. Staining has one level per tissue here, and three class sources have none. */
@@ -80,10 +80,59 @@ export function describeElsewhere(
     return found ? `${source} has "${found.entry.value}"` : [];
   });
   if (holders.length > 0) sentences.push(`${everyOne.format(holders)}.`);
+  const classed = kind === 'values' && holders.length === 0 && findClassed(snapshot, name);
+  if (classed) {
+    sentences.push(`elevated_in takes "${classed.value}" with source ${classed.source}.`);
+  }
 
   const filter = multiplexFilter(snapshot, name);
   if (filter) sentences.push(`For ${name.trim()} alone, pass ${filter}.`);
   return sentences.length > 0 ? sentences.join(' ') : undefined;
+}
+
+interface ClassedName {
+  readonly source: ClassSource;
+  readonly topic: ReferenceTopic;
+  /** As HPA spells it. */
+  readonly value: string;
+}
+
+/** The first source that sets classes for a name. */
+function findClassed({ names }: Snapshot, name: string): ClassedName | undefined {
+  for (const source of CLASS_SOURCES) {
+    const list = names.classes[source];
+    const found = list.find(name);
+    if (found) return { source, topic: list.topic, value: found.entry.value };
+  }
+  return;
+}
+
+/** More members than this are counted instead of named: a cell line group has up to 232. */
+export const MAX_NAMED_MEMBERS = 10;
+
+/**
+ * The miss for a name without a value of its own that HPA sets classes for, such as
+ * an immune cell lineage or a group of cell lines. Undefined when it sets none.
+ */
+export function missClassed(snapshot: Snapshot, name: string): NameMiss | undefined {
+  const classed = findClassed(snapshot, name);
+  if (!classed) return;
+  const { source, topic, value } = classed;
+  const members = groupMembers(snapshot, source, value);
+  const named = members.length <= MAX_NAMED_MEMBERS ? members : [];
+  const next =
+    members.length === 0
+      ? "hpa_get_gene shows a gene's class there, and elevated_in of hpa_search_genes finds the genes elevated in it."
+      : named.length > 0
+        ? `To read values, pass its members: ${everyOne.format(named)}.`
+        : `To read values, pass some of its ${members.length} members: hpa_list_reference with topic ${topic} and filter ${value} lists them.`;
+  return {
+    kind: 'miss',
+    value: name,
+    topic,
+    nearest: named,
+    note: `HPA gives it classes in ${source}, without values. ${next}`,
+  };
 }
 
 /** The input of `hpa_search_genes` that finds a cell type by multiplex staining, when it separates that type. */

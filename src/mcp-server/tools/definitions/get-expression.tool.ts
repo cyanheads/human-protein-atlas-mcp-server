@@ -206,10 +206,10 @@ export const getExpressionTool = tool(TOOL_NAME, {
         ...given({
           next_offset: nextOffset(offset, Math.min(limit, longest - offset), longest),
         }),
-        focus_not_in_source: plan.missing.map(({ source, name, useInstead }) => ({
+        focus_not_in_source: plan.missing.map(({ source, name, useInstead, note }) => ({
           source,
           name,
-          ...given({ use_instead: useInstead }),
+          ...given({ use_instead: useInstead, note }),
         })),
         sources_unavailable: reading.failed.map(({ part, reason, retryAfter }) => ({
           source: part,

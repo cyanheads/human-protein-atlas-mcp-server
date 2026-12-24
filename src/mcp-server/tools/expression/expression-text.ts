@@ -44,11 +44,12 @@ export function renderExpression(result: ExpressionOutput): string {
       2,
       'Focus names a source does not have',
       table(
-        ['Source', 'Name', 'Use instead'],
-        result.focus_not_in_source.map(({ source, name, use_instead }) => [
+        ['Source', 'Name', 'Use instead', 'Note'],
+        result.focus_not_in_source.map(({ source, name, use_instead, note }) => [
           source,
           name,
           use_instead,
+          note,
         ]),
       ),
     ),

@@ -487,6 +487,12 @@ describe('where else a name is held', () => {
     expect(describeElsewhere(snapshot, 'xyzzy', 'classes')).toBeUndefined();
     expect(describeElsewhere(snapshot, 'xyzzy', 'values')).toBeUndefined();
   });
+
+  it('is elevated_in for a value limit on a name HPA only classes', () => {
+    expect(describeElsewhere(snapshot, 'granulocytes', 'values')).toBe(
+      'elevated_in takes "Granulocytes" with source immune_lineage_rna.',
+    );
+  });
 });
 
 describe('the columns behind a name', () => {

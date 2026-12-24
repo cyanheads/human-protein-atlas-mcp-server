@@ -397,12 +397,12 @@ One cap on values fits both uses: one gene across all 1,206 cell lines, or 50 ge
 `values[]` { `name`, `value`, `group?` },
 `staining[]` { `tissue`, `cell_type`, `structure?`, `sample?`, `level?`, `note?` },
 `focus[]` { `name`, `measured`, `value?`, `rank?`, `next_name?`, `next_value?`, `fold_over_next?`, `cell_type?`, `structure?`, `sample?`, `level?`, `note?`, `as_strong_elsewhere?` } } },
-`genes[]` { identity, `secretome_location?`, `page_url` }, `next_offset?`, `focus_not_in_source[]` { `source`, `name`, `use_instead?` }, `sources_unavailable[]` { `source`, `reason`, `retry_after?` }, `candidates[]`, `not_found[]`, `caveats[]`.
+`genes[]` { identity, `secretome_location?`, `page_url` }, `next_offset?`, `focus_not_in_source[]` { `source`, `name`, `use_instead?`, `note?` }, `sources_unavailable[]` { `source`, `reason`, `retry_after?` }, `candidates[]`, `not_found[]`, `caveats[]`.
 
 - `values` holds measured names only, sorted by value, ties by name. `measured_in` counts them and `detected_in` counts those at or above 1. `group` is a cell line's cancer group. A gene whose list has ended returns an empty list while others continue, and `next_offset` is absent once every list has ended.
 - `rank` is one more than the number of names with a higher value. `next_name` is the highest of all other names, and `fold_over_next` is the focus value over it, to two decimals (one significant digit for a smaller one), absent when that value is 0. A gene whose values are all 0 has no rank.
 - Staining is ordinal: the order is high, medium, low, not detected, and there is no fold. `as_strong_elsewhere` counts entries in other tissues at the same level or higher, and is absent when nothing was detected here. A header such as `enterocytes - Microvilli` splits into `cell_type` and `structure`. A value that isn't a level (`ascending` under `Gradient`) goes to `note`.
-- A focus name can be a tissue or a cell type; in staining, a tissue selects the cell types that were assessed there, or gives one row with `measured: false`. A name that only an unread source has is named in the notice with that source. `use_instead` names a cell type only for a tissue that is mostly one type, such as liver or heart muscle. `limit` and `offset` count staining rows as they count values, and never cut the focus.
+- A focus name can be a tissue or a cell type; in staining, a tissue selects the cell types that were assessed there, or gives one row with `measured: false`. A name that only an unread source has is named in the notice with that source. `use_instead` names a cell type only for a tissue that is mostly one type, such as liver or heart muscle. `note` says how the source splits or pools a name, such as CD8 T cells, which `immune_cell_rna` holds as naive and memory. `limit` and `offset` count staining rows as they count values, and never cut the focus.
 
 **Errors:** `unknown_name` when a `focus` name is in no source at all.
 

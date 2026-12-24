@@ -18,7 +18,7 @@ import {
   SECRETOME_LABELS,
 } from './filter-values.js';
 import { createNameList, requireName, resolveName, unknownName } from './name-resolver.js';
-import { describeElsewhere, findPlace, groupMembers } from './places.js';
+import { describeElsewhere, findPlace, groupMembers, MAX_NAMED_MEMBERS } from './places.js';
 import { listedNames } from './snapshot-names.js';
 import { CLASS_FIELDS, type ClassSource, type LimitSource } from './sources.js';
 import {
@@ -126,9 +126,6 @@ const classClause = (
   text: `${field}:${names.join(',')};${classCategories(source, level).join(',')}`,
   applied: `elevated_in ${quoteAll(names)} (${source}, ${level === 'any' ? 'any level' : level.replace('_', ' ')})`,
 });
-
-/** More members than this are counted instead of named: a cell line group has up to 232. */
-const MAX_NAMED_MEMBERS = 10;
 
 function describeGroup(
   snapshot: Snapshot,
