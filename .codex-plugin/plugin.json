@@ -30,14 +30,13 @@
     "biomarkers",
     "cancer-research",
     "bioinformatics",
-    "life-sciences",
     "open-data"
   ],
   "mcpServers": "./.codex-plugin/mcp.json",
   "interface": {
     "displayName": "human-protein-atlas-mcp-server",
     "shortDescription": "Find where human genes and proteins are expressed, how specific that expression is, and what the evidence shows, antibody staining images included, from the Human Protein Atlas via MCP. STDIO or Streamable HTTP.",
-    "longDescription": "Answers from the Human Protein Atlas, with no API key. Find genes by tissue, cell type, protein class, location, or cancer change; profile a gene; compare RNA, mass-spectrometry, and antibody-staining values across tissues, single-cell types, brain regions, immune cells, and cell lines, one source at a time; read tumour staining, tumour-versus-normal protein, and survival associations; see which plasma proteins change in a disease; and view the staining images themselves. Data from the Human Protein Atlas, CC BY 4.0. Not affiliated with the Human Protein Atlas.",
+    "longDescription": "Answers from the Human Protein Atlas, with no API key. Find genes by tissue, cell type, protein class, location, or cancer change; profile a gene; compare RNA, mass-spectrometry, and antibody-staining values across tissues, single-cell types, brain regions, immune cells, and cell lines, one source at a time; read tumor staining, tumor-versus-normal protein, and survival associations; see which plasma proteins change in a disease; and view the staining images themselves. Data from the Human Protein Atlas, CC BY 4.0. Not affiliated with the Human Protein Atlas.",
     "developerName": "cyanheads",
     "category": "research",
     "capabilities": [
