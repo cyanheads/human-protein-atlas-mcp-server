@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import type { z } from '@cyanheads/mcp-ts-core';
 import { createMockContext, runToolContract } from '@cyanheads/mcp-ts-core/testing';
-import { afterEach, beforeEach, vi } from 'vitest';
+import { afterEach, beforeEach, expect, vi } from 'vitest';
 import type { IndexFile } from '@/services/index/types.js';
 import type { ReleaseId, Snapshot } from '@/services/vocabulary/types.js';
 import { flush, settle, until } from './clock.js';
@@ -58,7 +58,7 @@ export interface ToolBench<D extends AnyTool> {
   readonly atlas: FakeAtlas;
   /** Runs a call on the faked clock. Fails the test when the answer is an error. */
   call(input: z.input<D['input']>, options?: CallOptions): Promise<ToolAnswer<D>>;
-  /** Runs a call that must end in an error. */
+  /** Runs a call that must end in an error, which its text has to tell as its data does. */
   fail(input: unknown, options?: CallOptions): Promise<ToolFailure>;
   readonly folder: TestFolder;
   /**
@@ -189,7 +189,14 @@ export function useTool<D extends AnyTool>(
     },
     async fail(input, options) {
       const result = await settle(start(input, options));
-      if ('code' in result) return result;
+      if ('code' in result) {
+        const text = withoutMarks(result.text);
+        expect(text).toContain(withoutMarks(result.message));
+        if (typeof result.recovery === 'string') {
+          expect(text).toContain(withoutMarks(result.recovery));
+        }
+        return result;
+      }
       throw new Error(`The call was expected to fail: ${result.text}`);
     },
     publish(release, { columns, genes } = {}) {
@@ -209,6 +216,10 @@ export function useTool<D extends AnyTool>(
     },
   };
 }
+
+/** Text without what Markdown adds to it: code marks around names, and escapes. */
+const withoutMarks = (text: string): string =>
+  text.replace(/\\(?=[^\w\s])/g, '').replaceAll('`', '');
 
 /** The answer of a call that was started, or an error when it failed. */
 export function answered<D extends AnyTool>(result: ToolAnswer<D> | ToolFailure): ToolAnswer<D> {
