@@ -38,7 +38,6 @@ import {
   describeGene,
 } from '@/mcp-server/tools/search/search-rows.js';
 import { renderSearch } from '@/mcp-server/tools/search/search-text.js';
-import { given } from '@/services/atlas/record-xml.js';
 import { readGenes } from '@/services/atlas/search-api.js';
 import { findGenes } from '@/services/gene-search/find-genes.js';
 import { explainNoMatches } from '@/services/gene-search/no-matches.js';
@@ -57,6 +56,7 @@ import {
   STAINING_LEVELS,
 } from '@/services/vocabulary/sources.js';
 import { CLASS_LEVELS, KEYWORD_TYPES, SECRETED_TO } from '@/services/vocabulary/types.js';
+import { given } from '@/utils/given.js';
 
 const TOOL_NAME = 'hpa_search_genes';
 

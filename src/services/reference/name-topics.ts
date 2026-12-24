@@ -14,6 +14,7 @@ import {
   VALUE_SOURCES,
 } from '@/services/vocabulary/sources.js';
 import type { NameEntry, NameList, Snapshot } from '@/services/vocabulary/types.js';
+import { everyOne } from '@/utils/word-lists.js';
 import type { ReferenceEntry, TopicContent } from './reference-entry.js';
 
 export type NameTopic = 'brain' | 'cell_lines' | 'cell_types' | 'immune_cells' | 'tissues';
@@ -21,8 +22,6 @@ export type NameTopic = 'brain' | 'cell_lines' | 'cell_types' | 'immune_cells' |
 const SOURCES_IN_ORDER: readonly Source[] = [
   ...new Set<Source>([...VALUE_SOURCES, ...CLASS_SOURCES]),
 ];
-
-const everyOne = new Intl.ListFormat('en', { type: 'conjunction' });
 
 /** A name with what each source says about it. */
 interface MergedName {

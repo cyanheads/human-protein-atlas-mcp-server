@@ -5,7 +5,6 @@
  */
 
 import { comparability } from '@/mcp-server/shared/caveats.js';
-import { given } from '@/services/atlas/record-xml.js';
 import { type NamedValue, standingOf } from '@/services/expression/ranking.js';
 import type { FocusName } from '@/services/expression/reading-plan.js';
 import {
@@ -15,6 +14,7 @@ import {
 } from '@/services/expression/staining.js';
 import { SOURCES } from '@/services/vocabulary/sources.js';
 import type { GeneEntry } from '@/services/vocabulary/types.js';
+import { given } from '@/utils/given.js';
 import type { FocusRow, GeneValues, SourceBlock } from './expression-output.js';
 import type { GeneReading, SourceReading } from './read-expression.js';
 

@@ -3,11 +3,11 @@
  * @module mcp-server/tools/gene/gene-sections
  */
 
-import { given } from '@/services/atlas/record-xml.js';
 import type { AntibodyRecord, GeneRecord } from '@/services/atlas/types.js';
 import type { InteractionPartner } from '@/services/index/types.js';
 import { otherTargets } from '@/services/vocabulary/antibody-targets.js';
 import type { GeneEntry, Snapshot } from '@/services/vocabulary/types.js';
+import { given } from '@/utils/given.js';
 import type { GeneProfile, GeneSection } from './gene-output.js';
 
 /** Sections read from a gene's record. The rest is in the partner file. */

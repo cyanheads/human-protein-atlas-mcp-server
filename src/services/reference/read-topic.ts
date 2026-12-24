@@ -20,6 +20,7 @@ import {
   type RequestScope,
   type Snapshot,
 } from '@/services/vocabulary/types.js';
+import { everyOne, oneOf } from '@/utils/word-lists.js';
 import { readCancers } from './cancer-topic.js';
 import { readDiseases } from './disease-topic.js';
 import { filterFields, readFields } from './field-topic.js';
@@ -124,9 +125,6 @@ function readMultiplex({ multiplexTissues, names }: Snapshot): TopicContent {
 }
 
 // ── Nothing found ───────────────────────────────────────────────────────
-
-const everyOne = new Intl.ListFormat('en', { type: 'conjunction' });
-const oneOf = new Intl.ListFormat('en', { type: 'disjunction' });
 
 /** Names quoted for one topic. The rest are counted. */
 const MAX_QUOTED = 3;

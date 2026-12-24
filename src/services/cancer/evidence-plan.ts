@@ -7,6 +7,7 @@
 import { listCancers, listTumorTypes, resolveCancer } from '@/services/vocabulary/cancers.js';
 import { unknownName } from '@/services/vocabulary/name-resolver.js';
 import type { CancerLabels, CptacLabel, Snapshot, TcgaLabel } from '@/services/vocabulary/types.js';
+import { everyOne } from '@/utils/word-lists.js';
 
 export const EVIDENCE = ['survival', 'tumor_vs_normal', 'staining', 'rna'] as const;
 export type Evidence = (typeof EVIDENCE)[number];
@@ -73,8 +74,6 @@ const coverageOf = ({ cptac, staining, tcga }: Coverage): Evidence[] => {
 /** What HPA shows and this server can't serve. Without it, a gap would read as HPA's own. */
 export const LEFT_OUT_COMPARISON =
   "The cancer page of a gene at HPA also compares tumors with adjacent tissue in ProteinTalks DB data, whose terms don't let this server pass it on.";
-
-const everyOne = new Intl.ListFormat('en', { type: 'conjunction' });
 
 const verb = (subjects: readonly unknown[], one: string, several: string) =>
   subjects.length === 1 ? one : several;

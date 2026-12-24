@@ -11,9 +11,9 @@ import {
   pageUrlField,
   unresolvedFields,
 } from '@/mcp-server/shared/schemas.js';
-import { given } from '@/services/atlas/record-xml.js';
 import { DISEASE_CONTROLS, type DiseaseRow, PLASMA_PLATFORMS } from '@/services/index/types.js';
 import type { GeneResolution, Snapshot } from '@/services/vocabulary/types.js';
+import { given } from '@/utils/given.js';
 
 const controlField = z
   .enum(DISEASE_CONTROLS)

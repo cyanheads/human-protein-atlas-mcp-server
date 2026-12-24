@@ -12,9 +12,8 @@ import {
   VALUE_SOURCES,
 } from '@/services/vocabulary/sources.js';
 import type { NameList, Snapshot } from '@/services/vocabulary/types.js';
+import { everyOne } from '@/utils/word-lists.js';
 import type { ReferenceEntry, TopicContent } from './reference-entry.js';
-
-const everyOne = new Intl.ListFormat('en', { type: 'conjunction' });
 
 const has = (sources: readonly Source[], source: Source): boolean => sources.includes(source);
 

@@ -4,8 +4,9 @@
  * @module services/atlas/multiplex-pictures
  */
 
+import { given } from '@/utils/given.js';
 import { plainTissueName, readDonor, type SpellCellType } from './record-readings.js';
-import { given, type RecordElement } from './record-xml.js';
+import type { RecordElement } from './record-xml.js';
 import type { CellTypeReading, ChannelFile, PictureRef } from './types.js';
 
 /** What the record calls the stain of the gene's own antibody. */

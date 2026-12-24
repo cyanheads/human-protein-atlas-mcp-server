@@ -5,10 +5,10 @@
  */
 
 import { textOf } from '@/services/atlas/column-values.js';
-import { given } from '@/services/atlas/record-xml.js';
 import type { SearchRow } from '@/services/atlas/types.js';
 import { STAINING_LEVELS, type StainingLevel } from '@/services/vocabulary/sources.js';
 import type { ValueColumn } from '@/services/vocabulary/types.js';
+import { given } from '@/utils/given.js';
 import { compareNames } from './ranking.js';
 import type { FocusName } from './reading-plan.js';
 

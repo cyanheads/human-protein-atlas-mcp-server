@@ -4,6 +4,7 @@
  */
 
 import { type McpError, validationError } from '@cyanheads/mcp-ts-core/errors';
+import { oneOf } from '@/utils/word-lists.js';
 import { editDistance } from './edit-distance.js';
 import { fold, foldWords } from './fold.js';
 import { findHint } from './name-aliases.js';
@@ -146,8 +147,6 @@ export function requireName(names: NameList, value: string, field: string): Name
   if (match.kind === 'miss') throw unknownName(field, match);
   return match;
 }
-
-const oneOf = new Intl.ListFormat('en', { type: 'disjunction' });
 
 /** @param elsewhere Another source that has the name, as a sentence. */
 export function unknownName(field: string, miss: NameMiss, elsewhere?: string): McpError {

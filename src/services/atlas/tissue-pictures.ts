@@ -3,6 +3,7 @@
  * @module services/atlas/tissue-pictures
  */
 
+import { given } from '@/utils/given.js';
 import {
   plainTissueName,
   readCellTypes,
@@ -11,7 +12,7 @@ import {
   type SpellCellType,
   sampleNumber,
 } from './record-readings.js';
-import { given, type RecordElement } from './record-xml.js';
+import type { RecordElement } from './record-xml.js';
 import type { PictureRef } from './types.js';
 
 /** A tissue or cancer that one antibody was used on. */

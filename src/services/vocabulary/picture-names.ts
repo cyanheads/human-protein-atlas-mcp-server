@@ -6,6 +6,7 @@
 
 import type { McpError } from '@cyanheads/mcp-ts-core/errors';
 import type { PictureKind } from '@/services/atlas/types.js';
+import { oneOf } from '@/utils/word-lists.js';
 import { listCancers, resolveCancer } from './cancers.js';
 import { createNameList, missName, unknownName } from './name-resolver.js';
 import { listedNames } from './snapshot-names.js';
@@ -13,8 +14,6 @@ import type { NameList, NameMiss, Snapshot } from './types.js';
 
 /** Kinds whose pictures are named after what was stained. A western blot has lanes instead. */
 export type NamedKind = Exclude<PictureKind, 'western_blot'>;
-
-const oneOf = new Intl.ListFormat('en', { type: 'disjunction' });
 
 /**
  * The names as HPA spells them, each once. Pictures can spell one with other capitals.

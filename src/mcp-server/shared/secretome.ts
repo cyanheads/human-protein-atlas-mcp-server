@@ -5,9 +5,9 @@
  */
 
 import { textOf } from '@/services/atlas/column-values.js';
-import { given } from '@/services/atlas/record-xml.js';
 import type { SearchRow } from '@/services/atlas/types.js';
 import type { ColumnId, Snapshot } from '@/services/vocabulary/types.js';
+import { given } from '@/utils/given.js';
 
 /** Stands for a location and a function, so a row is read by header. */
 export const SECRETOME_COLUMN: ColumnId = 'secl';

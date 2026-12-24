@@ -4,10 +4,9 @@
  */
 
 import type { GeneEntry } from '@/services/vocabulary/types.js';
+import { everyOne } from '@/utils/word-lists.js';
 import type { SectionFailure } from './gene-output.js';
 import { MAX_GENES_WITH_SECTIONS } from './read-genes.js';
-
-const everyOne = new Intl.ListFormat('en', { type: 'conjunction' });
 
 /** Asking again gives the same. */
 const LASTING: ReadonlySet<string> = new Set(['gene_not_found', 'upstream_changed']);

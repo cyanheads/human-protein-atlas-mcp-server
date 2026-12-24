@@ -3,16 +3,11 @@
  * @module services/atlas/record-parser
  */
 
+import { given } from '@/utils/given.js';
 import { humanCellAssays, readCellLines } from './cell-pictures.js';
 import { readPictures } from './record-pictures.js';
 import { plainTissueName, type SpellCellType, verdictOf } from './record-readings.js';
-import {
-  given,
-  openRecord,
-  type RecordElement,
-  readNumber,
-  unknownRecordForm,
-} from './record-xml.js';
+import { openRecord, type RecordElement, readNumber, unknownRecordForm } from './record-xml.js';
 import type {
   AntibodyRecord,
   CancerStaining,

@@ -24,7 +24,6 @@ import {
 } from '@/mcp-server/shared/schemas.js';
 import { describeRow, diseaseOutput } from '@/mcp-server/tools/disease/disease-output.js';
 import { renderDiseaseProteins } from '@/mcp-server/tools/disease/disease-text.js';
-import { given } from '@/services/atlas/record-xml.js';
 import { useFile } from '@/services/index/index-store.js';
 import { DISEASE_CONTROLS } from '@/services/index/types.js';
 import { findChanges, type PlasmaQuestion, settleControl } from '@/services/plasma/comparison.js';
@@ -32,6 +31,7 @@ import { requireDisease } from '@/services/plasma/disease-name.js';
 import { explainAnswer } from '@/services/plasma/explain-answer.js';
 import { describeUnresolved, resolveGenes } from '@/services/vocabulary/gene-resolver.js';
 import { withRelease } from '@/services/vocabulary/release.js';
+import { given } from '@/utils/given.js';
 
 const TOOL_NAME = 'hpa_search_disease_proteins';
 

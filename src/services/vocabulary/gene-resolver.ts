@@ -4,6 +4,7 @@
  * @module services/vocabulary/gene-resolver
  */
 
+import { everyOne, oneOf } from '@/utils/word-lists.js';
 import { fold } from './fold.js';
 import { type GeneIndex, geneIndexOf } from './gene-index.js';
 import type {
@@ -153,11 +154,11 @@ export function dropGenes(
 /** Names quoted in a sentence. The rest are counted, and stand in the answer's own lists. */
 const MAX_QUOTED = 5;
 
-function quote(inputs: readonly string[], type: 'conjunction' | 'disjunction'): string {
+function quote(inputs: readonly string[], words: Intl.ListFormat): string {
   const names = inputs.slice(0, MAX_QUOTED).map((input) => `"${input}"`);
   const more = inputs.length - names.length;
   if (more > 0) names.push(`${more.toLocaleString('en-US')} more`);
-  return new Intl.ListFormat('en', { type }).format(names);
+  return words.format(names);
 }
 
 /** A sentence for each kind of input that didn't resolve to one gene. */
@@ -170,7 +171,7 @@ export function describeUnresolved({
   if (first) {
     const names = quote(
       candidates.map(({ input }) => input),
-      'conjunction',
+      everyOne,
     );
     sentences.push(
       others.length === 0
@@ -181,7 +182,7 @@ export function describeUnresolved({
   if (notFound.length > 0) {
     const names = quote(
       notFound.map(({ input }) => input),
-      'disjunction',
+      oneOf,
     );
     sentences.push(`HPA holds protein-coding genes only and has no record of ${names}.`);
     // An Ensembl ID isn't part of any name or description.

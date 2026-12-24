@@ -9,7 +9,6 @@ import { classColumns, readClass } from '@/mcp-server/shared/gene-classes.js';
 import { geneIdentity } from '@/mcp-server/shared/schemas.js';
 import { readSecretome, SECRETOME_COLUMN } from '@/mcp-server/shared/secretome.js';
 import { listOf, numberOf, textOf } from '@/services/atlas/column-values.js';
-import { given } from '@/services/atlas/record-xml.js';
 import type { SearchRow } from '@/services/atlas/types.js';
 import type { ClassList } from '@/services/gene-search/class-filters.js';
 import {
@@ -19,6 +18,7 @@ import {
   STAINING_RELIABILITY_COLUMN,
 } from '@/services/vocabulary/sources.js';
 import type { ColumnId, RequestScope, ResolvedGene } from '@/services/vocabulary/types.js';
+import { given } from '@/utils/given.js';
 import { CLUSTER_RESOURCES, type ClusterResource, type GeneProfile } from './gene-output.js';
 
 const COLUMN = {

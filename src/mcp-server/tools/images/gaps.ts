@@ -7,11 +7,10 @@
 import type { LeftOut, PictureSelection } from '@/services/atlas/picture-selection.js';
 import type { PictureKind, PictureRef, PictureSize } from '@/services/atlas/types.js';
 import type { GeneEntry } from '@/services/vocabulary/types.js';
+import { everyOne } from '@/utils/word-lists.js';
 import { countOtherKinds } from './image-rows.js';
 import type { PictureRow } from './images-output.js';
 import type { PicturePage } from './read-page.js';
-
-const everyOne = new Intl.ListFormat('en', { type: 'conjunction' });
 
 /** As a sentence calls one picture of the kind. */
 const NOUN: Readonly<Record<PictureKind, string>> = {

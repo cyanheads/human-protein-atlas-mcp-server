@@ -11,6 +11,7 @@ import {
   PLATFORM_NAMES,
 } from '@/services/index/types.js';
 import type { GeneEntry, Snapshot } from '@/services/vocabulary/types.js';
+import { everyOne } from '@/utils/word-lists.js';
 import {
   countChanges,
   type GeneCoverage,
@@ -26,8 +27,6 @@ const AGAINST: Readonly<Record<DiseaseControl, string>> = {
 };
 
 const OPPOSITE = { up: 'down', down: 'up' } as const;
-
-const everyOne = new Intl.ListFormat('en', { type: 'conjunction' });
 
 const count = (number: number) => number.toLocaleString('en-US');
 

@@ -11,6 +11,7 @@ import { multiplexFilter } from '@/services/vocabulary/places.js';
 import { LIVE_SOURCES, VALUE_SOURCES, type ValueSource } from '@/services/vocabulary/sources.js';
 import { findStandIn } from '@/services/vocabulary/stand-ins.js';
 import type { FoundName, NameList, NameMiss, Snapshot } from '@/services/vocabulary/types.js';
+import { everyOne, oneOf } from '@/utils/word-lists.js';
 
 const DEFAULT_SOURCE: ValueSource = 'tissue_rna';
 
@@ -121,9 +122,6 @@ const distinct = (names: readonly FocusName[]): FocusName[] => [
 ];
 
 // ── What to tell the caller ─────────────────────────────────────────────
-
-const everyOne = new Intl.ListFormat('en', { type: 'conjunction' });
-const oneOf = new Intl.ListFormat('en', { type: 'disjunction' });
 
 function describeAliases(found: readonly (readonly [string, readonly FoundFocus[]])[]): string[] {
   const readAs = found.flatMap(([name, matches]) =>

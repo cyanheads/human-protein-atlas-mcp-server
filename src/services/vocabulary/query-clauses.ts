@@ -4,6 +4,7 @@
  */
 
 import { type McpError, validationError } from '@cyanheads/mcp-ts-core/errors';
+import { everyOne } from '@/utils/word-lists.js';
 import { parseAdvancedQuery } from './advanced-query.js';
 import { listCancers, resolveCancer } from './cancers.js';
 import { CLASS_GROUPS } from './class-groups.js';
@@ -31,8 +32,6 @@ import {
 } from './types.js';
 
 type Filter<K extends keyof SearchFilters> = NonNullable<SearchFilters[K]>;
-
-const everyOne = new Intl.ListFormat('en', { type: 'conjunction' });
 
 /** @throws {McpError} `unknown_name`, `cancer_not_covered`, or `bad_query`. */
 export function buildClauses(snapshot: Snapshot, filters: SearchFilters): Clause[] {

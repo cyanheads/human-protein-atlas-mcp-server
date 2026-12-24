@@ -3,11 +3,12 @@
  * @module services/atlas/record-pictures
  */
 
+import { given } from '@/utils/given.js';
 import { humanCellAssays, readCellPictures } from './cell-pictures.js';
 import { ATLAS_ORIGIN } from './http-client.js';
 import { readMultiplexPictures } from './multiplex-pictures.js';
 import { type SpellCellType, verdictOf } from './record-readings.js';
-import { given, type RecordElement } from './record-xml.js';
+import type { RecordElement } from './record-xml.js';
 import {
   readAntibodyCrops,
   readGeneCrops,

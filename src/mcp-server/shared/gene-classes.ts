@@ -5,7 +5,6 @@
  */
 
 import { namedNumbersOf, numberOf, textOf } from '@/services/atlas/column-values.js';
-import { given } from '@/services/atlas/record-xml.js';
 import type { SearchRow } from '@/services/atlas/types.js';
 import {
   type ClassSource,
@@ -14,6 +13,7 @@ import {
   TAU_COLUMN,
 } from '@/services/vocabulary/sources.js';
 import type { ColumnId } from '@/services/vocabulary/types.js';
+import { given } from '@/utils/given.js';
 
 export interface GeneClass {
   /** Such as Tissue enriched. */

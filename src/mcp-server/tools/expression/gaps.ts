@@ -6,9 +6,8 @@
 
 import { FILE_SOURCES } from '@/services/vocabulary/sources.js';
 import type { GeneEntry } from '@/services/vocabulary/types.js';
+import { everyOne } from '@/utils/word-lists.js';
 import type { SourceReading } from './read-expression.js';
-
-const everyOne = new Intl.ListFormat('en', { type: 'conjunction' });
 
 /** Genes named in a sentence. The rest are counted. */
 const MAX_NAMED = 5;

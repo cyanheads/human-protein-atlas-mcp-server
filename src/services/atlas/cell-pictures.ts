@@ -3,8 +3,9 @@
  * @module services/atlas/cell-pictures
  */
 
+import { given } from '@/utils/given.js';
 import { verdictOf } from './record-readings.js';
-import { given, type RecordElement, readNumber } from './record-xml.js';
+import { type RecordElement, readNumber } from './record-xml.js';
 import type { AntibodyRecord, ChannelFile, PictureRef } from './types.js';
 
 /** The parts that show where the protein is. The others show cells with the protein knocked down. */

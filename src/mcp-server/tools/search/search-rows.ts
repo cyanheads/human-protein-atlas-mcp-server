@@ -9,7 +9,6 @@ import { classColumns, readClass } from '@/mcp-server/shared/gene-classes.js';
 import { geneIdentity } from '@/mcp-server/shared/schemas.js';
 import { readSecretome, SECRETOME_COLUMN } from '@/mcp-server/shared/secretome.js';
 import { listOf, textOf } from '@/services/atlas/column-values.js';
-import { given } from '@/services/atlas/record-xml.js';
 import type { SearchRow } from '@/services/atlas/types.js';
 import type { ClassList } from '@/services/gene-search/class-filters.js';
 import { columnsOfPlace, measureAt, toPlaceValue } from '@/services/gene-search/place-values.js';
@@ -21,6 +20,7 @@ import {
   SOURCES,
 } from '@/services/vocabulary/sources.js';
 import type { ColumnId, Place, ResolvedGene, Snapshot } from '@/services/vocabulary/types.js';
+import { given } from '@/utils/given.js';
 import type { GeneRow } from './search-output.js';
 
 const PROTEIN_CLASSES: ColumnId = 'pc';

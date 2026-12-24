@@ -4,13 +4,12 @@
  */
 
 import { notFound, validationError } from '@cyanheads/mcp-ts-core/errors';
+import { oneOf } from '@/utils/word-lists.js';
 import { resolveGenes } from './gene-resolver.js';
 import type { ResolvedGene, Snapshot } from './types.js';
 
 /** Genes listed in the message. All of them are in the error's data. */
 const MAX_LISTED = 20;
-
-const oneOf = new Intl.ListFormat('en', { type: 'disjunction' });
 
 /** @throws {McpError} `gene_ambiguous` when the name fits several genes, `gene_not_found` when it fits none. */
 export function requireGene(snapshot: Snapshot, input: string): ResolvedGene {

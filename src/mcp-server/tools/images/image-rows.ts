@@ -5,7 +5,6 @@
 
 import { genePageUrl } from '@/mcp-server/shared/credits.js';
 import { spellLevel } from '@/services/atlas/picture-selection.js';
-import { given } from '@/services/atlas/record-xml.js';
 import {
   type CellTypeReading,
   PICTURE_KINDS,
@@ -14,6 +13,7 @@ import {
   type PictureRef,
 } from '@/services/atlas/types.js';
 import type { GeneEntry, ReleaseId } from '@/services/vocabulary/types.js';
+import { given } from '@/utils/given.js';
 import type { ImagesOutput, PictureRow } from './images-output.js';
 import type { MissingPicture, ServedPicture } from './read-page.js';
 

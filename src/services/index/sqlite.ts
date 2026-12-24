@@ -23,15 +23,13 @@ export interface ReadHandle {
   prepare<TRow>(sql: string): ReadStatement<TRow>;
 }
 
-type DriverValue = bigint | number | string | null;
-
 /** The part of `bun:sqlite` and `better-sqlite3` used here; both behave alike in it. */
 interface DriverDatabase {
   /** `bun:sqlite` releases the file only when told to finalize what is still prepared. */
   close(finalize?: boolean): void;
   prepare(sql: string): {
-    all(...params: DriverValue[]): unknown[];
-    get(...params: DriverValue[]): unknown;
+    all(...params: SqlValue[]): unknown[];
+    get(...params: SqlValue[]): unknown;
   };
 }
 
@@ -66,10 +64,6 @@ async function openDriver(path: string): Promise<DriverDatabase> {
   return new Database(path, { readonly: true, fileMustExist: true });
 }
 
-/** `better-sqlite3` binds a number as REAL, so whole numbers go in as integers on both drivers. */
-const toDriverValue = (value: SqlValue): DriverValue =>
-  typeof value === 'number' && Number.isSafeInteger(value) ? BigInt(value) : value;
-
 /** Opens an existing file for reading only. Throws the driver's own error when it can't. */
 export async function openReadOnly(path: string): Promise<ReadHandle> {
   const database = await openDriver(path);
@@ -78,9 +72,8 @@ export async function openReadOnly(path: string): Promise<ReadHandle> {
     prepare<TRow>(sql: string): ReadStatement<TRow> {
       const statement = database.prepare(sql);
       return {
-        all: (...params) => statement.all(...params.map(toDriverValue)) as TRow[],
-        get: (...params) =>
-          (statement.get(...params.map(toDriverValue)) ?? undefined) as TRow | undefined,
+        all: (...params) => statement.all(...params) as TRow[],
+        get: (...params) => (statement.get(...params) ?? undefined) as TRow | undefined,
       };
     },
   };

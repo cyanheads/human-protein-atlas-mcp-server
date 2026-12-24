@@ -4,6 +4,7 @@
  * @module services/vocabulary/places
  */
 
+import { everyOne } from '@/utils/word-lists.js';
 import { CLASS_GROUPS } from './class-groups.js';
 import {
   CLASS_SOURCES,
@@ -57,8 +58,6 @@ export function groupMembers(
   }
   return CLASS_GROUPS[source]?.find((entry) => entry.group === group)?.members ?? [];
 }
-
-const everyOne = new Intl.ListFormat('en', { type: 'conjunction' });
 
 /**
  * Where else a name is accepted, as a sentence for the error about it.

@@ -7,6 +7,7 @@
 import { JsonRpcErrorCode, McpError } from '@cyanheads/mcp-ts-core/errors';
 import { reasonOf } from '@/services/atlas/failures.js';
 import type { RequestScope } from '@/services/vocabulary/types.js';
+import { everyOne } from '@/utils/word-lists.js';
 
 export interface PartFailure<K> {
   readonly part: K;
@@ -82,8 +83,6 @@ function noteFailures({ ctx }: RequestScope, failed: readonly PartFailure<unknow
     ctx.log.warning('A part of the answer could not be read.', { reason });
   }
 }
-
-const everyOne = new Intl.ListFormat('en', { type: 'conjunction' });
 
 /**
  * What an answer lacks because it couldn't be read, and when to ask for it again.

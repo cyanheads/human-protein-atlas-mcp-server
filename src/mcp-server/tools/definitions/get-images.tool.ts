@@ -42,12 +42,12 @@ import { formatImages } from '@/mcp-server/tools/images/images-text.js';
 import { readPage } from '@/mcp-server/tools/images/read-page.js';
 import { readGeneRecord } from '@/services/atlas/gene-record.js';
 import { isLarge, selectPictures } from '@/services/atlas/picture-selection.js';
-import { given } from '@/services/atlas/record-xml.js';
 import { PICTURE_KINDS, PICTURE_SIZES, type PictureKind } from '@/services/atlas/types.js';
 import { requireGene } from '@/services/vocabulary/one-gene.js';
 import { resolvePictureNames } from '@/services/vocabulary/picture-names.js';
 import { withRelease } from '@/services/vocabulary/release.js';
 import { STAINING_LEVELS } from '@/services/vocabulary/sources.js';
+import { given } from '@/utils/given.js';
 
 const TOOL_NAME = 'hpa_get_images';
 

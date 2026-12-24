@@ -4,6 +4,7 @@
  */
 
 import { type McpError, validationError } from '@cyanheads/mcp-ts-core/errors';
+import { everyOne, oneOf } from '@/utils/word-lists.js';
 import { createNameList, missName } from './name-resolver.js';
 import type { Clause, ParsedQuery, SearchField, SearchFieldSlot, Snapshot } from './types.js';
 
@@ -11,8 +12,6 @@ const JOINER = /\s+(AND\s+NOT|AND|NOT)\s+/;
 const LEADING_NOT = /^NOT\s+/;
 const DANGLING_JOINER = /(?:^|\s)(AND|NOT)$/;
 const LOWER_CASE_JOINER = /\s(and|or|not)\s+([a-z_]+):/;
-
-const everyOne = new Intl.ListFormat('en', { type: 'conjunction' });
 
 /**
  * Reads `field:value;value AND field:value NOT field:value`. Values come out as HPA
@@ -224,8 +223,6 @@ function unknownValue(
     nearest,
   );
 }
-
-const oneOf = new Intl.ListFormat('en', { type: 'disjunction' });
 
 const suggest = (nearest: readonly string[]) =>
   nearest.length > 0 ? ` Did you mean ${oneOf.format(nearest)}?` : '';

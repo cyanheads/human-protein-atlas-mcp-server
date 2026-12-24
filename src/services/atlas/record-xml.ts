@@ -113,9 +113,3 @@ export function readNumber(text: string | undefined): number | undefined {
   const number = Number.parseFloat(text ?? '');
   return Number.isNaN(number) ? undefined : number;
 }
-
-type Given<T> = { [K in keyof T]?: Exclude<T[K], undefined> };
-
-/** The fields that have a value, for the optional parts of a type. */
-export const given = <T extends object>(fields: T): Given<T> =>
-  Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== undefined)) as Given<T>;

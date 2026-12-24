@@ -29,7 +29,6 @@ import { describeSource, listLength } from '@/mcp-server/tools/expression/expres
 import { renderExpression } from '@/mcp-server/tools/expression/expression-text.js';
 import { describeGaps } from '@/mcp-server/tools/expression/gaps.js';
 import { readExpression } from '@/mcp-server/tools/expression/read-expression.js';
-import { given } from '@/services/atlas/record-xml.js';
 import { planReading } from '@/services/expression/reading-plan.js';
 import { SECRETOME_LABELS } from '@/services/vocabulary/filter-values.js';
 import {
@@ -39,6 +38,7 @@ import {
 } from '@/services/vocabulary/gene-resolver.js';
 import { withRelease } from '@/services/vocabulary/release.js';
 import { VALUE_SOURCES } from '@/services/vocabulary/sources.js';
+import { given } from '@/utils/given.js';
 
 const TOOL_NAME = 'hpa_get_expression';
 

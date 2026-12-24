@@ -10,6 +10,7 @@ import type { DiseaseReader } from '@/services/index/types.js';
 import { couldMean } from '@/services/vocabulary/could-mean.js';
 import { resolveName } from '@/services/vocabulary/name-resolver.js';
 import type { NameMiss } from '@/services/vocabulary/types.js';
+import { oneOf } from '@/utils/word-lists.js';
 
 /**
  * @returns the name as the file spells it.
@@ -21,11 +22,9 @@ export function requireDisease(reader: DiseaseReader, value: string): string {
   throw notProfiled(match, reader.diseases.length);
 }
 
-const anyOne = new Intl.ListFormat('en', { type: 'disjunction' });
-
 function notProfiled({ nearest, note, topic, value }: NameMiss, profiled: number): McpError {
   const near = note ? nearest : nearest.filter((name) => couldMean(value, name));
-  const offer = note ?? (near.length > 0 ? `Did you mean ${anyOne.format(near)}?` : undefined);
+  const offer = note ?? (near.length > 0 ? `Did you mean ${oneOf.format(near)}?` : undefined);
   const message = [
     `${value} is not among the ${profiled} conditions HPA profiled. This says nothing about whether plasma proteins change in it.`,
     ...(offer ? [offer] : []),

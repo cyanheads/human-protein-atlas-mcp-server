@@ -11,6 +11,7 @@ import { compareNames } from '@/services/expression/ranking.js';
 import { splitWords } from '@/services/vocabulary/fold.js';
 import { describeMultiplexRelease } from '@/services/vocabulary/query-clauses.js';
 import type { ClassLevel, Clause, RequestScope } from '@/services/vocabulary/types.js';
+import { everyOne } from '@/utils/word-lists.js';
 import type { Candidate, FoundGenes } from './find-genes.js';
 import { describeMeasured, measureAt } from './place-values.js';
 import type { GeneSearch } from './plan-search.js';
@@ -133,8 +134,6 @@ async function countClauses(
 }
 
 const NARROW_LEVELS: ReadonlySet<ClassLevel> = new Set(['enriched', 'group_enriched', 'enhanced']);
-
-const everyOne = new Intl.ListFormat('en', { type: 'conjunction' });
 
 const genesIn = (count: number): string =>
   `${count.toLocaleString('en-US')} ${count === 1 ? 'gene' : 'genes'}`;

@@ -5,12 +5,13 @@
 
 import type { GeneClass } from '@/mcp-server/shared/gene-classes.js';
 import type { PartFailure } from '@/mcp-server/shared/settle-parts.js';
-import { given } from '@/services/atlas/record-xml.js';
 import type { AntibodyRecord, CancerStaining } from '@/services/atlas/types.js';
 import { type Evidence, LEFT_OUT_COMPARISON } from '@/services/cancer/evidence-plan.js';
 import type { Survival, TumorChanges, TumorStaining } from '@/services/cancer/gene-evidence.js';
 import { SOURCES } from '@/services/vocabulary/sources.js';
 import type { GeneEntry } from '@/services/vocabulary/types.js';
+import { given } from '@/utils/given.js';
+import { everyOne } from '@/utils/word-lists.js';
 import type { EvidenceOutput, GeneEvidence } from './evidence-output.js';
 import type { EvidenceByGene } from './read-evidence.js';
 
@@ -82,8 +83,6 @@ const describeStaining = ({
     })),
   }),
 });
-
-const everyOne = new Intl.ListFormat('en', { type: 'conjunction' });
 
 /**
  * For staining that stands without the name of its antibody.

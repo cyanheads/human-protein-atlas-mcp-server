@@ -4,7 +4,8 @@
  * @module services/atlas/record-readings
  */
 
-import { given, type RecordElement } from './record-xml.js';
+import { given } from '@/utils/given.js';
+import type { RecordElement } from './record-xml.js';
 import type { CellTypeReading } from './types.js';
 
 /** A cell type as the search API spells it: the record capitalizes every one. */

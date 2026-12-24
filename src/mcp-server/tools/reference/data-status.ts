@@ -3,9 +3,9 @@
  * @module mcp-server/tools/reference/data-status
  */
 
-import { given } from '@/services/atlas/record-xml.js';
 import { getIndexStatus } from '@/services/index/index-store.js';
 import { getReleaseStatus } from '@/services/vocabulary/release.js';
+import { given } from '@/utils/given.js';
 import type { DataStatus } from './reference-output.js';
 
 const asIso = (time: number | undefined): string | undefined =>

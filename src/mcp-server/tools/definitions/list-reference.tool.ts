@@ -19,11 +19,11 @@ import { optionalText, requiredChoice } from '@/mcp-server/shared/schemas.js';
 import { readDataStatus } from '@/mcp-server/tools/reference/data-status.js';
 import { referenceOutput } from '@/mcp-server/tools/reference/reference-output.js';
 import { renderReference } from '@/mcp-server/tools/reference/reference-text.js';
-import { given } from '@/services/atlas/record-xml.js';
 import { describeTopic, type ListTopic, readTopic } from '@/services/reference/read-topic.js';
 import { hasWords } from '@/services/reference/reference-entry.js';
 import { withRelease } from '@/services/vocabulary/release.js';
 import { REFERENCE_TOPICS } from '@/services/vocabulary/types.js';
+import { given } from '@/utils/given.js';
 
 const TOOL_NAME = 'hpa_list_reference';
 

@@ -24,7 +24,6 @@ import {
 } from '@/mcp-server/tools/cancer/evidence-rows.js';
 import { renderEvidence } from '@/mcp-server/tools/cancer/evidence-text.js';
 import { readEvidence } from '@/mcp-server/tools/cancer/read-evidence.js';
-import { given } from '@/services/atlas/record-xml.js';
 import { EVIDENCE, type Evidence, planEvidence } from '@/services/cancer/evidence-plan.js';
 import {
   describeUnresolved,
@@ -32,6 +31,7 @@ import {
   resolveGenes,
 } from '@/services/vocabulary/gene-resolver.js';
 import { withRelease } from '@/services/vocabulary/release.js';
+import { given } from '@/utils/given.js';
 
 /** The staining is HPA's own. */
 const CREDITS: Readonly<Partial<Record<Evidence, CreditKey>>> = {

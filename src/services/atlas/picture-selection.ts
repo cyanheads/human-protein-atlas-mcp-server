@@ -7,7 +7,8 @@
 import { type McpError, notFound } from '@cyanheads/mcp-ts-core/errors';
 import { fold } from '@/services/vocabulary/fold.js';
 import { STAINING_LEVELS, type StainingLevel } from '@/services/vocabulary/sources.js';
-import { given } from './record-xml.js';
+import { given } from '@/utils/given.js';
+import { everyOne } from '@/utils/word-lists.js';
 import type { ChannelFile, PictureKind, PictureRef, PictureSize } from './types.js';
 
 export interface PictureRequest {
@@ -263,8 +264,6 @@ function wholeOf(
 }
 
 // ── Errors ──────────────────────────────────────────────────────────────
-
-const everyOne = new Intl.ListFormat('en', { type: 'conjunction' });
 
 function findAntibody(ofKind: readonly PictureRef[], kind: PictureKind, asked: string): string {
   const antibodies = [...new Set(ofKind.map(({ antibodyId }) => antibodyId))];
