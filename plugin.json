@@ -2,7 +2,7 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "human-protein-atlas-mcp-server",
   "version": "0.1.1",
-  "description": "Find where human genes and proteins are expressed, how specific that expression is, and what the evidence shows, antibody staining images included, from the Human Protein Atlas via MCP. STDIO or Streamable HTTP.",
+  "description": "Search the Human Protein Atlas for gene and protein expression by tissue and cell type, antibody staining images, cancer evidence, and plasma protein changes in disease via MCP. STDIO or Streamable HTTP.",
   "author": {
     "name": "Casey Hand",
     "email": "casey@caseyjhand.com",
@@ -19,18 +19,18 @@
     "bun",
     "stdio",
     "streamable-http",
-    "ai-agent",
+    "ai-agents",
+    "ai-tools",
+    "cyanheads",
     "human-protein-atlas",
+    "gene-expression",
+    "protein-expression",
     "proteomics",
     "transcriptomics",
-    "gene-expression",
     "single-cell",
-    "tissue-expression",
-    "subcellular-localization",
     "immunohistochemistry",
+    "subcellular-localization",
     "biomarkers",
-    "cancer-research",
-    "bioinformatics",
-    "open-data"
+    "bioinformatics"
   ]
 }

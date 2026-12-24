@@ -1,6 +1,6 @@
 # human-protein-atlas-mcp-server - Directory Structure
 
-Generated on: 2026-12-24 13:01:03
+Generated on: 2026-12-24 19:20:26
 
 ```text
 human-protein-atlas-mcp-server/
@@ -156,14 +156,20 @@ human-protein-atlas-mcp-server/
 │   │   │   ├── render.ts
 │   │   │   ├── schemas.ts
 │   │   │   ├── secretome.ts
-│   │   │   └── settle-parts.ts
+│   │   │   ├── settle-parts.ts
+│   │   │   ├── survival.ts
+│   │   │   └── tumor-changes.ts
 │   │   └── tools/
 │   │       ├── cancer/
 │   │       │   ├── evidence-output.ts
 │   │       │   ├── evidence-rows.ts
 │   │       │   ├── evidence-text.ts
 │   │       │   └── read-evidence.ts
+│   │       ├── cell-lines/
+│   │       │   ├── cell-lines-output.ts
+│   │       │   └── cell-lines-text.ts
 │   │       ├── definitions/
+│   │       │   ├── find-cell-lines.tool.ts
 │   │       │   ├── get-cancer-evidence.tool.ts
 │   │       │   ├── get-expression.tool.ts
 │   │       │   ├── get-gene.tool.ts
@@ -199,6 +205,7 @@ human-protein-atlas-mcp-server/
 │   │       │   ├── reference-output.ts
 │   │       │   └── reference-text.ts
 │   │       └── search/
+│   │           ├── page-genes.ts
 │   │           ├── search-output.ts
 │   │           ├── search-rows.ts
 │   │           └── search-text.ts
@@ -228,6 +235,10 @@ human-protein-atlas-mcp-server/
 │   │   ├── cancer/
 │   │   │   ├── evidence-plan.ts
 │   │   │   └── gene-evidence.ts
+│   │   ├── cell-lines/
+│   │   │   ├── find-cell-lines.ts
+│   │   │   ├── group-resolver.ts
+│   │   │   └── tcga-studies.ts
 │   │   ├── expression/
 │   │   │   ├── ranking.ts
 │   │   │   ├── reading-plan.ts
@@ -243,6 +254,7 @@ human-protein-atlas-mcp-server/
 │   │   │   └── value-limits.ts
 │   │   ├── index/
 │   │   │   ├── archive-loader.ts
+│   │   │   ├── cell-line-reader.ts
 │   │   │   ├── disease-names.ts
 │   │   │   ├── disease-reader.ts
 │   │   │   ├── file-loaders.ts
@@ -315,6 +327,8 @@ human-protein-atlas-mcp-server/
 │   │   │   ├── cancer_cptac.tsv
 │   │   │   ├── cancer_data.tsv
 │   │   │   ├── interaction_consensus.tsv
+│   │   │   ├── rna_cell_line_tcga_comparison.tsv
+│   │   │   ├── rna_cell_lines.tsv
 │   │   │   ├── rna_tissue_fantom.tsv
 │   │   │   ├── rna_tissue_gtex.tsv
 │   │   │   └── rna_tissue_hpa.tsv
@@ -365,6 +379,9 @@ human-protein-atlas-mcp-server/
 │   │   ├── cancer/
 │   │   │   ├── evidence-plan.test.ts
 │   │   │   └── gene-evidence.test.ts
+│   │   ├── cell-lines/
+│   │   │   ├── group-resolver.test.ts
+│   │   │   └── tcga-studies.test.ts
 │   │   ├── expression/
 │   │   │   └── ranking.test.ts
 │   │   ├── gene-search/
@@ -406,6 +423,7 @@ human-protein-atlas-mcp-server/
 │   ├── smoke/
 │   │   └── definitions.smoke.test.ts
 │   └── tools/
+│       ├── find-cell-lines.test.ts
 │       ├── get-cancer-evidence.test.ts
 │       ├── get-expression.test.ts
 │       ├── get-gene.test.ts

@@ -3,7 +3,7 @@
   "name": "human-protein-atlas-mcp-server",
   "version": "0.1.1",
   "license": "Apache-2.0",
-  "description": "Find where human genes and proteins are expressed, how specific that expression is, and what the evidence shows, antibody staining images included, from the Human Protein Atlas via MCP. STDIO or Streamable HTTP.",
+  "description": "Search the Human Protein Atlas for gene and protein expression by tissue and cell type, antibody staining images, cancer evidence, and plasma protein changes in disease via MCP. STDIO or Streamable HTTP.",
   "author": {
     "name": "cyanheads"
   },
@@ -43,8 +43,8 @@
     },
     "hpa_clamp_limits": {
       "type": "string",
-      "title": "Lower limits over the cap",
-      "description": "Lower a limit over a tool's cap to the cap and say so. Set to false to refuse the call instead.",
+      "title": "Lower limits and gene lists over the cap",
+      "description": "Lower a limit or gene list over a tool's cap to the cap and say so. Set to false to refuse the call instead.",
       "default": "true",
       "required": false
     }

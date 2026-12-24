@@ -1,7 +1,7 @@
 <div align="center">
   <h1>@cyanheads/human-protein-atlas-mcp-server</h1>
-  <p><b>Find where human genes and proteins are expressed, how specific that expression is, and what the evidence shows, antibody staining images included, from the Human Protein Atlas via MCP. STDIO or Streamable HTTP.</b>
-  <div>7 Tools • 1 Skill</div>
+  <p><b>Search the Human Protein Atlas for gene and protein expression by tissue and cell type, antibody staining images, cancer evidence, and plasma protein changes in disease via MCP. STDIO or Streamable HTTP.</b>
+  <div>8 Tools • 1 Skill</div>
   </p>
 </div>
 
@@ -23,112 +23,106 @@
 
 ## Overview
 
-The [Human Protein Atlas](https://www.proteinatlas.org) (HPA) maps where human protein-coding genes are expressed, as RNA and as protein: tissues, single-cell types, brain regions, immune cells, cell lines, places inside the cell, cancers, and blood plasma. This server reads its published measurements, classifications, and staining pictures. You can ask it:
+See where a human gene is expressed across 51 tissues, 155 cell types, and over 1,200 cell lines, from the [Human Protein Atlas](https://www.proteinatlas.org) (HPA). Vet a marker gene, shortlist surface targets that spare heart and liver, or view antibody staining images. No API key needed.
 
-- Is CYP3A4 a good marker for liver? (Its RNA is highest in liver, 4.46 times the next tissue, small intestine, in release 26.0.)
-- Which predicted membrane proteins are elevated in pancreatic islet cells and seen at the plasma membrane?
-- Where in the cell is this protein, and how reliable is the antibody behind that?
-- Which plasma proteins change in ovarian cancer, and against which comparison group?
-- Show me the staining for this gene in liver.
-
-Answers hold HPA's values with their units, its classes and reliability labels, links to the gene's page in that release, and the citations for the data returned. Pictures come back as images. Gene lists accept symbols, synonyms, Ensembl gene IDs, and UniProt accessions; a name that fits several genes returns the candidates instead of a guess.
-
-This is research data. It is not for diagnosis, treatment decisions, or any other clinical use, and it covers human protein-coding genes only: no other species, non-coding genes, genetic variants, or a person's own results.
-
-Runs as a stdio process or a local Streamable HTTP server. No API key is needed. Ships the `human-protein-atlas-guide` agent skill (`skill://human-protein-atlas-guide/SKILL.md`), which MCP clients read for how to judge a marker, check antibody evidence, and quote survival, tumor, and plasma results.
-
-This project is not affiliated with or endorsed by the Human Protein Atlas.
+Research data only, not for diagnosis or treatment decisions.
 
 ### Tools
 
 | Tool | Description |
 |:---|:---|
-| `hpa_search_genes` | Find genes by name, by where they are expressed or located, by cancer association, or by protein class, or annotate a gene list |
+| `hpa_search_genes` | Find genes by expression, place in the cell, cancer association, protein class, or name, or annotate a gene list |
+| `hpa_get_expression` | Read RNA and protein values for up to 50 genes, and rank a tissue or cell type against all the others |
 | `hpa_get_gene` | Profile up to 20 genes: what each is, how HPA classifies it, and the antibody evidence |
-| `hpa_get_expression` | Read RNA and protein values for up to 50 genes, and see how a named tissue or cell type ranks |
-| `hpa_get_images` | Show the staining pictures for one gene, with HPA's reading of them |
+| `hpa_get_images` | Show a gene's staining pictures in tissues, tumors, and cells, with HPA's reading of them |
 | `hpa_get_cancer_evidence` | Read survival association, tumor-versus-normal protein, tumor staining, and cancer RNA class |
 | `hpa_search_disease_proteins` | Find plasma proteins that change in a disease, or the diseases in which a protein changes |
-| `hpa_list_reference` | List accepted names, what the labels mean, and which release and data files are in use |
+| `hpa_find_cell_lines` | Find cell lines of a cancer group with metadata, TCGA tumor similarity, and optional gene expression |
+| `hpa_list_reference` | List the names the other tools accept, what HPA's labels mean, and the release in use |
 
-### What a first call costs
-
-The package includes a snapshot of release 26.0's gene names and vocabulary, so names are checked without a request to HPA. Most answers are read from HPA's API as you ask, and the first call also asks which release HPA serves. Seven of HPA's data files are downloaded only when a call first needs them:
-
-| Call | Downloads once per release | Size: download, then on disk |
-|:---|:---|:---|
-| `hpa_search_genes`, `hpa_get_images` | nothing | |
-| `hpa_get_gene` | protein partners, for the `interactions` section | 0.3 MB, 2.8 MB |
-| `hpa_get_expression` | one file for each of `tissue_rna_hpa`, `tissue_rna_gtex`, `tissue_rna_fantom` you name in `sources` | 4.6 to 7.7 MB, 10 to 17 MB each |
-| `hpa_get_cancer_evidence`, for `staining` (read by default) | tumor staining | 1.5 MB, 7.8 MB |
-| `hpa_get_cancer_evidence`, for `tumor_vs_normal` (read by default) | tumor-against-normal protein | 1.6 MB, 5.2 MB |
-| `hpa_search_disease_proteins`, and `hpa_list_reference` with topic `diseases` | plasma disease profiles | 7.7 MB, 55 MB |
-
-All seven come to 30 MB downloaded and about 115 MB on disk. A call that needs a file waits for it: a few seconds for one file, and about 16 s on an Apple silicon Mac for the three separate RNA datasets together. If the call runs out of time first, it fails with `data_loading`, the download goes on, and you repeat the call. Files are kept in `HPA_INDEX_DIR`, by default a `human-protein-atlas-mcp-server` folder in your cache folder that all sessions share.
-
-The server sends HPA at most one request a second, so a call that needs several (pictures, or gene records) takes a few seconds: about 9 s for eight pictures, and about 16 s for the tumor staining of 20 genes, which reads each gene's record. A `hpa_search_genes` call whose only filter is `value_limits` reads every gene and takes about 20 s. Each tool call has 50 s.
+Ships an agent skill, [`human-protein-atlas-guide`](./skills/human-protein-atlas-guide/SKILL.md), on judging markers and quoting the evidence.
 
 ## Capability reference
 
 ### `hpa_search_genes` <sub>tool</sub>
 
-- Filters combine with AND, and at least one is required: `query`, `genes` (up to 1,000), `elevated_in` (up to 5 places, with `level` `any`, `enriched`, `group_enriched`, `enhanced`, or `highest`), `value_limits` (up to 10), `protein_class` (up to 5), `keyword`, `location` with `location_role` (`any`, `main`), `secreted_to`, `stained_cell_type`, `prognostic`, `tumor_protein`, and `advanced_query` (HPA's own search string)
-- `value_limits` takes `min` and `max` in the source's unit, or `min_level` and `max_level` (`not_detected`, `low`, `medium`, `high`) for `tissue_protein_ihc`. A gene not measured at a place never passes, and `unmeasured_excluded` counts them
-- `sort` is `value`, `specificity`, `relevance`, or `gene`; `show_classes` picks the classes returned, `tissue_rna` and `cell_type_rna` by default
-- `limit` defaults to 25, at most 1,000; continue with `next_offset`
-- A search with no matches is a success, and `filter_counts` can say what each filter matches alone
-
----
-
-### `hpa_get_gene` <sub>tool</sub>
-
-- `genes` (1 to 20). Returns identity, protein classes, specificity classes in every HPA resource, location in the cell with its reliability, published blood concentration, antibody IDs, and staining reliability
-- `sections`: `staining`, `subcellular`, `antibodies`, `isoforms`, `orthologs`, `interactions`. The first five genes get sections; the rest are listed in `deferred`
-- `antibodies` gives validation by assay and `also_targets`, the other genes an antibody detects. A section that can't be read is listed in `sections_unavailable`
+- Filters join with AND, and at least one is required. By gene: `query`, `genes` (up to 1,000), `protein_class` (up to 5), `keyword`
+- By place: `elevated_in` (up to 5), `value_limits` (a minimum or maximum at up to 10 places), `location` in the cell, `secreted_to`, `stained_cell_type`
+- By cancer: `prognostic` for survival, with each cohort's result on the row, and `tumor_protein` for tumor against normal tissue, with the fold changes. `advanced_query` takes HPA's own search string and validates closed-list and parent-dependent fields locally (only 5 single-slot free-text fields stay unchecked)
+- 25 genes per page by default, up to 1,000, sorted by `value`, `specificity`, `relevance`, `survival`, `tumor_protein`, or `gene`; continue with `next_offset`
+- `unmeasured_excluded` counts the genes a value limit left out because HPA never measured them there
 
 ---
 
 ### `hpa_get_expression` <sub>tool</sub>
 
-- `genes` (1 to 50) across `sources`: `tissue_rna` (default), `tissue_rna_hpa`, `tissue_rna_gtex`, `tissue_rna_fantom`, `cell_type_rna`, `brain_region_rna`, `brain_cell_type_rna`, `immune_cell_rna`, `cell_line_rna`, `tissue_protein_ms`, `cell_type_protein_ms`, `tissue_protein_ihc`
-- `focus` (up to 20 tissue, cell type, or cell line names) returns each one's rank, the next name, and the fold over it. With `focus`, the default sources are every source that has a focus name, apart from the three separate RNA datasets
-- `limit` is names per gene and source, highest first: default 10, `0` for the focus alone, and at most 20,000 values per call
-- Each source has its own unit (nTPM, nCPM, mass-spectrometry intensity, staining level). Compare inside one source. `caveats` states what applies to the answer
+- Up to 50 resolved genes per call from one or more `sources` (excess Ensembl IDs go to `deferred`). Compare values inside one source only: units and scales differ
+- `focus` ranks up to 20 tissues, cell types, or cell lines against all the others, with the highest other name and the fold over it. A group such as Brain counts as its highest member
+- With `focus` and no `sources`, a call reads every source that has one of the names, except the separate HPA, GTEx, and FANTOM5 datasets
+- `limit` is names per gene and source: 10 by default, `0` for the focus alone, and at most 20,000 values per call
+
+Coverage in release 26.0:
+
+| `sources` | Holds | Unit |
+|:---|:---|:---|
+| `tissue_rna` (default) | 51 tissues, the higher of HPA and GTEx for each | nTPM |
+| `tissue_rna_hpa`, `tissue_rna_gtex`, `tissue_rna_fantom` | The separate datasets, with 40, 28, and 46 tissues | nTPM |
+| `cell_type_rna` | 155 single-cell types | nCPM |
+| `brain_region_rna` | 11 brain regions | nTPM |
+| `brain_cell_type_rna` | 48 brain cell types | nCPM |
+| `immune_cell_rna` | 18 blood cell types and total PBMC | nTPM |
+| `cell_line_rna` | 1,206 cell lines | nTPM |
+| `tissue_protein_ms`, `cell_type_protein_ms` | Mass spectrometry of 20 tissues and 27 cell types from one female donor | intensity |
+| `tissue_protein_ihc` | Antibody staining of 59 tissues, read by eye | staining level |
+
+---
+
+### `hpa_get_gene` <sub>tool</sub>
+
+- Up to 20 resolved genes per call (excess Ensembl IDs go to `deferred`), each with its protein classes, specificity classes, place in the cell, published blood concentration, antibody IDs, and reliability scores
+- `sections` adds `staining`, `subcellular`, `antibodies`, `isoforms`, `orthologs`, or `interactions` for the first five genes; remaining genes are listed in `deferred`
 
 ---
 
 ### `hpa_get_images` <sub>tool</sub>
 
-- One `gene`, and `kind`: `tissue` (default), `cancer`, `cell` (immunofluorescence), `multiplex`, or `western_blot`
-- `names`, `antibody`, `level` (`tissue` and `cancer`), `channel` (`cell` and `multiplex`), `all_samples`, and `size` (`medium`, `full`)
-- `limit` defaults to 4, at most 8. It is one picture per call with `size: full`, for whole multiplex samples, and for HPA's representative cell pictures; a full picture can be over 1 MB of base64
-- Each picture arrives as an image block and as `data` in the structured result, with the antibody, its reliability, and HPA's reading. That reading covers every sample of a tissue or patient, not the one picture shown
+- One `gene` and a `kind`: `tissue` (default), `cancer`, `cell`, `multiplex`, or `western_blot`. Narrow it with `names`, `antibody`, `level`, or `channel`
+- 4 pictures per call by default, up to 8. Always one with `size: "full"` (it can be over 1 MB of base64), for whole multiplex samples, and for HPA's representative cell pictures
+- Each picture arrives as an image block and as base64 `data`, with its antibody, the antibody's reliability, and HPA's reading of the whole tissue or patient
+- A tumor picture shows one patient; `patients_by_level` counts every patient of that cancer HPA read with the antibody. `all_samples` pages through the rest
 
 ---
 
 ### `hpa_get_cancer_evidence` <sub>tool</sub>
 
-- `genes` (1 to 20), an optional `cancer` (a plain name or a dataset's label), and `evidence`: `survival`, `tumor_vs_normal`, `staining`, `rna` (all four by default)
-- Survival results carry cohort (TCGA or validation), verdict, direction, and log-rank p, and `methods` states how the cutoff was chosen. An association is not a treatment guide
-- Tumor staining is counts of patients with a named antibody; other antibodies' counts are in `other_antibodies`
-- Cancers a dataset lacks are listed in `not_covered`
+- Up to 20 resolved genes per call and an optional `cancer`. `limit` defaults to 5 when `cancer` is omitted and 20 when `cancer` is set (capped at 20); remaining resolved genes are returned in `deferred`
+- `evidence` is `survival`, `tumor_vs_normal`, `staining`, `rna`, or by default all four
+- Survival results carry `cohort`, `verdict`, `direction`, and the log-rank p. Staining results are patient counts for one named antibody, with the gene's others in `other_antibodies`
+- `methods` says how to read each kind of evidence, and `not_covered` lists the kinds that have no data on the cancer
 
 ---
 
 ### `hpa_search_disease_proteins` <sub>tool</sub>
 
-- `disease` (one of 72 conditions), `genes` (up to 100), or both
-- `control`: `healthy`, `class`, or `all_other`. Unset, it is `healthy` when the request has any healthy row, else `all_other`, and `applied_control` says which
-- `platform` (`any`, `olink`, `somascan`), `direction` (`any`, `up`, `down`), and `max_adjusted_p` (default 0.05)
-- One row per assay with log2 fold change and adjusted p. Olink and SomaScan fold changes are on different scales. `limit` defaults to 25, at most 1,000
+- `disease` (one of 72 conditions), `genes` (up to 100 resolved per call; excess Ensembl IDs go to `deferred`), or both. Filter by `platform` (`olink`, `somascan`), `direction`, and `max_adjusted_p` (0.05 by default)
+- `control` is `healthy`, `class`, or `all_other`. Unset, it is `healthy` when HPA has any healthy row for the request, else `all_other`; `applied_control` says which
+- One row per assay with log2 fold change, adjusted p, Olink `panel` (`Explore 1536` or `Explore HT`) when applicable, and `model_runs` (100 for Explore 1536, 10 for Explore HT and SomaScan), 25 per page by default, up to 1,000. Olink Explore 1536, Olink Explore HT, and SomaScan fold changes come from separate cohorts and scales
+
+---
+
+### `hpa_find_cell_lines` <sub>tool</sub>
+
+- `cancer` (one of HPA's 30 cell-line groups, including Non-cancerous and Uncategorized) and optional `genes` (up to 10 resolved per call; excess Ensembl IDs go to `deferred`)
+- Returns cell line metadata (subtype, primary/metastasis origin, patient, collection site, Cellosaurus ID), TCGA primary-tumor similarity rankings across 26 cohorts (`rank`, `enrichment_score`, `correlation`), and optional nTPM expression across the group in one search call
+- Optional `compare_to` picks a TCGA study code or full name for ranking; `sort` orders by `rank`, `expression`, or `name`. 25 lines per page by default, up to 1,000; continue with `next_offset`
 
 ---
 
 ### `hpa_list_reference` <sub>tool</sub>
 
-- `topic` (required): `sources`, `tissues`, `cell_types`, `brain`, `immune_cells`, `cell_lines`, `cancers`, `diseases`, `protein_classes`, `keywords`, `locations`, `multiplex`, `classification_rules`, `reliability_labels`, `search_fields`, `data_status`, `licences`, `bulk_files`
-- `filter` by words in a name; `limit` defaults to 50, at most 1,000
-- `data_status` reports the release and each data file's state; `bulk_files` links HPA's downloads for whole-genome work
+- `topic` is required. Names to pass: `sources`, `tissues`, `cell_types`, `brain`, `immune_cells`, `cell_lines`, `cancers`, `diseases`, `protein_classes`, `keywords`, `locations`, `multiplex`, `search_fields` (includes slot definitions and parent-dependent values)
+- Labels, terms, and status: `classification_rules`, `reliability_labels`, `licences`, `bulk_files` (HPA's own downloads, including cell line metadata and TCGA tumor comparisons), `data_status` (the release and data files in use)
+- `filter` takes words in a name; 50 entries per page by default, up to 1,000
 
 ## Features
 
@@ -136,18 +130,20 @@ Built on [`@cyanheads/mcp-ts-core`](https://github.com/cyanheads/mcp-ts-core): s
 
 Human Protein Atlas-specific:
 
-- Tissue, cell type, cancer, disease, and location names are matched locally before anything is sent, because HPA's API answers an unknown value with an empty list
-- When HPA publishes a new release, the server reads its names (about 7 MB) and uses them; data files load again as calls need them. It asks again when the last answer is over 10 minutes old
-- One queue for all requests to HPA: one a second, two in flight
+- Over 20,000 human protein-coding genes, by symbol, synonym, Ensembl gene ID, or UniProt accession. Other species and non-coding genes are not covered
+- For a protein name from a paper, pass the gene symbol: CDH1 for E-cadherin
+- A misspelled tissue, cell type, cancer, or disease fails with the nearest accepted names. HPA's own API answers one with an empty list
+- Nine data files download on first use, about 30 MB in all and about 115 MB on disk. They hold the three separate RNA datasets, tumor staining, tumor-versus-normal protein, protein partners, plasma disease profiles, cell line metadata (`rna_cell_lines`), and cell-line TCGA tumor comparisons (`rna_cell_line_tcga_comparison`)
+- A call that has to download can take up to 20 seconds. If it fails with `data_loading`, the download is still running, so repeat the call
+- Requests to HPA start at most one a second, shared by all callers. Eight pictures take about 9 seconds, and a search by `value_limits` alone about 20
+- Follows HPA's releases: when a new one is out, the server switches to it without an update
 
 Agent-friendly output:
 
-- Every response states the HPA release and a credit line for the data in it, and gene results link the release's page
-- A missing value is left out and never returned as zero: not measured, not tested, and not detected stay distinct
-- Each gene comes with its description, and `also_synonym_of` names other genes that go by the same symbol, as `TTF1` does for the lung marker TTF-1 (`NKX2-1`)
-- Unknown filter names fail with the nearest accepted values; ambiguous genes come back under `candidates`, unknown ones under `not_found`
-- A part that fails is reported beside the parts that worked (`sources_unavailable`, `evidence_unavailable`, `sections_unavailable`, `unavailable`)
-- A `limit` over a tool's cap is lowered with a notice
+- Provenance on every response: the HPA `release` and a `credit` line for the data in it, with a `page_url` to cite on each gene or picture
+- Missing data stays missing: a value HPA never measured is left out, never returned as zero, and `not_detected` is a result of its own
+- Ambiguous genes are never guessed: a name in a list that fits several comes back under `candidates`, and an unknown one under `not_found`, beside the genes that resolved
+- Graceful partial failure: what could not be read is listed with the reason in `sources_unavailable`, `sections_unavailable`, `evidence_unavailable`, or `unavailable`, beside the parts that worked
 
 ## Getting started
 
@@ -170,16 +166,16 @@ For other clients, add this to the MCP config file:
 }
 ```
 
-Requires Node.js 24 or later, or Bun 1.4.4 or later. For Docker or a source build, see [Running the server](#running-the-server).
+Requires Node.js 24 or later. For Docker or a source build, see [Running the server](#running-the-server).
 
 ## Configuration
 
-All variables are optional.
+Every variable is optional.
 
 | Variable | Description | Default |
 |:---|:---|:---|
-| `HPA_INDEX_DIR` | Folder for downloaded data files and refreshed name lists, up to about 120 MB per release. | this server's folder in your cache folder (`~/Library/Caches`, `$XDG_CACHE_HOME` or `~/.cache`, `%LOCALAPPDATA%`) |
-| `HPA_CLAMP_LIMITS` | Lower a `limit` over a tool's cap to the cap and say so. Set to `false` to refuse the call instead. | `true` |
+| `HPA_INDEX_DIR` | Folder for downloaded data files and refreshed name lists, up to about 120 MB per release. | `human-protein-atlas-mcp-server` in your user cache folder |
+| `HPA_CLAMP_LIMITS` | Lower a `limit` or gene list over a tool's cap to the cap and say so. Set to `false` to refuse the call instead. | `true` |
 | `MCP_TRANSPORT_TYPE` | Transport: `stdio` or `http`. | `stdio` |
 | `MCP_HTTP_HOST` | Host for the HTTP server. | `127.0.0.1` |
 | `MCP_HTTP_PORT` | Port for the HTTP server. | `3010` |
@@ -238,25 +234,29 @@ Requires [Bun v1.4.4](https://bun.sh/) or higher (or Node.js v24+).
 docker run --rm -p 127.0.0.1:3010:3010 -v hpa-data:/usr/src/app/.mirror ghcr.io/cyanheads/human-protein-atlas-mcp-server:latest
 ```
 
-The volume keeps the downloaded files across containers. The image defaults to HTTP transport, stateless session mode, and logs to `/var/log/human-protein-atlas-mcp-server`. To run it over stdio from an MCP client, use `"command": "docker"` with `"args": ["run", "-i", "--rm", "-e", "MCP_TRANSPORT_TYPE=stdio", "-v", "hpa-data:/usr/src/app/.mirror", "ghcr.io/cyanheads/human-protein-atlas-mcp-server:latest"]`. To build locally, `docker build -t human-protein-atlas-mcp-server .`; OpenTelemetry peer dependencies are installed by default, and `--build-arg OTEL_ENABLED=false` omits them.
+The volume keeps the downloaded files across containers. The image defaults to HTTP transport, stateless session mode, and logs to `/var/log/human-protein-atlas-mcp-server`.
+
+To run it over stdio from an MCP client, use `"command": "docker"` with `"args": ["run", "-i", "--rm", "-e", "MCP_TRANSPORT_TYPE=stdio", "-v", "hpa-data:/usr/src/app/.mirror", "ghcr.io/cyanheads/human-protein-atlas-mcp-server:latest"]`.
+
+To build locally, `docker build -t human-protein-atlas-mcp-server .`; OpenTelemetry peer dependencies are installed by default — build with `--build-arg OTEL_ENABLED=false` to omit them.
 
 ## Project structure
 
 | Directory | Purpose |
 |:---|:---|
 | `src/index.ts` | `createApp()` entry point. |
-| `src/mcp-server` | Tool definitions (`tools/definitions/*.tool.ts`), each tool's output and text, and shared helpers. |
+| `src/mcp-server/tools` | Tool definitions (`definitions/*.tool.ts`), and each tool's output schema, rows, and text. |
+| `src/mcp-server/shared` | Inputs, limits, credits, caveats, and rendering the tools share. |
 | `src/services/atlas` | Requests to HPA: pacing, retries, cache, search API, gene records, pictures. |
 | `src/services/vocabulary` | The release snapshot, gene and name resolution, search clauses, release changes. |
-| `src/services/index` | Downloads, loads, and queries the seven data files. |
-| `src/services` (others) | Logic behind gene search, expression, cancer evidence, plasma, and the reference topics. |
+| `src/services/index` | Downloads, loads, and queries the nine data files. |
+| `src/services/gene-search`, `expression`, `cancer`, `plasma`, `cell-lines`, `reference` | The logic behind one tool each. |
 | `src/config` | Server-specific environment variables, validated with Zod. |
 | `assets/` | The bundled release snapshot and its notice. |
 | `scripts/` | Build and maintenance scripts, including `build-snapshot.ts`, which writes `assets/`. |
 | `skills/` | The published `human-protein-atlas-guide` agent skill, served over MCP and shipped in the package, the `.mcpb` bundle, and the Docker image. |
-| `tests/` | Unit, integration, and fuzz tests. |
-
-[`docs/design.md`](https://github.com/cyanheads/human-protein-atlas-mcp-server/blob/main/docs/design.md) records the data rules and the reasons behind them.
+| `docs/` | [`design.md`](https://github.com/cyanheads/human-protein-atlas-mcp-server/blob/main/docs/design.md): the data rules, what each tool returns, and why. |
+| `tests/` | Unit, integration, and fuzz tests, grouped by area. |
 
 ## Development guide
 
@@ -265,8 +265,8 @@ See [`CLAUDE.md`/`AGENTS.md`](./CLAUDE.md) for development guidelines and archit
 - Handlers throw, framework catches — no `try/catch` in tool logic
 - Use `ctx.log` for request-scoped logging
 - Register new tools in `src/mcp-server/tools/definitions/index.ts`
-- A value HPA doesn't publish stays absent; never fill it in
 - Every request to HPA goes through `src/services/atlas/http-client.ts`
+- Wrap HPA's answers: validate raw → normalize to domain type → return output schema; never fabricate missing fields
 
 ## Contributing
 
@@ -279,6 +279,13 @@ bun run test
 
 ## License
 
-The code is licensed under the Apache 2.0 License. See the [LICENSE](./LICENSE) file.
+This project is licensed under the Apache 2.0 License. See the [LICENSE](./LICENSE) file for details.
 
-The data is not covered by that license. The bundled snapshot and the data the server returns come from the Human Protein Atlas, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Cite it as Uhlén M et al., Tissue-based map of the human proteome, Science 2015, [doi:10.1126/science.1260419](https://doi.org/10.1126/science.1260419), together with the page of the gene or picture used and any publication the response's credit line names. Parts that HPA draws from other sources, such as GTEx, TCGA, UniProt, and IUPHAR, carry their own terms; `hpa_list_reference` with topic `licences` lists them. [`assets/NOTICE.md`](./assets/NOTICE.md) covers the bundled snapshot.
+The data has its own license. The names bundled in the package ([`assets/NOTICE.md`](./assets/NOTICE.md)) and the data the server returns come from the Human Protein Atlas under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Parts from GTEx, TCGA, UniProt, and others carry their own terms, which `hpa_list_reference` lists under topic `licences`.
+
+When you use the data, cite:
+
+- Uhlén M et al., Science 2015, [doi:10.1126/science.1260419](https://doi.org/10.1126/science.1260419)
+- The HPA page of the gene or picture, and any publication named in the response's `credit`
+
+This project is not affiliated with or endorsed by the Human Protein Atlas.

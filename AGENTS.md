@@ -9,7 +9,7 @@
 
 > **Read the framework docs first:** `node_modules/@cyanheads/mcp-ts-core/CLAUDE.md` contains the full API reference — builders, Context, error codes, exports, patterns. This file covers server-specific conventions only.
 
-Seven read-only tools over the Human Protein Atlas (HPA), no API key, one published skill. [`docs/design.md`](./docs/design.md) holds the data rules and why.
+Eight read-only tools over the Human Protein Atlas (HPA), no API key, one published skill. [`docs/design.md`](./docs/design.md) holds the data rules and why.
 
 ---
 
@@ -30,9 +30,9 @@ Seven read-only tools over the Human Protein Atlas (HPA), no API key, one publis
 - **A handler's body can run twice.** `withRelease` (`src/services/vocabulary/release.ts`) pins one release for a call and runs the body again when HPA turns out to serve a newer one. Keep nothing outside `scope` inside it. Push caller-facing sentences to `scope.notices`, register other `ctx` writes with `scope.atEnd`, and end the body with `finishAnswer(scope, credits)`. A direct `ctx.enrich` inside the body would also write for a discarded run, and a second `ctx.enrich.notice` replaces the first.
 - **HPA answers an unknown filter value with an empty list, not an error.** Resolve every tissue, cell type, cancer, disease, location, keyword, and class against the snapshot (or the disease file) before sending it.
 - **Every request to HPA goes through `atlasGet`** (`src/services/atlas/http-client.ts`), the only module that calls `fetch`. One pacer serves every caller: one request start a second, two in flight. It also retries and names failures. Don't add a second client or call `fetch` elsewhere.
-- **`limit` has no schema maximum.** Declare it with `limitInput` and cap it with `applyLimit` (`src/mcp-server/shared/limits.ts`), which lowers it with a notice, or refuses it when `HPA_CLAMP_LIMITS=false`.
+- **`limit` has no schema maximum, and gene lists use `MAX_GENE_INPUT` with per-call caps.** Declare `limit` with `limitInput` / `optionalLimitInput` and cap it with `applyLimit`, and cap resolved `genes` with `applyGeneCap` (`src/mcp-server/shared/limits.ts`). Over the cap, both lower to the cap (deferring excess resolved Ensembl IDs to `deferred`) with a notice, or refuse (`limit_too_large` / `too_many_genes`) when `HPA_CLAMP_LIMITS=false`.
 - **A finished data file is never rewritten.** A load writes a partial file and renames it; readers open finished files read-only. See `src/services/index/`.
-- **The snapshot is generated.** `bun run build:snapshot` rebuilds `assets/snapshot.json.gz` and `assets/NOTICE.md` from the release HPA serves (about 25 requests, one a second). It writes nothing when the hand-written tables in `src/services/vocabulary/` (class groups, cancer crosswalk) no longer fit, and names what to change. Don't edit either file by hand.
+- **The snapshot is generated.** `bun run build:snapshot` rebuilds `assets/snapshot.json.gz` and `assets/NOTICE.md` from the release HPA serves (about 298 requests, one a second, ~5 minutes; 10-minute budget). It writes nothing when the hand-written tables in `src/services/vocabulary/` (class groups, cancer crosswalk) no longer fit, and names what to change. Don't edit either file by hand.
 
 ---
 
@@ -116,17 +116,18 @@ src/
   services/
     atlas/                  # requests, retries, cache, search API, gene records, pictures
     vocabulary/             # release snapshot, names and genes, cancers, search clauses, release changes
-    index/                  # the seven data files: download, load, query
+    index/                  # the nine data files: download, load, query
     expression/             # staining levels and ranked values
     gene-search/            # filters, limits, order, why nothing matched
     cancer/                 # which evidence covers a cancer
     plasma/                 # the comparison behind a plasma question
+    cell-lines/             # cell-line group resolution, TCGA cohorts, ranking, expression fetch
     reference/              # topics of hpa_list_reference
   utils/                    # small shared helpers
 assets/                     # bundled snapshot and its notice
 scripts/build-snapshot.ts   # writes assets/
 skills/human-protein-atlas-guide/SKILL.md
-tests/                      # mirrors src/; helpers/ fakes HPA, fixtures/ holds captured answers
+tests/                      # by area (services, shared, tools, …); helpers/ fakes HPA, fixtures/ holds captured answers
 ```
 
 Tests fake `fetch` only (`tests/helpers/fake-atlas.ts`): a request nothing answers fails the test. `tests/helpers/tool-bench.ts` runs a tool the way a client does. SQLite and the filesystem are real.
@@ -189,7 +190,7 @@ Skills used most here:
 |:--------|:--------|
 | `bun run build` | Compile TypeScript |
 | `bun run rebuild` | Clean + build |
-| `bun run build:snapshot` | Write `assets/snapshot.json.gz` and `assets/NOTICE.md` from the release the Human Protein Atlas serves now (about 25 requests, one a second) |
+| `bun run build:snapshot` | Write `assets/snapshot.json.gz` and `assets/NOTICE.md` from the release the Human Protein Atlas serves now (about 298 requests, one a second, ~5 minutes) |
 | `bun run clean` | Remove build artifacts |
 | `bun run devcheck` | Lint + format + typecheck + security + changelog sync |
 | `bun run audit:fix` | `bun audit fix` — upgrade vulnerable packages to the lowest safe version within existing ranges (`--dry-run` previews, `--latest` rewrites ranges). First response when `devcheck` flags a transitive advisory; then `bun update <name>`, then `bun dedupe` |
@@ -200,12 +201,13 @@ Skills used most here:
 | `bun run tree` | Generate directory structure doc |
 | `bun run format` | Auto-fix formatting (safe fixes only) |
 | `bun run format:unsafe` | Also apply Biome's unsafe autofixes — review the diff; they can change behavior |
-| `bun run test` | Run tests (Vitest — use `bun run test`, not `bun test`) |
+| `bun run test` | Run tests (Vitest — use `bun run test`, not `bun test`); `bun run test:coverage` adds a coverage report |
 | `bun run start:stdio` | Production mode (stdio) |
 | `bun run start:http` | Production mode (HTTP) |
 | `bun run changelog:build` | Regenerate `CHANGELOG.md` from `changelog/*.md` |
 | `bun run changelog:check` | Verify `CHANGELOG.md` is in sync (used by devcheck) |
 | `bun run bundle` | Build, pack, and clean a `.mcpb` for one-click Claude Desktop install |
+| `bun run release:github` | Create the GitHub Release from an annotated tag — enforces the `v<VERSION>: <subject>` title, attaches the `.mcpb` bundle |
 
 **CI is one file.** `.github/workflows/codeql.yml` is the only GitHub Actions workflow: CodeQL is GitHub-owned end to end, and the file runs only while the repo's CodeQL *default setup* is turned off. Verification — `devcheck`, tests, the release gates — runs locally; don't add a workflow that re-runs it.
 
@@ -221,7 +223,7 @@ Skills used most here:
 
 ## Changelog
 
-Directory-based, grouped by minor series via the `.x` semver-wildcard convention. Source of truth: `changelog/<major.minor>.x/<version>.md` (e.g. `changelog/0.1.x/0.1.1.md`) — one file per release, shipped in the npm package. At release, author the per-version file with a concrete version and date, then run `npm run changelog:build` to regenerate the rollup. `changelog/template.md` is a **pristine format reference** — never edited or moved; read it for the frontmatter + section layout when scaffolding. `CHANGELOG.md` is a **navigation index** (header + link + summary per version), regenerated by `npm run changelog:build` — devcheck hard-fails on drift; never hand-edit it.
+Directory-based, grouped by minor series via the `.x` semver-wildcard convention. Source of truth: `changelog/<major.minor>.x/<version>.md` (e.g. `changelog/0.1.x/0.1.1.md`) — one file per release, shipped in the npm package. At release, author the per-version file with a concrete version and date, then run `bun run changelog:build` to regenerate the rollup. `changelog/template.md` is a **pristine format reference** — never edited or moved; read it for the frontmatter + section layout when scaffolding. `CHANGELOG.md` is a **navigation index** (header + link + summary per version), regenerated by `bun run changelog:build` — devcheck hard-fails on drift; never hand-edit it.
 
 Each per-version file opens with YAML frontmatter:
 
