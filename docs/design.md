@@ -344,7 +344,7 @@ Categories are "Tissue enriched", "Group enriched" (the same everywhere), "Tissu
 
 | Section | Source | Fields |
 |:--|:--|:--|
-| `staining` | gene XML | `summary`, `reliability`, `reliability_basis`, `cancer_summary?` |
+| `staining` | gene XML | `summary`, `reliability`, `reliability_basis`, `cancer_summary?`, `cancer_summary_antibody_id?`. HPA sums up tumors for each antibody, so the sentence comes with the one it is about |
 | `subcellular` | gene XML | `summary`, `locations[]` { `name`, `role`, `go_id` } |
 | `antibodies` | gene XML, snapshot | `antibody_id`, `rrid?`, `clonality`, `first_release`, `validation[]` { `assay` (staining, immunofluorescence, western_blot, protein_array), `verdict`, `basis?` }, `cell_lines[]` { `name`, `locations[]` }, `also_targets[]` |
 | `isoforms` | gene XML | `transcripts[]` { `id`, `name`, `dataset` (hpa, gtex), `class` } |
@@ -433,7 +433,7 @@ There is no verdict. The caller sees that the gene is highest in liver and stron
 | `gene` | string | One gene |
 | `kind` | tissue (default), cancer, cell, multiplex, western_blot | |
 | `names` | string[]? ≤20 | Tissues, cancers, or cell lines. Without it: the pictures HPA chose as representative, or for cancer the first of each cancer. Not for western_blot |
-| `antibody` | string? | Such as HPA076165. Default the antibody behind HPA's representative picture, or for a name it has no picture of, the next that has one |
+| `antibody` | string? | Such as HPA076165. Default the antibody behind HPA's representative picture, or for a name it has no picture of, the next that has one; for western_blot, every antibody. For the tumors that hpa_get_cancer_evidence counted, pass its antibody_id |
 | `level` | high, medium, low, not_detected? | Keep only pictures HPA read at this level: a tumor by its patient, a tissue if any of its cell types has it. tissue and cancer only |
 | `all_samples` | boolean = false | Every patient or field instead of the first for each name |
 | `size` | medium (default), full | full is the largest copy HPA has, one picture per call whatever limit says; continue with next_offset |
@@ -452,7 +452,7 @@ There is no verdict. The caller sees that the gene is highest in liver and stron
 | multiplex, whole sample, one color per file | none (`_medium` answers 404), so `full` is served | 4,792 px, 0.3–0.7 MB |
 | western_blot | 272 × 432 px, 52 KB (the record's URL without its `_medium`) | same file |
 
-Base64 adds a third. Eight pictures at 750 px are about 0.8 MB, 1.2 MB if all are the oldest scans. One full picture is at most about 1.1 MB. The cap is 8, and 1 where the `limit` description says one per call. There the default of 4 becomes 1 without a refusal or a clamp count, and the notice gives `next_offset`.
+Base64 adds a third. Eight pictures at 750 px are about 0.8 MB, 1.2 MB if all are the oldest scans. One full picture is at most about 1.1 MB. The cap is 8, and 1 where the `limit` description says one per call. There the default of 4 becomes 1 without a refusal or a clamp count. The notice says why (HPA has no smaller copy, or `size` is full), how to get smaller cell pictures, and the next offset.
 
 **No image library.** Every kind has a copy that fits, and a resized picture would no longer be the file its URL names.
 
@@ -460,7 +460,7 @@ Base64 adds a third. Eight pictures at 750 px are about 0.8 MB, 1.2 MB if all ar
 
 1. Read the gene XML once and build the picture list. EGFR has 7,256 pictures in 5.6 MB of XML.
 2. Take the kind and the antibody. Pictures of altered cells (knocked down, or carrying a tagged protein) and of mouse tissue are left out. The default antibody is the one whose number is in the URL of HPA's representative picture (`/76165/` is HPA076165).
-3. Filter by `names`, `level`, and `channel`. Keep the first picture of each reading unless `all_samples`: HPA read skin 1 and skin 2 separately, so `skin` gives two, marked by `sample`. A multiplex name gives HPA's crop first, because no file shows a whole sample in all its colors. A name the default antibody lacks comes from the next antibody that has it, and the notice says so. With `antibody` given, the notice only names the others. A valid name with no picture at all is named in the notice.
+3. Filter by `names`, `level`, and `channel`. Keep the first picture of each reading unless `all_samples`: HPA read skin 1 and skin 2 separately, so `skin` gives two, marked by `sample`. A multiplex name gives HPA's crop first, because no file shows a whole sample in all its colors. A name the default antibody lacks comes from the next antibody that has it, and the notice says so. With `antibody` given, the notice only names the others. A valid name with no picture at all is named in the notice. Western blots are given for every antibody, because a blot tests its antibody: GFAP's staining antibody has a blot without bands, and two others have good ones.
 4. Order by HPA's tissue order, then patient, then sample. Page by `limit` and `offset`.
 5. Download the page. If a `_medium` copy answers 404, fetch the full picture when the page holds one picture; otherwise list it in `unavailable` with `retry_with: { size: "full", offset }`. A picture whose request failed gets `{ offset, limit: 1 }`.
 
@@ -518,22 +518,24 @@ Pictures come only from `images.proteinatlas.org`, and blots from `www.proteinat
 **Output:** `genes[]` { identity, `page_url`,
 `survival?` { `results[]` { `cancer`, `cohort` (tcga, validation), `verdict` (prognostic, unprognostic), `direction?` (favorable, unfavorable), `strength?` (potential, validated), `log_rank_p`, `log_rank_p_text` }, `not_tested[]` { `cancer`, `cohort` } },
 `tumor_vs_normal?` { `results[]` { `cancer`, `log2_fold_change`, `adjusted_p`, `adjusted_p_text` }, `not_measured[]` },
-`staining?` { `results[]` { `cancer`, `high`, `medium`, `low`, `not_detected`, `patients` }, `assessed` },
+`staining?` { `assessed`, `antibody_id?`, `reliability?`, `results[]` { `cancer`, `high`, `medium`, `low`, `not_detected`, `patients` }, `other_antibodies[]?` { `antibody_id`, `reliability?`, `results[]` } },
 `rna?` { `class?`, `distribution?`, `score?`, `elevated[]` { `cancer`, `value?`, `unit` } } },
 `methods` { one text per block returned }, `not_covered[]` { `cancer`, `evidence` }, `evidence_unavailable[]` { `evidence`, `reason`, `retry_after?` }, `candidates[]`, `not_found[]`.
 
 `methods` texts:
 
 - **survival:** "HPA splits patients at the RNA level that gives the lowest log-rank p between the 20th and 80th percentiles and calls p below 0.001 prognostic, which overstates significance. Validated means the same direction in TCGA and an independent cohort, which exists for 10 of 21 cancers. An association is not a cause or a treatment guide."
-- **tumor_vs_normal:** "CPTAC mass spectrometry, tumor against normal tissue. HPA publishes the fold change and adjusted p, not the sample counts. Not comparable with plasma fold changes."
-- **staining:** "Patients per staining level, up to 12 per cancer, read by eye. Small numbers: report counts, not percentages."
+- **tumor_vs_normal:** "CPTAC mass spectrometry, tumor against normal tissue. HPA publishes the fold change and adjusted p, not the sample counts. Not comparable with plasma fold changes. The cancer page of a gene at HPA also compares tumors with adjacent tissue in ProteinTalks DB data, whose terms don't let this server pass it on."
+- **staining:** "Patients per staining level, up to 12 per cancer, read by eye. Small numbers: report counts, not percentages. HPA publishes one antibody's counts for a gene, and its other antibodies can give very different ones, so name the antibody. To see these tumors, pass it as antibody to hpa_get_images, which can default to another."
 - **rna:** "Specificity among 21 cancers in TCGA. HPA publishes values only for the cancers where the gene is elevated."
 
-A gene's list is at most 31 survival rows, 11 fold changes, and 20 staining rows, so 20 genes in full are about 150 KB and there is no `limit`.
+**The antibody behind the staining.** `cancer_data` has one row per gene and cancer and doesn't say which antibody it is from. The gene's XML has the counts of each antibody. In all 14 genes compared, nine of them with several antibodies, exactly one antibody had the file's counts in every cancer, and it isn't always the one HPA shows first: for CEACAM5 in breast cancer the file has 0 of 11 patients stained (CAB000021) where CAB000022 has 12 of 12, and for CDKN2A the pictures come from another antibody by default. So the counts are matched over all of the gene's cancers, the antibody is named with its reliability, and the others' counts stand in `other_antibodies`. The file still decides which antibody speaks for the gene, and its counts stay in the answer when the XML can't be read. `antibody_id` and `other_antibodies` are then absent, and the notice names the genes.
+
+A gene's list is at most 31 survival rows, 11 fold changes, and 20 staining rows for each antibody, 1 to 14 of them, so there is no `limit`.
 
 **Errors:** only the shared ones; `unknown_name` points to topic cancers. A cancer that one dataset lacks goes to `not_covered`, and the notice names the datasets that do cover it. A gene without staining in the cancers read has `assessed: false`. `rna.elevated` lists every cancer the gene is elevated in, whichever one was asked for. When a dataset's own label was asked for and the missing evidence is filed under the plain cancer name, the notice gives that name. For rectal cancer it offers staining alone, because the CPTAC data has no rectal tumors. Survival or RNA whose columns HPA no longer sends, or a survival cell in an unknown form, puts that evidence in `evidence_unavailable` as `upstream_changed`, and the rest of the answer stays.
 
-**Upstream calls:** one search (31 prognostic columns and the RNA class); files `cancer_cptac` and `cancer_data`.
+**Upstream calls:** one search (31 prognostic columns and the RNA class); files `cancer_cptac` and `cancer_data`; with `staining`, one XML for each gene stained in the cancers asked for, so 20 genes take 20 s or so the first time.
 
 **Example.** `genes: ["CEACAM5"]`, `cancer: "pancreatic cancer"`, abridged:
 
@@ -542,7 +544,10 @@ A gene's list is at most 31 survival rows, 11 fold changes, and 20 staining rows
     "survival": { "results": [ { "cancer": "Pancreatic Adenocarcinoma", "cohort": "tcga", "verdict": "unprognostic", "log_rank_p": 0.0267, "log_rank_p_text": "2.67e-2" },
                                { "cancer": "Pancreatic Adenocarcinoma", "cohort": "validation", "verdict": "unprognostic", "log_rank_p": 0.0137, "log_rank_p_text": "1.37e-2" } ], "not_tested": [] },
     "tumor_vs_normal": { "results": [ { "cancer": "Pancreatic ductal adenocarcinoma", "log2_fold_change": 1.21883, "adjusted_p": 1.34e-11, "adjusted_p_text": "0.0000000000134083776287961" } ], "not_measured": [] },
-    "staining": { "assessed": true, "results": [ { "cancer": "pancreatic cancer", "high": 4, "medium": 3, "low": 3, "not_detected": 1, "patients": 11 } ] },
+    "staining": { "assessed": true, "antibody_id": "CAB000021", "reliability": "enhanced",
+                  "results": [ { "cancer": "pancreatic cancer", "high": 4, "medium": 3, "low": 3, "not_detected": 1, "patients": 11 } ],
+                  "other_antibodies": [ { "antibody_id": "HPA011041", "reliability": "supported",
+                    "results": [ { "cancer": "pancreatic cancer", "high": 0, "medium": 0, "low": 8, "not_detected": 4, "patients": 12 } ] } ] },
     "rna": { "class": "Cancer enhanced", "distribution": "Detected in many", "elevated": [ { "cancer": "Rectum Adenocarcinoma", "value": 2245.2, "unit": "pTPM" }, { "cancer": "Colon Adenocarcinoma", "value": 1966.2, "unit": "pTPM" } ] } } ],
   "not_covered": [], "evidence_unavailable": [], "candidates": [], "not_found": [] }
 ```
