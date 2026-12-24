@@ -1,0 +1,923 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<proteinAtlas xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="https://v26.proteinatlas.org/download/proteinatlas.xsd" schemaVersion="3.2">
+	<entry version="26" url="https://v26.proteinatlas.org/ENSG00000164756">
+		<name>SLC30A8</name>
+		<synonym>ZnT-8</synonym>
+		<synonym>ZNT8</synonym>
+		<identifier id="ENSG00000164756" db="Ensembl" version="109" assembly="GRCh38.p13" gencodeVersion="43">
+			<xref id="Q8IWU4" db="Uniprot/SWISSPROT"/>
+			<xref id="169026" db="NCBI GeneID"/>
+		</identifier>
+		<predictedLocation>Membrane,  Intracellular (different isoforms)</predictedLocation>
+		<tissueExpression source="HPA" technology="IHC" assayType="tissue">
+			<summary type="tissue"><![CDATA[Strong cytoplasmic expression in Islets of Langerhans.]]></summary>
+			<verification type="reliability" description="High consistency between antibody staining and RNA expression data. ">enhanced</verification>
+			<image imageType="selected">
+				<tissue organ="Liver &amp; Gallbladder" ontologyTerms="UBERON:0002107">Liver</tissue>
+				<imageUrl>https://images.proteinatlas.org/76165/166123_A_7_4_rna_selected.jpg</imageUrl>
+			</image>
+			<image imageType="selected">
+				<tissue organ="Gastrointestinal tract" ontologyTerms="UBERON:0001155">Colon</tissue>
+				<imageUrl>https://images.proteinatlas.org/76165/166123_A_8_3_rna_selected.jpg</imageUrl>
+			</image>
+			<image imageType="selected">
+				<tissue organ="Pancreas" ontologyTerms="UBERON:0001264">Pancreas</tissue>
+				<imageUrl>https://images.proteinatlas.org/76165/166123_A_2_3_rna_selected.jpg</imageUrl>
+			</image>
+		</tissueExpression>
+		<cellExpression source="HPA" technology="ICC/IF">
+			<summary><![CDATA[Localized to the plasma membrane and vesicles.]]></summary>
+			<verification type="reliability">supported</verification>
+			<image imageType="selected">
+				<imageUrl>https://images.proteinatlas.org/65953/2116_G5_2_selected.jpg</imageUrl>
+			</image>
+			<data>
+				<location status="main" GOId="GO:0005886">plasma membrane</location>
+				<location status="main" GOId="GO:0043231">vesicles</location>
+			</data>
+		</cellExpression>
+		<isoformExpression source="HPA" technology="RNAseq" assayType="hpaTissue">
+			<isoformCategory expression="Many expressed" specificity="Enriched"/>
+			<transcript id="ENST00000427715" name="SLC30A8-201" specificity="Not detected"/>
+			<transcript id="ENST00000456015" name="SLC30A8-202" specificity="Tissue enriched"/>
+			<transcript id="ENST00000518396" name="SLC30A8-203" specificity="Tissue enriched"/>
+			<transcript id="ENST00000518521" name="SLC30A8-204" specificity="Not detected"/>
+			<transcript id="ENST00000519688" name="SLC30A8-205" specificity="Group enriched"/>
+			<transcript id="ENST00000521243" name="SLC30A8-208" specificity="Tissue enriched"/>
+			<transcript id="ENST00000524274" name="SLC30A8-209" specificity="Not detected"/>
+		</isoformExpression>
+		<isoformExpression source="GTEx" technology="RNAseq" assayType="gtexTissue">
+			<isoformCategory expression="Dominant isoform, some expressed" specificity="Enriched"/>
+			<transcript id="ENST00000427715" name="SLC30A8-201" specificity="Not detected"/>
+			<transcript id="ENST00000456015" name="SLC30A8-202" specificity="Tissue enriched"/>
+			<transcript id="ENST00000518396" name="SLC30A8-203" specificity="Not detected"/>
+			<transcript id="ENST00000518521" name="SLC30A8-204" specificity="Not detected"/>
+			<transcript id="ENST00000519688" name="SLC30A8-205" specificity="Tissue enriched"/>
+			<transcript id="ENST00000521243" name="SLC30A8-208" specificity="Not detected"/>
+			<transcript id="ENST00000524274" name="SLC30A8-209" specificity="Not detected"/>
+		</isoformExpression>
+		<evolution>
+			<orthogroup>
+				<ortholog species="macaque" ensemblId="ENSMFAG00000047830" rank="1" identity="94.6"/>
+				<ortholog species="mouse" ensemblId="ENSMUSG00000022315" rank="1" identity="80.2"/>
+				<ortholog species="rat" ensemblId="ENSRNOG00000004747" rank="1" identity="78.1"/>
+				<ortholog species="pig" ensemblId="ENSSSCG00000006011" rank="1" identity="87.5"/>
+			</orthogroup>
+		</evolution>
+		<antibody id="HPA065953" releaseVersion="23.0" releaseDate="2023-06-19" clonality="pAb">
+			<cellExpression source="HPA" technology="ICC/IF">
+				<subAssay type="human" subtype="human cell lines">
+					<verification type="validation">supported</verification>
+					<image imageType="selected" description="Immunofluorescent staining of human cell line U2OS shows localization to vesicles.">
+						<imageUrl>https://images.proteinatlas.org/65953/2116_G5_2_selected.jpg</imageUrl>
+					</image>
+					<data>
+						<cellLine organ="Female reproductive system" cellosaurusID="CVCL_0029">EFO-21</cellLine>
+						<location GOId="GO:0005886">plasma membrane</location>
+						<assayImage>
+							<image imageType="sampleImage" scale="0.0801276µm/px">
+								<channel color="blue">Nucleus</channel>
+								<channel color="red">Microtubules</channel>
+								<channel color="green">Target protein</channel>
+								<channel color="yellow">ER</channel>
+								<imageUrl>https://images.proteinatlas.org/65953/2096_E4_1_blue_red_green.jpg</imageUrl>
+							</image>
+							<image imageType="sampleImage" scale="0.0801276µm/px">
+								<channel color="blue">Nucleus</channel>
+								<channel color="red">Microtubules</channel>
+								<channel color="green">Target protein</channel>
+								<channel color="yellow">ER</channel>
+								<imageUrl>https://images.proteinatlas.org/65953/2096_E4_2_blue_red_green.jpg</imageUrl>
+							</image>
+						</assayImage>
+					</data>
+					<data>
+						<cellLine organ="Myeloid" cellosaurusID="CVCL_0001">HEL</cellLine>
+						<assayImage>
+							<image imageType="sampleImage" scale="0.0801276µm/px">
+								<channel color="blue">Nucleus</channel>
+								<channel color="red">Microtubules</channel>
+								<channel color="green">Target protein</channel>
+								<channel color="yellow">ER</channel>
+								<imageUrl>https://images.proteinatlas.org/65953/2158_D2_1_blue_red_green.jpg</imageUrl>
+							</image>
+							<image imageType="sampleImage" scale="0.0801276µm/px">
+								<channel color="blue">Nucleus</channel>
+								<channel color="red">Microtubules</channel>
+								<channel color="green">Target protein</channel>
+								<channel color="yellow">ER</channel>
+								<imageUrl>https://images.proteinatlas.org/65953/2158_D2_2_blue_red_green.jpg</imageUrl>
+							</image>
+						</assayImage>
+					</data>
+					<data>
+						<cellLine organ="Mesenchymal" cellosaurusID="CVCL_0042">U2OS</cellLine>
+						<location GOId="GO:0043231">vesicles</location>
+						<assayImage>
+							<image imageType="sampleImage" scale="0.0801276µm/px">
+								<channel color="blue">Nucleus</channel>
+								<channel color="red">Microtubules</channel>
+								<channel color="green">Target protein</channel>
+								<channel color="yellow">ER</channel>
+								<imageUrl>https://images.proteinatlas.org/65953/2116_G5_1_blue_red_green.jpg</imageUrl>
+							</image>
+							<image imageType="sampleImage" scale="0.0801276µm/px">
+								<channel color="blue">Nucleus</channel>
+								<channel color="red">Microtubules</channel>
+								<channel color="green">Target protein</channel>
+								<channel color="yellow">ER</channel>
+								<imageUrl>https://images.proteinatlas.org/65953/2116_G5_2_blue_red_green.jpg</imageUrl>
+							</image>
+						</assayImage>
+					</data>
+				</subAssay>
+			</cellExpression>
+			<proteinArray source="HPA" technology="PA">
+				<verification type="validation" description="Pass with single peak corresponding to interaction only with its own antigen.">supported</verification>
+				<antibodyDilution dilution="1:7650"/>
+				<image imageType="assay">
+					<imageUrl>https://v26.proteinatlas.org/images_protein_array/65953_medium.png</imageUrl>
+				</image>
+			</proteinArray>
+		</antibody>
+		<antibody id="HPA076165" releaseVersion="18.0" releaseDate="2017-12-01" RRID="AB_2732304" clonality="pAb">
+			<tissueExpression source="HPA" technology="IHC" assayType="tissue">
+				<summary type="tissue"><![CDATA[Strong cytoplasmic positivity was observed in islets of Langerhans in pancreas. Remaining normal tissues were negative.]]></summary>
+				<verification type="validation">enhanced</verification>
+				<validation type="RNAConsistency">High consistency between antibody staining and RNA expression data</validation>
+				<validation type="literatureConformity">Consistent with extensive gene/protein characterization data</validation>
+				<image imageType="selected" description="Immunohistochemical staining of human pancreas shows strong cytoplasmic positivity in islets of Langerhans.">
+					<imageUrl>https://images.proteinatlas.org/76165/166123_A_1_3_selected.jpg</imageUrl>
+				</image>
+				<data>
+					<tissue organ="Connective &amp; soft tissue" ontologyTerms="UBERON:0001013">Adipose tissue</tissue>
+					<tissueCell>
+						<cellType>Adipocytes</cellType>
+						<level type="staining">not detected</level>
+						<level type="intensity">negative</level>
+						<quantity>none</quantity>
+						<location>none</location>
+					</tissueCell>
+					<patient>
+						<sex>Male</sex>
+						<age>57</age>
+						<patientId>1884</patientId>
+						<sample>
+							<snomedParameters>
+								<snomed tissueDescription="Normal tissue, NOS" snomedCode="M-00100"/>
+								<snomed tissueDescription="Adipose tissue" snomedCode="T-1X010"/>
+							</snomedParameters>
+							<assayImage>
+								<image imageType="sampleImage">
+									<imageUrl>https://images.proteinatlas.org/76165/166123_B_3_7.jpg</imageUrl>
+								</image>
+							</assayImage>
+						</sample>
+					</patient>
+					<patient>
+						<sex>Male</sex>
+						<age>53</age>
+						<patientId>4406</patientId>
+						<sample>
+							<snomedParameters>
+								<snomed tissueDescription="Normal tissue, NOS" snomedCode="M-00100"/>
+								<snomed tissueDescription="Anal" snomedCode="T-69000"/>
+								<snomed tissueDescription="Peripheral nerve tissue" snomedCode="T-X0500"/>
+							</snomedParameters>
+							<assayImage>
+								<image imageType="sampleImage">
+									<imageUrl>https://images.proteinatlas.org/76165/166123_B_1_7.jpg</imageUrl>
+								</image>
+							</assayImage>
+						</sample>
+					</patient>
+					<patient>
+						<sex>Male</sex>
+						<age>22</age>
+						<patientId>5378</patientId>
+						<sample>
+							<snomedParameters>
+								<snomed tissueDescription="Normal tissue, NOS" snomedCode="M-00100"/>
+								<snomed tissueDescription="Smooth muscle" snomedCode="T-1X300"/>
+								<snomed tissueDescription="Peripheral nerve tissue" snomedCode="T-X0500"/>
+							</snomedParameters>
+							<assayImage>
+								<image imageType="sampleImage">
+									<imageUrl>https://images.proteinatlas.org/76165/166123_B_2_7.jpg</imageUrl>
+								</image>
+							</assayImage>
+						</sample>
+					</patient>
+				</data>
+				<data>
+					<tissue organ="Gastrointestinal tract" ontologyTerms="UBERON:0001155">Colon</tissue>
+					<tissueCell>
+						<cellType>Endothelial cells</cellType>
+						<level type="staining">not detected</level>
+						<level type="intensity">negative</level>
+						<quantity>none</quantity>
+						<location>none</location>
+					</tissueCell>
+					<tissueCell>
+						<cellType>Glandular cells</cellType>
+						<level type="staining">not detected</level>
+						<level type="intensity">negative</level>
+						<quantity>none</quantity>
+						<location>none</location>
+					</tissueCell>
+					<patient>
+						<sex>Female</sex>
+						<age>65</age>
+						<patientId>2040</patientId>
+						<sample>
+							<snomedParameters>
+								<snomed tissueDescription="Normal tissue, NOS" snomedCode="M-00100"/>
+								<snomed tissueDescription="Colon" snomedCode="T-67000"/>
+							</snomedParameters>
+							<assayImage>
+								<image imageType="sampleImage">
+									<imageUrl>https://images.proteinatlas.org/76165/166123_A_8_3.jpg</imageUrl>
+								</image>
+							</assayImage>
+						</sample>
+					</patient>
+					<patient>
+						<sex>Male</sex>
+						<age>65</age>
+						<patientId>4910</patientId>
+						<sample>
+							<snomedParameters>
+								<snomed tissueDescription="Normal tissue, NOS" snomedCode="M-00100"/>
+								<snomed tissueDescription="Adenocarcinoma, NOS" snomedCode="M-81403"/>
+								<snomed tissueDescription="Colon" snomedCode="T-67000"/>
+							</snomedParameters>
+							<assayImage>
+								<image imageType="sampleImage">
+									<imageUrl>https://images.proteinatlas.org/76165/166123_A_9_3.jpg</imageUrl>
+								</image>
+							</assayImage>
+						</sample>
+					</patient>
+				</data>
+				<data>
+					<tissue organ="Liver &amp; gallbladder" ontologyTerms="UBERON:0002107">Liver</tissue>
+					<tissueCell>
+						<cellType>Cholangiocytes</cellType>
+						<level type="staining">not detected</level>
+						<level type="intensity">negative</level>
+						<quantity>none</quantity>
+						<location>none</location>
+					</tissueCell>
+					<tissueCell>
+						<cellType>Hepatocytes</cellType>
+						<level type="staining">not detected</level>
+						<level type="intensity">negative</level>
+						<quantity>none</quantity>
+						<location>none</location>
+					</tissueCell>
+					<patient>
+						<sex>Male</sex>
+						<age>67</age>
+						<patientId>1720</patientId>
+						<sample>
+							<snomedParameters>
+								<snomed tissueDescription="Normal tissue, NOS" snomedCode="M-00100"/>
+								<snomed tissueDescription="Liver" snomedCode="T-56000"/>
+							</snomedParameters>
+							<assayImage>
+								<image imageType="sampleImage">
+									<imageUrl>https://images.proteinatlas.org/76165/166123_A_8_4.jpg</imageUrl>
+								</image>
+							</assayImage>
+						</sample>
+					</patient>
+					<patient>
+						<sex>Female</sex>
+						<age>50</age>
+						<patientId>2251</patientId>
+						<sample>
+							<snomedParameters>
+								<snomed tissueDescription="Normal tissue, NOS" snomedCode="M-00100"/>
+								<snomed tissueDescription="Liver" snomedCode="T-56000"/>
+							</snomedParameters>
+							<assayImage>
+								<image imageType="sampleImage">
+									<imageUrl>https://images.proteinatlas.org/76165/166123_A_9_4.jpg</imageUrl>
+								</image>
+							</assayImage>
+						</sample>
+					</patient>
+					<patient>
+						<sex>Female</sex>
+						<age>54</age>
+						<patientId>3402</patientId>
+						<sample>
+							<snomedParameters>
+								<snomed tissueDescription="Normal tissue, NOS" snomedCode="M-00100"/>
+								<snomed tissueDescription="Liver" snomedCode="T-56000"/>
+							</snomedParameters>
+							<assayImage>
+								<image imageType="sampleImage">
+									<imageUrl>https://images.proteinatlas.org/76165/166123_A_7_4.jpg</imageUrl>
+								</image>
+							</assayImage>
+						</sample>
+					</patient>
+				</data>
+				<data>
+					<tissue organ="Pancreas" ontologyTerms="UBERON:0001264">Pancreas</tissue>
+					<tissueCell>
+						<cellType>Exocrine glandular cells</cellType>
+						<level type="staining">not detected</level>
+						<level type="intensity">negative</level>
+						<quantity>none</quantity>
+						<location>none</location>
+					</tissueCell>
+					<tissueCell>
+						<cellType>Pancreatic endocrine cells</cellType>
+						<level type="staining">high</level>
+						<level type="intensity">strong</level>
+						<quantity>&gt;75%</quantity>
+						<location>cytoplasmic/membranous</location>
+					</tissueCell>
+					<patient>
+						<sex>Female</sex>
+						<age>45</age>
+						<patientId>2295</patientId>
+						<sample>
+							<snomedParameters>
+								<snomed tissueDescription="Normal tissue, NOS" snomedCode="M-00100"/>
+								<snomed tissueDescription="Pancreas" snomedCode="T-59000"/>
+							</snomedParameters>
+							<assayImage>
+								<image imageType="sampleImage">
+									<imageUrl>https://images.proteinatlas.org/76165/166123_A_3_3.jpg</imageUrl>
+								</image>
+							</assayImage>
+						</sample>
+					</patient>
+					<patient>
+						<sex>Male</sex>
+						<age>57</age>
+						<patientId>4156</patientId>
+						<sample>
+							<snomedParameters>
+								<snomed tissueDescription="Normal tissue, NOS" snomedCode="M-00100"/>
+								<snomed tissueDescription="Pancreas" snomedCode="T-59000"/>
+							</snomedParameters>
+							<assayImage>
+								<image imageType="sampleImage">
+									<imageUrl>https://images.proteinatlas.org/76165/166123_A_1_3.jpg</imageUrl>
+								</image>
+							</assayImage>
+						</sample>
+					</patient>
+					<patient>
+						<sex>Female</sex>
+						<age>58</age>
+						<patientId>5075</patientId>
+						<sample>
+							<snomedParameters>
+								<snomed tissueDescription="Normal tissue, NOS" snomedCode="M-00100"/>
+								<snomed tissueDescription="Adipose tissue" snomedCode="T-1X010"/>
+								<snomed tissueDescription="Pancreas" snomedCode="T-59000"/>
+								<snomed tissueDescription="Peripheral nerve tissue" snomedCode="T-X0500"/>
+							</snomedParameters>
+							<assayImage>
+								<image imageType="sampleImage">
+									<imageUrl>https://images.proteinatlas.org/76165/166123_A_2_3.jpg</imageUrl>
+								</image>
+							</assayImage>
+						</sample>
+					</patient>
+				</data>
+				<data>
+					<tissue organ="Skin" ontologyTerms="UBERON:0000014,UBERON:0001003">Skin 1</tissue>
+					<tissueCell>
+						<cellType>Fibroblasts</cellType>
+						<level type="staining">not detected</level>
+						<level type="intensity">negative</level>
+						<quantity>none</quantity>
+						<location>none</location>
+					</tissueCell>
+					<tissueCell>
+						<cellType>Keratinocytes</cellType>
+						<level type="staining">not detected</level>
+						<level type="intensity">negative</level>
+						<quantity>none</quantity>
+						<location>none</location>
+					</tissueCell>
+					<tissueCell>
+						<cellType>Langerhans</cellType>
+						<level type="staining">not detected</level>
+						<level type="intensity">negative</level>
+						<quantity>none</quantity>
+						<location>none</location>
+					</tissueCell>
+					<tissueCell>
+						<cellType>Melanocytes</cellType>
+						<level type="staining">not detected</level>
+						<level type="intensity">negative</level>
+						<quantity>none</quantity>
+						<location>none</location>
+					</tissueCell>
+					<patient>
+						<sex>Male</sex>
+						<age>71</age>
+						<patientId>2572</patientId>
+						<sample>
+							<snomedParameters>
+								<snomed tissueDescription="Normal tissue, NOS" snomedCode="M-00100"/>
+								<snomed tissueDescription="Inflammation, NOS" snomedCode="M-40000"/>
+								<snomed tissueDescription="Fibrosis, NOS" snomedCode="M-49000"/>
+								<snomed tissueDescription="Skin" snomedCode="T-01000"/>
+							</snomedParameters>
+							<assayImage>
+								<image imageType="sampleImage">
+									<imageUrl>https://images.proteinatlas.org/76165/166123_B_8_1.jpg</imageUrl>
+								</image>
+							</assayImage>
+						</sample>
+					</patient>
+					<patient>
+						<sex>Female</sex>
+						<age>34</age>
+						<patientId>4093</patientId>
+						<sample>
+							<snomedParameters>
+								<snomed tissueDescription="Normal tissue, NOS" snomedCode="M-00100"/>
+								<snomed tissueDescription="Skin" snomedCode="T-01000"/>
+							</snomedParameters>
+							<assayImage>
+								<image imageType="sampleImage">
+									<imageUrl>https://images.proteinatlas.org/76165/166123_B_9_1.jpg</imageUrl>
+								</image>
+							</assayImage>
+						</sample>
+					</patient>
+					<patient>
+						<sex>Male</sex>
+						<age>76</age>
+						<patientId>4964</patientId>
+						<sample>
+							<snomedParameters>
+								<snomed tissueDescription="Normal tissue, NOS" snomedCode="M-00100"/>
+								<snomed tissueDescription="Skin" snomedCode="T-01000"/>
+							</snomedParameters>
+							<assayImage>
+								<image imageType="sampleImage">
+									<imageUrl>https://images.proteinatlas.org/76165/166123_B_7_1.jpg</imageUrl>
+								</image>
+							</assayImage>
+						</sample>
+					</patient>
+				</data>
+				<data>
+					<tissue organ="Skin" ontologyTerms="UBERON:0000014">Skin 2</tissue>
+					<tissueCell>
+						<cellType>Epidermal cells</cellType>
+						<level type="staining">not detected</level>
+						<level type="intensity">negative</level>
+						<quantity>none</quantity>
+						<location>none</location>
+					</tissueCell>
+					<patient>
+						<sex>Male</sex>
+						<age>53</age>
+						<patientId>4406</patientId>
+						<sample>
+							<snomedParameters>
+								<snomed tissueDescription="Normal tissue, NOS" snomedCode="M-00100"/>
+								<snomed tissueDescription="Skeletal muscle" snomedCode="T-13000"/>
+								<snomed tissueDescription="Anal" snomedCode="T-69000"/>
+								<snomed tissueDescription="Peripheral nerve tissue" snomedCode="T-X0500"/>
+							</snomedParameters>
+							<assayImage>
+								<image imageType="sampleImage">
+									<imageUrl>https://images.proteinatlas.org/76165/166123_B_5_8.jpg</imageUrl>
+								</image>
+							</assayImage>
+						</sample>
+					</patient>
+					<patient>
+						<sex>Female</sex>
+						<age>66</age>
+						<patientId>4786</patientId>
+						<sample>
+							<snomedParameters>
+								<snomed tissueDescription="Normal tissue, NOS" snomedCode="M-00100"/>
+								<snomed tissueDescription="Vulva" snomedCode="T-80100"/>
+							</snomedParameters>
+							<assayImage>
+								<image imageType="sampleImage">
+									<imageUrl>https://images.proteinatlas.org/76165/166123_B_4_8.jpg</imageUrl>
+								</image>
+							</assayImage>
+						</sample>
+					</patient>
+					<patient>
+						<sex>Male</sex>
+						<age>53</age>
+						<patientId>4939</patientId>
+						<sample>
+							<snomedParameters>
+								<snomed tissueDescription="Normal tissue, NOS" snomedCode="M-00100"/>
+								<snomed tissueDescription="Anal" snomedCode="T-69000"/>
+							</snomedParameters>
+							<assayImage>
+								<image imageType="sampleImage">
+									<imageUrl>https://images.proteinatlas.org/76165/166123_B_6_8.jpg</imageUrl>
+								</image>
+							</assayImage>
+						</sample>
+					</patient>
+				</data>
+				<data>
+					<tissue organ="Connective &amp; soft tissue">Soft tissue 2</tissue>
+					<tissueCell>
+						<cellType>Fibroblasts</cellType>
+						<level type="staining">not detected</level>
+						<level type="intensity">negative</level>
+						<quantity>none</quantity>
+						<location>none</location>
+					</tissueCell>
+					<patient>
+						<sex>Male</sex>
+						<age>57</age>
+						<patientId>1884</patientId>
+						<sample>
+							<snomedParameters>
+								<snomed tissueDescription="Normal tissue, NOS" snomedCode="M-00100"/>
+								<snomed tissueDescription="Adipose tissue" snomedCode="T-1X010"/>
+							</snomedParameters>
+							<assayImage>
+								<image imageType="sampleImage">
+									<imageUrl>https://images.proteinatlas.org/76165/166123_B_3_7.jpg</imageUrl>
+								</image>
+							</assayImage>
+						</sample>
+					</patient>
+					<patient>
+						<sex>Male</sex>
+						<age>53</age>
+						<patientId>4406</patientId>
+						<sample>
+							<snomedParameters>
+								<snomed tissueDescription="Normal tissue, NOS" snomedCode="M-00100"/>
+								<snomed tissueDescription="Anal" snomedCode="T-69000"/>
+								<snomed tissueDescription="Peripheral nerve tissue" snomedCode="T-X0500"/>
+							</snomedParameters>
+							<assayImage>
+								<image imageType="sampleImage">
+									<imageUrl>https://images.proteinatlas.org/76165/166123_B_1_7.jpg</imageUrl>
+								</image>
+							</assayImage>
+						</sample>
+					</patient>
+					<patient>
+						<sex>Male</sex>
+						<age>22</age>
+						<patientId>5378</patientId>
+						<sample>
+							<snomedParameters>
+								<snomed tissueDescription="Normal tissue, NOS" snomedCode="M-00100"/>
+								<snomed tissueDescription="Smooth muscle" snomedCode="T-1X300"/>
+								<snomed tissueDescription="Peripheral nerve tissue" snomedCode="T-X0500"/>
+							</snomedParameters>
+							<assayImage>
+								<image imageType="sampleImage">
+									<imageUrl>https://images.proteinatlas.org/76165/166123_B_2_7.jpg</imageUrl>
+								</image>
+							</assayImage>
+						</sample>
+					</patient>
+				</data>
+			</tissueExpression>
+			<tissueExpression source="HPA" technology="IHC" assayType="cancer">
+				<summary type="cancer"><![CDATA[Moderate cytoplasmic positivity was observed in a single case of carcinoid. Remaining cancer tissues were negative.]]></summary>
+				<data>
+					<tissue organ="Pancreas">Carcinoid</tissue>
+					<tissueCell>
+						<cellType>Tumor cells</cellType>
+						<level type="staining" count="1">medium</level>
+						<level type="staining" count="3">not detected</level>
+					</tissueCell>
+					<patient>
+						<sex>Male</sex>
+						<age>81</age>
+						<patientId>1877</patientId>
+						<level type="staining">Not detected</level>
+						<level type="intensity">Negative</level>
+						<quantity>None</quantity>
+						<location>none</location>
+						<sample>
+							<snomedParameters>
+								<snomed tissueDescription="Carcinoid, malignant, NOS" snomedCode="M-82403"/>
+								<snomed tissueDescription="Colon" snomedCode="T-67000"/>
+							</snomedParameters>
+							<assayImage>
+								<image imageType="sampleImage">
+									<imageUrl>https://images.proteinatlas.org/76165/166121_A_1_2.jpg</imageUrl>
+								</image>
+							</assayImage>
+						</sample>
+					</patient>
+					<patient>
+						<sex>Male</sex>
+						<age>41</age>
+						<patientId>2618</patientId>
+						<level type="staining">Medium</level>
+						<level type="intensity">Moderate</level>
+						<quantity>75%-25%</quantity>
+						<location>cytoplasmic/membranous</location>
+						<sample>
+							<snomedParameters>
+								<snomed tissueDescription="Carcinoid, malignant, NOS" snomedCode="M-82403"/>
+								<snomed tissueDescription="Pancreas" snomedCode="T-59000"/>
+							</snomedParameters>
+							<assayImage>
+								<image imageType="sampleImage">
+									<imageUrl>https://images.proteinatlas.org/76165/166121_A_1_3.jpg</imageUrl>
+								</image>
+							</assayImage>
+						</sample>
+						<sample>
+							<snomedParameters>
+								<snomed tissueDescription="Carcinoid, malignant, NOS" snomedCode="M-82403"/>
+								<snomed tissueDescription="Pancreas" snomedCode="T-59000"/>
+							</snomedParameters>
+							<assayImage>
+								<image imageType="sampleImage">
+									<imageUrl>https://images.proteinatlas.org/76165/166121_A_1_4.jpg</imageUrl>
+								</image>
+							</assayImage>
+						</sample>
+					</patient>
+					<patient>
+						<sex>Female</sex>
+						<age>58</age>
+						<patientId>2806</patientId>
+						<level type="staining">Not detected</level>
+						<level type="intensity">Negative</level>
+						<quantity>None</quantity>
+						<location>none</location>
+						<sample>
+							<snomedParameters>
+								<snomed tissueDescription="Carcinoid, malignant, NOS" snomedCode="M-82403"/>
+								<snomed tissueDescription="Small intestine" snomedCode="T-65000"/>
+							</snomedParameters>
+							<assayImage>
+								<image imageType="sampleImage">
+									<imageUrl>https://images.proteinatlas.org/76165/166121_A_1_7.jpg</imageUrl>
+								</image>
+							</assayImage>
+						</sample>
+						<sample>
+							<snomedParameters>
+								<snomed tissueDescription="Carcinoid, malignant, NOS" snomedCode="M-82403"/>
+								<snomed tissueDescription="Small intestine" snomedCode="T-65000"/>
+							</snomedParameters>
+							<assayImage>
+								<image imageType="sampleImage">
+									<imageUrl>https://images.proteinatlas.org/76165/166121_A_1_8.jpg</imageUrl>
+								</image>
+							</assayImage>
+						</sample>
+					</patient>
+					<patient>
+						<sex>Female</sex>
+						<age>65</age>
+						<patientId>3049</patientId>
+						<level type="staining">Not detected</level>
+						<level type="intensity">Negative</level>
+						<quantity>None</quantity>
+						<location>none</location>
+						<sample>
+							<snomedParameters>
+								<snomed tissueDescription="Carcinoid, malignant, NOS" snomedCode="M-82403"/>
+								<snomed tissueDescription="Small intestine" snomedCode="T-65000"/>
+							</snomedParameters>
+							<assayImage>
+								<image imageType="sampleImage">
+									<imageUrl>https://images.proteinatlas.org/76165/166121_A_1_5.jpg</imageUrl>
+								</image>
+							</assayImage>
+						</sample>
+						<sample>
+							<snomedParameters>
+								<snomed tissueDescription="Carcinoid, malignant, NOS" snomedCode="M-82403"/>
+								<snomed tissueDescription="Small intestine" snomedCode="T-65000"/>
+							</snomedParameters>
+							<assayImage>
+								<image imageType="sampleImage">
+									<imageUrl>https://images.proteinatlas.org/76165/166121_A_1_6.jpg</imageUrl>
+								</image>
+							</assayImage>
+						</sample>
+					</patient>
+				</data>
+				<data>
+					<tissue organ="Pancreas">Pancreatic cancer</tissue>
+					<tissueCell>
+						<cellType>Tumor cells</cellType>
+						<level type="staining" count="8">not detected</level>
+					</tissueCell>
+					<patient>
+						<sex>Male</sex>
+						<age>63</age>
+						<patientId>3851</patientId>
+						<level type="staining">Not detected</level>
+						<level type="intensity">Negative</level>
+						<quantity>None</quantity>
+						<location>none</location>
+						<sample>
+							<snomedParameters>
+								<snomed tissueDescription="Adenocarcinoma, NOS" snomedCode="M-81403"/>
+								<snomed tissueDescription="Pancreas" snomedCode="T-59000"/>
+							</snomedParameters>
+							<assayImage>
+								<image imageType="sampleImage">
+									<imageUrl>https://images.proteinatlas.org/76165/166122_B_5_6.jpg</imageUrl>
+								</image>
+							</assayImage>
+						</sample>
+					</patient>
+					<patient>
+						<sex>Male</sex>
+						<age>57</age>
+						<patientId>4156</patientId>
+						<level type="staining">Not detected</level>
+						<level type="intensity">Negative</level>
+						<quantity>None</quantity>
+						<location>none</location>
+						<sample>
+							<snomedParameters>
+								<snomed tissueDescription="Normal tissue, NOS" snomedCode="M-00100"/>
+								<snomed tissueDescription="Inflammation, NOS" snomedCode="M-40000"/>
+								<snomed tissueDescription="Adenocarcinoma, NOS" snomedCode="M-81403"/>
+								<snomed tissueDescription="Pancreas" snomedCode="T-59000"/>
+							</snomedParameters>
+							<assayImage>
+								<image imageType="sampleImage">
+									<imageUrl>https://images.proteinatlas.org/76165/166122_B_4_1.jpg</imageUrl>
+								</image>
+							</assayImage>
+						</sample>
+						<sample>
+							<snomedParameters>
+								<snomed tissueDescription="Normal tissue, NOS" snomedCode="M-00100"/>
+								<snomed tissueDescription="Inflammation, NOS" snomedCode="M-40000"/>
+								<snomed tissueDescription="Adenocarcinoma, NOS" snomedCode="M-81403"/>
+								<snomed tissueDescription="Pancreas" snomedCode="T-59000"/>
+							</snomedParameters>
+							<assayImage>
+								<image imageType="sampleImage">
+									<imageUrl>https://images.proteinatlas.org/76165/166122_B_4_2.jpg</imageUrl>
+								</image>
+							</assayImage>
+						</sample>
+					</patient>
+					<patient>
+						<sex>Male</sex>
+						<age>71</age>
+						<patientId>4400</patientId>
+						<level type="staining">Not detected</level>
+						<level type="intensity">Negative</level>
+						<quantity>None</quantity>
+						<location>none</location>
+						<sample>
+							<snomedParameters>
+								<snomed tissueDescription="Adenocarcinoma, NOS" snomedCode="M-81403"/>
+								<snomed tissueDescription="Pancreas" snomedCode="T-59000"/>
+							</snomedParameters>
+							<assayImage>
+								<image imageType="sampleImage">
+									<imageUrl>https://images.proteinatlas.org/76165/166122_B_5_1.jpg</imageUrl>
+								</image>
+							</assayImage>
+						</sample>
+						<sample>
+							<snomedParameters>
+								<snomed tissueDescription="Adenocarcinoma, NOS" snomedCode="M-81403"/>
+								<snomed tissueDescription="Pancreas" snomedCode="T-59000"/>
+							</snomedParameters>
+							<assayImage>
+								<image imageType="sampleImage">
+									<imageUrl>https://images.proteinatlas.org/76165/166122_B_5_2.jpg</imageUrl>
+								</image>
+							</assayImage>
+						</sample>
+					</patient>
+				</data>
+			</tissueExpression>
+			<multiplexExpression source="HPA" technology="mIF">
+				<data>
+					<tissue organ="Pancreas" ontologyTerms="UBERON:0001264">Pancreas</tissue>
+					<panel name="Pancreas">
+						<channel number="0" color="blue">DAPI</channel>
+						<channel number="1" color="gray">Epsilon cells</channel>
+						<channel number="2" color="red">PP cells</channel>
+						<channel number="3" color="green">Antibody</channel>
+						<channel number="4" color="cyan">Alpha cells</channel>
+						<channel number="5" color="yellow">Delta cells</channel>
+						<channel number="6" color="magenta">Beta cells</channel>
+					</panel>
+					<summary type="multiplex"><![CDATA[Cytoplasmic staining in beta cells. Additional nuclear staining in PP cells.]]></summary>
+					<location type="main">beta cells</location>
+					<location type="additional">pp cells</location>
+					<cellType name="Alpha cells" overlap="no overlap">
+						<location>not set</location>
+					</cellType>
+					<cellType name="Delta cells" overlap="no overlap">
+						<location>not set</location>
+					</cellType>
+					<cellType name="Pp cells" overlap="50%-25%">
+						<location>nuclear</location>
+					</cellType>
+					<cellType name="Beta cells" overlap="&gt;75%">
+						<location>cytoplasm</location>
+					</cellType>
+					<cellType name="Epsilon cells" overlap="no overlap">
+						<location>not set</location>
+					</cellType>
+					<image imageType="selected" description="Multiplex immunofluorescence staining of pancreas shows cytoplasmic localization in beta cells.">
+						<selectedChannels>3 6</selectedChannels>
+						<imageUrl>https://images.proteinatlas.org/ih_multiplex/76165/20467532_2C_3_6_3986_200x200.jpg</imageUrl>
+					</image>
+					<patient>
+						<sex>Male</sex>
+						<age>61</age>
+						<patientId>4880</patientId>
+						<image imageType="sampleImage">
+							<imageUrl channel="0">https://images.proteinatlas.org/ih_multiplex/76165/20467532_1C_0.jpg</imageUrl>
+							<imageUrl channel="1">https://images.proteinatlas.org/ih_multiplex/76165/20467532_1C_1.jpg</imageUrl>
+							<imageUrl channel="2">https://images.proteinatlas.org/ih_multiplex/76165/20467532_1C_2.jpg</imageUrl>
+							<imageUrl channel="3">https://images.proteinatlas.org/ih_multiplex/76165/20467532_1C_3.jpg</imageUrl>
+							<imageUrl channel="4">https://images.proteinatlas.org/ih_multiplex/76165/20467532_1C_4.jpg</imageUrl>
+							<imageUrl channel="5">https://images.proteinatlas.org/ih_multiplex/76165/20467532_1C_5.jpg</imageUrl>
+							<imageUrl channel="6">https://images.proteinatlas.org/ih_multiplex/76165/20467532_1C_6.jpg</imageUrl>
+						</image>
+						<image imageType="sampleImage">
+							<imageUrl channel="0">https://images.proteinatlas.org/ih_multiplex/76165/20467532_1B_0.jpg</imageUrl>
+							<imageUrl channel="1">https://images.proteinatlas.org/ih_multiplex/76165/20467532_1B_1.jpg</imageUrl>
+							<imageUrl channel="2">https://images.proteinatlas.org/ih_multiplex/76165/20467532_1B_2.jpg</imageUrl>
+							<imageUrl channel="3">https://images.proteinatlas.org/ih_multiplex/76165/20467532_1B_3.jpg</imageUrl>
+							<imageUrl channel="4">https://images.proteinatlas.org/ih_multiplex/76165/20467532_1B_4.jpg</imageUrl>
+							<imageUrl channel="5">https://images.proteinatlas.org/ih_multiplex/76165/20467532_1B_5.jpg</imageUrl>
+							<imageUrl channel="6">https://images.proteinatlas.org/ih_multiplex/76165/20467532_1B_6.jpg</imageUrl>
+						</image>
+						<image imageType="sampleImage">
+							<imageUrl channel="0">https://images.proteinatlas.org/ih_multiplex/76165/20467532_1A_0.jpg</imageUrl>
+							<imageUrl channel="1">https://images.proteinatlas.org/ih_multiplex/76165/20467532_1A_1.jpg</imageUrl>
+							<imageUrl channel="2">https://images.proteinatlas.org/ih_multiplex/76165/20467532_1A_2.jpg</imageUrl>
+							<imageUrl channel="3">https://images.proteinatlas.org/ih_multiplex/76165/20467532_1A_3.jpg</imageUrl>
+							<imageUrl channel="4">https://images.proteinatlas.org/ih_multiplex/76165/20467532_1A_4.jpg</imageUrl>
+							<imageUrl channel="5">https://images.proteinatlas.org/ih_multiplex/76165/20467532_1A_5.jpg</imageUrl>
+							<imageUrl channel="6">https://images.proteinatlas.org/ih_multiplex/76165/20467532_1A_6.jpg</imageUrl>
+						</image>
+					</patient>
+					<patient>
+						<sex>Female</sex>
+						<age>73</age>
+						<patientId>2557</patientId>
+						<image imageType="sampleImage">
+							<imageUrl channel="0">https://images.proteinatlas.org/ih_multiplex/76165/20467532_2C_0.jpg</imageUrl>
+							<imageUrl channel="1">https://images.proteinatlas.org/ih_multiplex/76165/20467532_2C_1.jpg</imageUrl>
+							<imageUrl channel="2">https://images.proteinatlas.org/ih_multiplex/76165/20467532_2C_2.jpg</imageUrl>
+							<imageUrl channel="3">https://images.proteinatlas.org/ih_multiplex/76165/20467532_2C_3.jpg</imageUrl>
+							<imageUrl channel="4">https://images.proteinatlas.org/ih_multiplex/76165/20467532_2C_4.jpg</imageUrl>
+							<imageUrl channel="5">https://images.proteinatlas.org/ih_multiplex/76165/20467532_2C_5.jpg</imageUrl>
+							<imageUrl channel="6">https://images.proteinatlas.org/ih_multiplex/76165/20467532_2C_6.jpg</imageUrl>
+						</image>
+						<image imageType="sampleImage">
+							<imageUrl channel="0">https://images.proteinatlas.org/ih_multiplex/76165/20467532_2B_0.jpg</imageUrl>
+							<imageUrl channel="1">https://images.proteinatlas.org/ih_multiplex/76165/20467532_2B_1.jpg</imageUrl>
+							<imageUrl channel="2">https://images.proteinatlas.org/ih_multiplex/76165/20467532_2B_2.jpg</imageUrl>
+							<imageUrl channel="3">https://images.proteinatlas.org/ih_multiplex/76165/20467532_2B_3.jpg</imageUrl>
+							<imageUrl channel="4">https://images.proteinatlas.org/ih_multiplex/76165/20467532_2B_4.jpg</imageUrl>
+							<imageUrl channel="5">https://images.proteinatlas.org/ih_multiplex/76165/20467532_2B_5.jpg</imageUrl>
+							<imageUrl channel="6">https://images.proteinatlas.org/ih_multiplex/76165/20467532_2B_6.jpg</imageUrl>
+						</image>
+						<image imageType="sampleImage">
+							<imageUrl channel="0">https://images.proteinatlas.org/ih_multiplex/76165/20467532_2A_0.jpg</imageUrl>
+							<imageUrl channel="1">https://images.proteinatlas.org/ih_multiplex/76165/20467532_2A_1.jpg</imageUrl>
+							<imageUrl channel="2">https://images.proteinatlas.org/ih_multiplex/76165/20467532_2A_2.jpg</imageUrl>
+							<imageUrl channel="3">https://images.proteinatlas.org/ih_multiplex/76165/20467532_2A_3.jpg</imageUrl>
+							<imageUrl channel="4">https://images.proteinatlas.org/ih_multiplex/76165/20467532_2A_4.jpg</imageUrl>
+							<imageUrl channel="5">https://images.proteinatlas.org/ih_multiplex/76165/20467532_2A_5.jpg</imageUrl>
+							<imageUrl channel="6">https://images.proteinatlas.org/ih_multiplex/76165/20467532_2A_6.jpg</imageUrl>
+						</image>
+					</patient>
+				</data>
+			</multiplexExpression>
+			<proteinArray source="HPA" technology="PA">
+				<verification type="validation" description="Pass with single peak corresponding to interaction only with its own antigen.">supported</verification>
+				<antibodyDilution dilution="1:5050"/>
+				<image imageType="assay">
+					<imageUrl>https://v26.proteinatlas.org/images_protein_array/76165_medium.png</imageUrl>
+				</image>
+			</proteinArray>
+		</antibody>
+	</entry>
+	<copyright>Copyrighted by the Human Protein Atlas, https://www.proteinatlas.org/about/licence</copyright>
+</proteinAtlas>

@@ -1,0 +1,733 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<proteinAtlas xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="https://v26.proteinatlas.org/download/proteinatlas.xsd" schemaVersion="3.2">
+	<entry version="26" url="https://v26.proteinatlas.org/ENSG00000146648">
+		<name>EGFR</name>
+		<synonym>ERBB</synonym>
+		<synonym>ERBB1</synonym>
+		<synonym>ERRP</synonym>
+		<identifier id="ENSG00000146648" db="Ensembl" version="109" assembly="GRCh38.p13" gencodeVersion="43">
+			<xref id="P00533" db="Uniprot/SWISSPROT"/>
+			<xref id="1956" db="NCBI GeneID"/>
+		</identifier>
+		<predictedLocation extracellularLocation="Secreted to blood">Secreted,  Membrane (different isoforms)</predictedLocation>
+		<tissueExpression source="HPA" technology="IHC" assayType="tissue">
+			<summary type="tissue"><![CDATA[Membranous and cytoplasmic expression in several tissues, most abundant in placenta.]]></summary>
+			<verification type="reliability" description="Medium consistency between antibody staining and RNA expression data. At least one protein variant secreted, tissue location of RNA and protein might differ and correlation is complex. ">enhanced</verification>
+			<image imageType="selected">
+				<tissue organ="Liver &amp; Gallbladder" ontologyTerms="UBERON:0002107">Liver</tissue>
+				<imageUrl>https://images.proteinatlas.org/18530/41191_A_7_4_rna_selected.jpg</imageUrl>
+			</image>
+			<image imageType="selected">
+				<tissue organ="Female tissues" ontologyTerms="UBERON:0001987">Placenta</tissue>
+				<imageUrl>https://images.proteinatlas.org/18530/41191_A_1_7_rna_selected.jpg</imageUrl>
+			</image>
+		</tissueExpression>
+		<cellExpression source="HPA" technology="ICC/IF">
+			<summary><![CDATA[Mainly localized to the plasma membrane and the Golgi apparatus. In addition localized to the cell junctions, primary cilium, basal body, mid piece, principal piece and end piece.]]></summary>
+			<verification type="reliability">supported</verification>
+			<image imageType="selected">
+				<imageUrl>https://images.proteinatlas.org/18530/144_E9_2_selected.jpg</imageUrl>
+			</image>
+			<data>
+				<location status="additional" GOId="GO:0036064">basal body</location>
+				<location status="additional" GOId="GO:0030054">cell junctions</location>
+				<location status="additional" GOId="GO:0097229">end piece</location>
+				<location status="main" GOId="GO:0005794">golgi apparatus</location>
+				<location status="additional" GOId="GO:0097225">mid piece</location>
+				<location status="main" GOId="GO:0005886">plasma membrane</location>
+				<location status="additional" GOId="GO:0005929">primary cilium</location>
+				<location status="additional" GOId="GO:0097228">principal piece</location>
+			</data>
+		</cellExpression>
+		<isoformExpression source="HPA" technology="RNAseq" assayType="hpaTissue">
+			<isoformCategory expression="Some expressed" specificity="Low specificity"/>
+			<transcript id="ENST00000275493" name="EGFR-201" specificity="Low tissue specificity"/>
+			<transcript id="ENST00000342916" name="EGFR-202" specificity="Not detected"/>
+			<transcript id="ENST00000344576" name="EGFR-203" specificity="Not detected"/>
+			<transcript id="ENST00000420316" name="EGFR-204" specificity="Not detected"/>
+			<transcript id="ENST00000450046" name="EGFR-205" specificity="Low tissue specificity"/>
+			<transcript id="ENST00000455089" name="EGFR-206" specificity="Not detected"/>
+			<transcript id="ENST00000700145" name="EGFR-211" specificity="Not detected"/>
+		</isoformExpression>
+		<isoformExpression source="GTEx" technology="RNAseq" assayType="gtexTissue">
+			<transcript id="ENST00000275493" name="EGFR-201" specificity="Low tissue specificity"/>
+			<transcript id="ENST00000342916" name="EGFR-202" specificity="Not detected"/>
+			<transcript id="ENST00000344576" name="EGFR-203" specificity="Not detected"/>
+			<transcript id="ENST00000420316" name="EGFR-204" specificity="Not detected"/>
+			<transcript id="ENST00000450046" name="EGFR-205" specificity="Tissue enriched"/>
+			<transcript id="ENST00000455089" name="EGFR-206" specificity="Not detected"/>
+		</isoformExpression>
+		<evolution>
+			<orthogroup>
+				<ortholog species="macaque" ensemblId="ENSMFAG00000034444" rank="1" identity="99.3"/>
+				<ortholog species="mouse" ensemblId="ENSMUSG00000020122" rank="1" identity="90.4"/>
+				<ortholog species="rat" ensemblId="ENSRNOG00000004332" rank="1" identity="90.4"/>
+				<ortholog species="pig" ensemblId="ENSSSCG00000022126" rank="1" identity="84.4"/>
+			</orthogroup>
+		</evolution>
+		<antibody id="CAB000035" releaseVersion="1.2" releaseDate="2006-03-13" clonality="mAb">
+			<tissueExpression source="HPA" technology="IHC" assayType="tissue">
+				<summary type="tissue"><![CDATA[Most normal tissue displayed moderate cytoplasmic and membranous positivity. Squamous and glandular epithelium showed mainly strong membranous immunoreactivity. Lymphoid tissue, CNS and muscle tissue were weakly stained or negative.]]></summary>
+				<verification type="validation">enhanced</verification>
+				<validation type="RNAConsistency">Medium consistency between antibody staining and RNA expression data</validation>
+				<validation type="literatureConformity">Partly consistent with extensive gene/protein characterization data</validation>
+				<image imageType="selected" description="Immunohistochemical staining of human placenta shows membranous positivity in trophoblastic cells.">
+					<imageUrl>https://images.proteinatlas.org/35/895_A_2_7_selected.jpg</imageUrl>
+				</image>
+				<data>
+					<tissue organ="Liver &amp; gallbladder" ontologyTerms="UBERON:0002107">Liver</tissue>
+					<tissueCell>
+						<cellType>Cholangiocytes</cellType>
+						<level type="staining">medium</level>
+						<level type="intensity">moderate</level>
+						<quantity>75%-25%</quantity>
+						<location>cytoplasmic/membranous</location>
+					</tissueCell>
+					<tissueCell>
+						<cellType>Hepatocytes</cellType>
+						<level type="staining">medium</level>
+						<level type="intensity">moderate</level>
+						<quantity>&gt;75%</quantity>
+						<location>cytoplasmic/membranous</location>
+					</tissueCell>
+					<patient>
+						<sex>Female</sex>
+						<age>30</age>
+						<patientId>162</patientId>
+						<sample>
+							<snomedParameters>
+								<snomed tissueDescription="Normal tissue, NOS" snomedCode="M-00100"/>
+								<snomed tissueDescription="Liver" snomedCode="T-56000"/>
+							</snomedParameters>
+							<assayImage>
+								<image imageType="sampleImage">
+									<imageUrl>https://images.proteinatlas.org/35/895_A_9_4.jpg</imageUrl>
+								</image>
+							</assayImage>
+						</sample>
+					</patient>
+				</data>
+				<data>
+					<tissue organ="Female tissues" ontologyTerms="UBERON:0001987">Placenta</tissue>
+					<tissueCell>
+						<cellType>Trophoblastic cells</cellType>
+						<level type="staining">high</level>
+						<level type="intensity">strong</level>
+						<quantity>&gt;75%</quantity>
+						<location>cytoplasmic/membranous</location>
+					</tissueCell>
+					<patient>
+						<sex>Female</sex>
+						<age>31</age>
+						<patientId>337</patientId>
+						<sample>
+							<snomedParameters>
+								<snomed tissueDescription="Normal tissue, NOS" snomedCode="M-00100"/>
+								<snomed tissueDescription="Placenta" snomedCode="T-88100"/>
+							</snomedParameters>
+							<assayImage>
+								<image imageType="sampleImage">
+									<imageUrl>https://images.proteinatlas.org/35/895_A_1_7.jpg</imageUrl>
+								</image>
+							</assayImage>
+						</sample>
+					</patient>
+					<patient>
+						<sex>Female</sex>
+						<age>24</age>
+						<patientId>686</patientId>
+						<sample>
+							<snomedParameters>
+								<snomed tissueDescription="Normal tissue, NOS" snomedCode="M-00100"/>
+								<snomed tissueDescription="Placenta" snomedCode="T-88100"/>
+							</snomedParameters>
+							<assayImage>
+								<image imageType="sampleImage">
+									<imageUrl>https://images.proteinatlas.org/35/895_A_3_7.jpg</imageUrl>
+								</image>
+							</assayImage>
+						</sample>
+					</patient>
+					<patient>
+						<sex>Female</sex>
+						<age>40</age>
+						<patientId>735</patientId>
+						<sample>
+							<snomedParameters>
+								<snomed tissueDescription="Normal tissue, NOS" snomedCode="M-00100"/>
+								<snomed tissueDescription="Placenta" snomedCode="T-88100"/>
+							</snomedParameters>
+							<assayImage>
+								<image imageType="sampleImage">
+									<imageUrl>https://images.proteinatlas.org/35/895_A_2_7.jpg</imageUrl>
+								</image>
+							</assayImage>
+						</sample>
+					</patient>
+				</data>
+			</tissueExpression>
+			<tissueExpression source="HPA" technology="IHC" assayType="cancer">
+				<summary type="cancer"><![CDATA[Most cancer cells displayed moderate to strong cytoplasmic positivity. Carcinoids, lymphomas, melanomas and testis cancer were negative.]]></summary>
+				<data>
+					<tissue organ="Gastrointestinal tract">Colorectal cancer</tissue>
+					<tissueCell>
+						<cellType>Tumor cells</cellType>
+						<level type="staining" count="1">high</level>
+						<level type="staining" count="4">medium</level>
+						<level type="staining" count="5">low</level>
+						<level type="staining" count="2">not detected</level>
+					</tissueCell>
+					<patient>
+						<sex>Female</sex>
+						<age>81</age>
+						<patientId>55</patientId>
+						<level type="staining">Medium</level>
+						<level type="intensity">Moderate</level>
+						<quantity>&gt;75%</quantity>
+						<location>cytoplasmic/membranous</location>
+						<sample>
+							<snomedParameters>
+								<snomed tissueDescription="Adenocarcinoma, NOS" snomedCode="M-81403"/>
+								<snomed tissueDescription="Rectum" snomedCode="T-68000"/>
+							</snomedParameters>
+							<assayImage>
+								<image imageType="sampleImage">
+									<imageUrl>https://images.proteinatlas.org/35/898_A_3_7.jpg</imageUrl>
+								</image>
+							</assayImage>
+						</sample>
+						<sample>
+							<snomedParameters>
+								<snomed tissueDescription="Adenocarcinoma, NOS" snomedCode="M-81403"/>
+								<snomed tissueDescription="Rectum" snomedCode="T-68000"/>
+							</snomedParameters>
+							<assayImage>
+								<image imageType="sampleImage">
+									<imageUrl>https://images.proteinatlas.org/35/898_A_3_8.jpg</imageUrl>
+								</image>
+							</assayImage>
+						</sample>
+					</patient>
+					<patient>
+						<sex>Female</sex>
+						<age>70</age>
+						<patientId>157</patientId>
+						<level type="staining">Medium</level>
+						<level type="intensity">Moderate</level>
+						<quantity>&gt;75%</quantity>
+						<location>cytoplasmic/membranous</location>
+						<sample>
+							<snomedParameters>
+								<snomed tissueDescription="Adenocarcinoma, NOS" snomedCode="M-81403"/>
+								<snomed tissueDescription="Colon" snomedCode="T-67000"/>
+							</snomedParameters>
+							<assayImage>
+								<image imageType="sampleImage">
+									<imageUrl>https://images.proteinatlas.org/35/898_A_1_3.jpg</imageUrl>
+								</image>
+							</assayImage>
+						</sample>
+					</patient>
+				</data>
+			</tissueExpression>
+			<cellExpression source="HPA" technology="ICC/IF">
+				<subAssay type="human" subtype="human cell lines">
+					<verification type="validation">supported</verification>
+					<image imageType="selected" description="Immunofluorescent staining of human cell line A-431 shows localization to plasma membrane and cell junctions.">
+						<imageUrl>https://images.proteinatlas.org/35/674_H5_6_selected.jpg</imageUrl>
+					</image>
+					<data>
+						<cellLine organ="Skin" cellosaurusID="CVCL_0037">A-431</cellLine>
+						<location GOId="GO:0005886">plasma membrane</location>
+						<location GOId="GO:0030054">cell junctions</location>
+						<assayImage>
+							<image imageType="sampleImage" scale="0.0801276µm/px">
+								<channel color="blue">Nucleus</channel>
+								<channel color="red">Microtubules</channel>
+								<channel color="green">Target protein</channel>
+								<channel color="yellow">ER</channel>
+								<imageUrl>https://images.proteinatlas.org/35/674_H5_5_blue_red_green.jpg</imageUrl>
+							</image>
+							<image imageType="sampleImage" scale="0.0801276µm/px">
+								<channel color="blue">Nucleus</channel>
+								<channel color="red">Microtubules</channel>
+								<channel color="green">Target protein</channel>
+								<channel color="yellow">ER</channel>
+								<imageUrl>https://images.proteinatlas.org/35/674_H5_6_blue_red_green.jpg</imageUrl>
+							</image>
+						</assayImage>
+					</data>
+					<data>
+						<cellLine organ="Mesenchymal" cellosaurusID="CVCL_0042">U2OS</cellLine>
+						<assayImage>
+							<image imageType="sampleImage" scale="0.0801276µm/px">
+								<channel color="blue">Nucleus</channel>
+								<channel color="red">Microtubules</channel>
+								<channel color="green">Target protein</channel>
+								<channel color="yellow">ER</channel>
+								<imageUrl>https://images.proteinatlas.org/35/668_H5_1_blue_red_green.jpg</imageUrl>
+							</image>
+							<image imageType="sampleImage" scale="0.0801276µm/px">
+								<channel color="blue">Nucleus</channel>
+								<channel color="red">Microtubules</channel>
+								<channel color="green">Target protein</channel>
+								<channel color="yellow">ER</channel>
+								<imageUrl>https://images.proteinatlas.org/35/668_H5_2_blue_red_green.jpg</imageUrl>
+							</image>
+						</assayImage>
+					</data>
+				</subAssay>
+			</cellExpression>
+			<westernBlot source="HPA" technology="WB">
+				<verification type="validation" description="Band of predicted size in kDa (+/-20%) with additional bands present.">supported</verification>
+				<antibodyDilution dilution="1:400"/>
+				<image imageType="assay">
+					<imageUrl>https://v26.proteinatlas.org/images_western_blot/35_medium.jpg</imageUrl>
+				</image>
+				<blotLanes>
+					<lane laneId="1" laneContent="Marker">
+						<weight value="219" unit="kDa"/>
+						<weight value="112" unit="kDa"/>
+						<weight value="85" unit="kDa"/>
+						<weight value="49" unit="kDa"/>
+						<weight value="32" unit="kDa"/>
+						<weight value="25" unit="kDa"/>
+						<weight value="17" unit="kDa"/>
+						<weight value="5" unit="kDa"/>
+					</lane>
+					<lane laneId="2" laneContent="RT-4"/>
+					<lane laneId="3" laneContent="U-251MG"/>
+					<lane laneId="4" laneContent="A-431"/>
+					<lane laneId="5" laneContent="Liver"/>
+					<lane laneId="6" laneContent="Tonsil"/>
+				</blotLanes>
+			</westernBlot>
+		</antibody>
+		<antibody id="HPA018530" releaseVersion="4.1" releaseDate="2008-12-03" RRID="AB_1848044" clonality="pAb">
+			<tissueExpression source="HPA" technology="IHC" assayType="tissue">
+				<summary type="tissue"><![CDATA[Moderate cytoplasmic positivity was observed in most normal tissues. Respiratory epithelium, trophoblasts, a fraction of cells in the gastrointestinal tract, exocrine pancreas, squamous epithelia of vagina showed strong cytoplasmic staining. Spleen and most cells in CNS were negative.]]></summary>
+				<verification type="validation">enhanced</verification>
+				<validation type="RNAConsistency">Medium consistency between antibody staining and RNA expression data</validation>
+				<validation type="literatureConformity">Partly consistent with extensive gene/protein characterization data</validation>
+				<image imageType="selected" description="Immunohistochemical staining of human placenta shows strong cytoplasmic positivity in trophoblastic cells.">
+					<imageUrl>https://images.proteinatlas.org/18530/ihc_selected.jpg</imageUrl>
+				</image>
+				<data>
+					<tissue organ="Gastrointestinal tract" ontologyTerms="UBERON:0002114">Duodenum</tissue>
+					<tissueCell>
+						<cellType>Glandular cells</cellType>
+						<level type="staining">medium</level>
+						<level type="intensity">moderate</level>
+						<quantity>&gt;75%</quantity>
+						<location>cytoplasmic/membranous</location>
+					</tissueCell>
+					<patient>
+						<sex>Male</sex>
+						<age>50</age>
+						<patientId>1904</patientId>
+						<sample>
+							<snomedParameters>
+								<snomed tissueDescription="Normal tissue, NOS" snomedCode="M-00100"/>
+								<snomed tissueDescription="Duodenum" snomedCode="T-64300"/>
+							</snomedParameters>
+							<assayImage>
+								<image imageType="sampleImage">
+									<imageUrl>https://images.proteinatlas.org/18530/41191_A_7_2.jpg</imageUrl>
+								</image>
+							</assayImage>
+						</sample>
+					</patient>
+				</data>
+				<data>
+					<tissue organ="Liver &amp; gallbladder" ontologyTerms="UBERON:0002107">Liver</tissue>
+					<tissueCell>
+						<cellType>Cholangiocytes</cellType>
+						<level type="staining">medium</level>
+						<level type="intensity">moderate</level>
+						<quantity>75%-25%</quantity>
+						<location>cytoplasmic/membranous</location>
+					</tissueCell>
+					<tissueCell>
+						<cellType>Hepatocytes</cellType>
+						<level type="staining">low</level>
+						<level type="intensity">weak</level>
+						<quantity>&gt;75%</quantity>
+						<location>cytoplasmic/membranous</location>
+					</tissueCell>
+					<patient>
+						<sex>Male</sex>
+						<age>55</age>
+						<patientId>2429</patientId>
+						<sample>
+							<snomedParameters>
+								<snomed tissueDescription="Normal tissue, NOS" snomedCode="M-00100"/>
+								<snomed tissueDescription="Liver" snomedCode="T-56000"/>
+							</snomedParameters>
+							<assayImage>
+								<image imageType="sampleImage">
+									<imageUrl>https://images.proteinatlas.org/18530/41191_A_8_4.jpg</imageUrl>
+								</image>
+							</assayImage>
+						</sample>
+					</patient>
+					<patient>
+						<sex>Female</sex>
+						<age>63</age>
+						<patientId>3222</patientId>
+						<sample>
+							<snomedParameters>
+								<snomed tissueDescription="Normal tissue, NOS" snomedCode="M-00100"/>
+								<snomed tissueDescription="Liver" snomedCode="T-56000"/>
+							</snomedParameters>
+							<assayImage>
+								<image imageType="sampleImage">
+									<imageUrl>https://images.proteinatlas.org/18530/41191_A_9_4.jpg</imageUrl>
+								</image>
+							</assayImage>
+						</sample>
+					</patient>
+					<patient>
+						<sex>Female</sex>
+						<age>54</age>
+						<patientId>3402</patientId>
+						<sample>
+							<snomedParameters>
+								<snomed tissueDescription="Normal tissue, NOS" snomedCode="M-00100"/>
+								<snomed tissueDescription="Liver" snomedCode="T-56000"/>
+							</snomedParameters>
+							<assayImage>
+								<image imageType="sampleImage">
+									<imageUrl>https://images.proteinatlas.org/18530/41191_A_7_4.jpg</imageUrl>
+								</image>
+							</assayImage>
+						</sample>
+					</patient>
+				</data>
+				<data>
+					<tissue organ="Female tissues" ontologyTerms="UBERON:0001987">Placenta</tissue>
+					<tissueCell>
+						<cellType>Cytotrophoblasts</cellType>
+						<level type="staining">high</level>
+						<level type="intensity">strong</level>
+						<quantity>&gt;75%</quantity>
+						<location>cytoplasmic/membranous</location>
+					</tissueCell>
+					<tissueCell>
+						<cellType>Decidual cells</cellType>
+						<level type="staining">medium</level>
+						<level type="intensity">moderate</level>
+						<quantity>&gt;75%</quantity>
+						<location>cytoplasmic/membranous</location>
+					</tissueCell>
+					<tissueCell>
+						<cellType>Endothelial cells</cellType>
+						<level type="staining">not detected</level>
+						<level type="intensity">weak</level>
+						<quantity>&lt;25%</quantity>
+						<location>cytoplasmic/membranous</location>
+					</tissueCell>
+					<tissueCell>
+						<cellType>Hofbauer cells</cellType>
+						<level type="staining">high</level>
+						<level type="intensity">strong</level>
+						<quantity>&gt;75%</quantity>
+						<location>cytoplasmic/membranous</location>
+					</tissueCell>
+					<tissueCell>
+						<cellType>Syncytiotrophoblasts - cell body</cellType>
+						<level type="staining">high</level>
+						<level type="intensity">strong</level>
+						<quantity>&gt;75%</quantity>
+						<location>cytoplasmic/membranous</location>
+					</tissueCell>
+					<tissueCell>
+						<cellType>Syncytiotrophoblasts - microvilli</cellType>
+						<level type="staining">high</level>
+						<level type="intensity">strong</level>
+						<location>none</location>
+					</tissueCell>
+					<patient>
+						<sex>Female</sex>
+						<age>18</age>
+						<patientId>2390</patientId>
+						<sample>
+							<snomedParameters>
+								<snomed tissueDescription="Normal tissue, NOS" snomedCode="M-00100"/>
+								<snomed tissueDescription="Placenta" snomedCode="T-88100"/>
+							</snomedParameters>
+							<assayImage>
+								<image imageType="sampleImage">
+									<imageUrl>https://images.proteinatlas.org/18530/41191_A_2_7.jpg</imageUrl>
+								</image>
+							</assayImage>
+						</sample>
+					</patient>
+					<patient>
+						<sex>Female</sex>
+						<age>30</age>
+						<patientId>2515</patientId>
+						<sample>
+							<snomedParameters>
+								<snomed tissueDescription="Normal tissue, NOS" snomedCode="M-00100"/>
+								<snomed tissueDescription="Placenta" snomedCode="T-88100"/>
+							</snomedParameters>
+							<assayImage>
+								<image imageType="sampleImage">
+									<imageUrl>https://images.proteinatlas.org/18530/41191_A_1_7.jpg</imageUrl>
+								</image>
+							</assayImage>
+						</sample>
+					</patient>
+					<patient>
+						<sex>Female</sex>
+						<age>30</age>
+						<patientId>2903</patientId>
+						<sample>
+							<snomedParameters>
+								<snomed tissueDescription="Normal tissue, NOS" snomedCode="M-00100"/>
+								<snomed tissueDescription="Placenta" snomedCode="T-88100"/>
+							</snomedParameters>
+							<assayImage>
+								<image imageType="sampleImage">
+									<imageUrl>https://images.proteinatlas.org/18530/41191_A_3_7.jpg</imageUrl>
+								</image>
+							</assayImage>
+						</sample>
+					</patient>
+				</data>
+			</tissueExpression>
+			<tissueExpression source="HPA" technology="IHC" assayType="cancer">
+				<summary type="cancer"><![CDATA[Most cancer tissues showed weak to moderate cytoplasmic immunoreactivity. Gliomas displayed moderate to strong positivity. A majority of cases in lymphomas, breast, prostate and ovarian cancers were negative.]]></summary>
+				<data>
+					<tissue organ="Gastrointestinal tract">Colorectal cancer</tissue>
+					<tissueCell>
+						<cellType>Tumor cells</cellType>
+						<level type="staining" count="9">medium</level>
+						<level type="staining" count="3">low</level>
+					</tissueCell>
+					<patient>
+						<sex>Male</sex>
+						<age>71</age>
+						<patientId>1898</patientId>
+						<level type="staining">Low</level>
+						<level type="intensity">Moderate</level>
+						<quantity>&lt;25%</quantity>
+						<location>cytoplasmic/membranous</location>
+						<sample>
+							<snomedParameters>
+								<snomed tissueDescription="Adenocarcinoma, NOS" snomedCode="M-81403"/>
+								<snomed tissueDescription="Colon" snomedCode="T-67000"/>
+							</snomedParameters>
+							<assayImage>
+								<image imageType="sampleImage">
+									<imageUrl>https://images.proteinatlas.org/18530/41188_A_2_3.jpg</imageUrl>
+								</image>
+							</assayImage>
+						</sample>
+						<sample>
+							<snomedParameters>
+								<snomed tissueDescription="Adenocarcinoma, NOS" snomedCode="M-81403"/>
+								<snomed tissueDescription="Colon" snomedCode="T-67000"/>
+							</snomedParameters>
+							<assayImage>
+								<image imageType="sampleImage">
+									<imageUrl>https://images.proteinatlas.org/18530/41188_A_2_4.jpg</imageUrl>
+								</image>
+							</assayImage>
+						</sample>
+					</patient>
+					<patient>
+						<sex>Female</sex>
+						<age>84</age>
+						<patientId>1958</patientId>
+						<level type="staining">Medium</level>
+						<level type="intensity">Moderate</level>
+						<quantity>&gt;75%</quantity>
+						<location>cytoplasmic/membranous</location>
+						<sample>
+							<snomedParameters>
+								<snomed tissueDescription="Adenocarcinoma, NOS" snomedCode="M-81403"/>
+								<snomed tissueDescription="Colon" snomedCode="T-67000"/>
+							</snomedParameters>
+							<assayImage>
+								<image imageType="sampleImage">
+									<imageUrl>https://images.proteinatlas.org/18530/41188_A_1_5.jpg</imageUrl>
+								</image>
+							</assayImage>
+						</sample>
+						<sample>
+							<snomedParameters>
+								<snomed tissueDescription="Adenocarcinoma, NOS" snomedCode="M-81403"/>
+								<snomed tissueDescription="Colon" snomedCode="T-67000"/>
+							</snomedParameters>
+							<assayImage>
+								<image imageType="sampleImage">
+									<imageUrl>https://images.proteinatlas.org/18530/41188_A_1_6.jpg</imageUrl>
+								</image>
+							</assayImage>
+						</sample>
+					</patient>
+					<patient>
+						<sex>Male</sex>
+						<age>92</age>
+						<patientId>2001</patientId>
+						<level type="staining">Medium</level>
+						<level type="intensity">Moderate</level>
+						<quantity>&gt;75%</quantity>
+						<location>cytoplasmic/membranous</location>
+						<sample>
+							<snomedParameters>
+								<snomed tissueDescription="Normal tissue, NOS" snomedCode="M-00100"/>
+								<snomed tissueDescription="Adenocarcinoma, NOS" snomedCode="M-81403"/>
+								<snomed tissueDescription="Rectum" snomedCode="T-68000"/>
+								<snomed tissueDescription="Peripheral nerve tissue" snomedCode="T-X0500"/>
+							</snomedParameters>
+							<assayImage>
+								<image imageType="sampleImage">
+									<imageUrl>https://images.proteinatlas.org/18530/41188_A_2_1.jpg</imageUrl>
+								</image>
+							</assayImage>
+						</sample>
+						<sample>
+							<snomedParameters>
+								<snomed tissueDescription="Normal tissue, NOS" snomedCode="M-00100"/>
+								<snomed tissueDescription="Adenocarcinoma, NOS" snomedCode="M-81403"/>
+								<snomed tissueDescription="Rectum" snomedCode="T-68000"/>
+								<snomed tissueDescription="Peripheral nerve tissue" snomedCode="T-X0500"/>
+							</snomedParameters>
+							<assayImage>
+								<image imageType="sampleImage">
+									<imageUrl>https://images.proteinatlas.org/18530/41188_A_2_2.jpg</imageUrl>
+								</image>
+							</assayImage>
+						</sample>
+					</patient>
+				</data>
+			</tissueExpression>
+			<cellExpression source="HPA" technology="ICC/IF">
+				<subAssay type="human" subtype="human cell lines">
+					<verification type="validation">supported</verification>
+					<image imageType="selected" description="Immunofluorescent staining of human cell line A-431 shows localization to plasma membrane and cell junctions.">
+						<imageUrl>https://images.proteinatlas.org/18530/144_E9_2_selected.jpg</imageUrl>
+					</image>
+					<data>
+						<cellLine organ="Skin" cellosaurusID="CVCL_0037">A-431</cellLine>
+						<location GOId="GO:0005886">plasma membrane</location>
+						<location GOId="GO:0030054">cell junctions</location>
+						<assayImage>
+							<image imageType="sampleImage" scale="0.083µm/px">
+								<channel color="blue">Nucleus</channel>
+								<channel color="red">Microtubules</channel>
+								<channel color="green">Target protein</channel>
+								<channel color="yellow">ER</channel>
+								<imageUrl>https://images.proteinatlas.org/18530/144_E9_1_blue_red_green.jpg</imageUrl>
+							</image>
+							<image imageType="sampleImage" scale="0.083µm/px">
+								<channel color="blue">Nucleus</channel>
+								<channel color="red">Microtubules</channel>
+								<channel color="green">Target protein</channel>
+								<channel color="yellow">ER</channel>
+								<imageUrl>https://images.proteinatlas.org/18530/144_E9_2_blue_red_green.jpg</imageUrl>
+							</image>
+						</assayImage>
+					</data>
+				</subAssay>
+				<subAssay type="human" subtype="ciliated cell lines">
+					<verification type="validation">supported</verification>
+					<image imageType="selected" description="Immunofluorescent staining of human cell line hTERT-RPE1 (serum starved) shows localization to plasma membrane, primary cilium and basal body.">
+						<imageUrl>https://images.proteinatlas.org/18530/2166_A10_65_selected.jpg</imageUrl>
+					</image>
+					<data>
+						<cellLine organ="Eye" cellosaurusID="CVCL_4388">hTERT-RPE1 (serum starved)</cellLine>
+						<location GOId="GO:0005886">plasma membrane</location>
+						<location GOId="GO:0005929" singleCellVariationIntensity="true">primary cilium</location>
+						<location GOId="GO:0036064" singleCellVariationIntensity="true">basal body</location>
+						<assayImage>
+							<image imageType="sampleImage" scale="0.0707008µm/px">
+								<channel color="blue">Nucleus</channel>
+								<channel color="red">Cilia</channel>
+								<channel color="green">Target protein</channel>
+								<channel color="yellow">Basal body</channel>
+								<imageUrl z_index="1" z_selected="false">https://images.proteinatlas.org/18530/2166_A10_29_blue_red_green.jpg</imageUrl>
+								<imageUrl z_index="2" z_selected="false">https://images.proteinatlas.org/18530/2166_A10_36_blue_red_green.jpg</imageUrl>
+								<imageUrl z_index="3" z_selected="false">https://images.proteinatlas.org/18530/2166_A10_35_blue_red_green.jpg</imageUrl>
+								<imageUrl z_index="4" z_selected="false">https://images.proteinatlas.org/18530/2166_A10_34_blue_red_green.jpg</imageUrl>
+								<imageUrl z_index="5" z_selected="false">https://images.proteinatlas.org/18530/2166_A10_33_blue_red_green.jpg</imageUrl>
+								<imageUrl z_index="6" z_selected="true">https://images.proteinatlas.org/18530/2166_A10_32_blue_red_green.jpg</imageUrl>
+								<imageUrl z_index="7" z_selected="false">https://images.proteinatlas.org/18530/2166_A10_31_blue_red_green.jpg</imageUrl>
+								<imageUrl z_index="8" z_selected="false">https://images.proteinatlas.org/18530/2166_A10_30_blue_red_green.jpg</imageUrl>
+								<imageUrl z_index="9" z_selected="false">https://images.proteinatlas.org/18530/2166_A10_28_blue_red_green.jpg</imageUrl>
+								<imageUrl z_index="10" z_selected="false">https://images.proteinatlas.org/18530/2166_A10_27_blue_red_green.jpg</imageUrl>
+								<imageUrl z_index="11" z_selected="false">https://images.proteinatlas.org/18530/2166_A10_26_blue_red_green.jpg</imageUrl>
+								<imageUrl z_index="12" z_selected="false">https://images.proteinatlas.org/18530/2166_A10_25_blue_red_green.jpg</imageUrl>
+							</image>
+							<image imageType="sampleImage" scale="0.0707008µm/px">
+								<channel color="blue">Nucleus</channel>
+								<channel color="red">Cilia</channel>
+								<channel color="green">Target protein</channel>
+								<channel color="yellow">Basal body</channel>
+								<imageUrl z_index="1" z_selected="false">https://images.proteinatlas.org/18530/2166_A10_72_blue_red_green.jpg</imageUrl>
+								<imageUrl z_index="2" z_selected="false">https://images.proteinatlas.org/18530/2166_A10_71_blue_red_green.jpg</imageUrl>
+								<imageUrl z_index="3" z_selected="false">https://images.proteinatlas.org/18530/2166_A10_70_blue_red_green.jpg</imageUrl>
+								<imageUrl z_index="4" z_selected="false">https://images.proteinatlas.org/18530/2166_A10_69_blue_red_green.jpg</imageUrl>
+								<imageUrl z_index="5" z_selected="false">https://images.proteinatlas.org/18530/2166_A10_68_blue_red_green.jpg</imageUrl>
+								<imageUrl z_index="6" z_selected="false">https://images.proteinatlas.org/18530/2166_A10_67_blue_red_green.jpg</imageUrl>
+								<imageUrl z_index="7" z_selected="true">https://images.proteinatlas.org/18530/2166_A10_65_blue_red_green.jpg</imageUrl>
+								<imageUrl z_index="8" z_selected="false">https://images.proteinatlas.org/18530/2166_A10_66_blue_red_green.jpg</imageUrl>
+								<imageUrl z_index="9" z_selected="false">https://images.proteinatlas.org/18530/2166_A10_64_blue_red_green.jpg</imageUrl>
+								<imageUrl z_index="10" z_selected="false">https://images.proteinatlas.org/18530/2166_A10_63_blue_red_green.jpg</imageUrl>
+								<imageUrl z_index="11" z_selected="false">https://images.proteinatlas.org/18530/2166_A10_62_blue_red_green.jpg</imageUrl>
+								<imageUrl z_index="12" z_selected="false">https://images.proteinatlas.org/18530/2166_A10_61_blue_red_green.jpg</imageUrl>
+							</image>
+						</assayImage>
+					</data>
+				</subAssay>
+				<subAssay type="human" subtype="sperm cells">
+					<verification type="validation">supported</verification>
+					<image imageType="selected" description="Immunofluorescent staining of human cell line Sperm shows localization to plasma membrane, mid piece, principal piece and end piece.">
+						<imageUrl>https://images.proteinatlas.org/18530/2200_D12_45_selected.jpg</imageUrl>
+					</image>
+					<data>
+						<cellLine organ="Male tissues" cellosaurusID="">Sperm</cellLine>
+						<location GOId="GO:0005886">plasma membrane</location>
+						<location GOId="GO:0097225">mid piece</location>
+						<location GOId="GO:0097228">principal piece</location>
+						<location GOId="GO:0097229">end piece</location>
+						<assayImage>
+							<image imageType="sampleImage" scale="0.0949168µm/px">
+								<channel color="blue">Nucleus</channel>
+								<channel color="red">Flagella</channel>
+								<channel color="green">Target protein</channel>
+								<channel color="yellow">Mitochondria</channel>
+								<imageUrl z_index="1" z_selected="false">https://images.proteinatlas.org/18530/2200_D12_11_blue_red_green.jpg</imageUrl>
+								<imageUrl z_index="2" z_selected="true">https://images.proteinatlas.org/18530/2200_D12_12_blue_red_green.jpg</imageUrl>
+								<imageUrl z_index="3" z_selected="false">https://images.proteinatlas.org/18530/2200_D12_13_blue_red_green.jpg</imageUrl>
+								<imageUrl z_index="4" z_selected="false">https://images.proteinatlas.org/18530/2200_D12_14_blue_red_green.jpg</imageUrl>
+								<imageUrl z_index="5" z_selected="false">https://images.proteinatlas.org/18530/2200_D12_15_blue_red_green.jpg</imageUrl>
+							</image>
+							<image imageType="sampleImage" scale="0.0949168µm/px">
+								<channel color="blue">Nucleus</channel>
+								<channel color="red">Flagella</channel>
+								<channel color="green">Target protein</channel>
+								<channel color="yellow">Mitochondria</channel>
+								<imageUrl z_index="1" z_selected="false">https://images.proteinatlas.org/18530/2200_D12_41_blue_red_green.jpg</imageUrl>
+								<imageUrl z_index="2" z_selected="false">https://images.proteinatlas.org/18530/2200_D12_42_blue_red_green.jpg</imageUrl>
+								<imageUrl z_index="3" z_selected="false">https://images.proteinatlas.org/18530/2200_D12_43_blue_red_green.jpg</imageUrl>
+								<imageUrl z_index="4" z_selected="false">https://images.proteinatlas.org/18530/2200_D12_44_blue_red_green.jpg</imageUrl>
+								<imageUrl z_index="5" z_selected="true">https://images.proteinatlas.org/18530/2200_D12_45_blue_red_green.jpg</imageUrl>
+							</image>
+						</assayImage>
+					</data>
+				</subAssay>
+			</cellExpression>
+			<proteinArray source="HPA" technology="PA">
+				<verification type="validation" description="Pass with single peak corresponding to interaction only with its own antigen.">supported</verification>
+				<antibodyDilution dilution="1:3000"/>
+				<image imageType="assay">
+					<imageUrl>https://v26.proteinatlas.org/images_protein_array/18530_medium.png</imageUrl>
+				</image>
+			</proteinArray>
+		</antibody>
+	</entry>
+	<copyright>Copyrighted by the Human Protein Atlas, https://www.proteinatlas.org/about/licence</copyright>
+</proteinAtlas>

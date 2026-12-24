@@ -1,0 +1,6 @@
+Gene	Gene name	Cancer	High	Medium	Low	Not detected
+ENSG00000105388	CEACAM5	cervical cancer	3	3	4	1
+ENSG00000105388	CEACAM5	colorectal cancer	6	4	0	0
+ENSG00000105388	CEACAM5	lymphoma	0	0	0	12
+ENSG00000146648	EGFR	colorectal cancer	1	4	5	2
+ENSG00000146648	EGFR	glioma	8	2	1	1

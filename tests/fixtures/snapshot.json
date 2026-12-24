@@ -1,0 +1,1855 @@
+{
+  "format": 1,
+  "release": {
+    "version": "26.0",
+    "date": "2026-11-11"
+  },
+  "multiplex": {
+    "release": {
+      "version": "26.0",
+      "date": "2026-11-11"
+    },
+    "tissues": [
+      {
+        "panel": "Ciliated cells",
+        "tissue": "Bronchus",
+        "cellTypes": [
+          "Cilia axoneme",
+          "Cilia rootlet",
+          "Cilia transition zone",
+          "Cytoplasm",
+          "Nucleus"
+        ]
+      },
+      {
+        "panel": "Ciliated cells",
+        "tissue": "Cervix",
+        "cellTypes": [
+          "Cilia axoneme",
+          "Cilia rootlet",
+          "Cilia transition zone",
+          "Cytoplasm",
+          "Nucleus"
+        ]
+      },
+      {
+        "panel": "Ciliated cells",
+        "tissue": "Endometrium",
+        "cellTypes": [
+          "Cilia axoneme",
+          "Cilia rootlet",
+          "Cilia transition zone",
+          "Cytoplasm",
+          "Nucleus"
+        ]
+      },
+      {
+        "panel": "Ciliated cells",
+        "tissue": "Fallopian tube",
+        "cellTypes": [
+          "Cilia axoneme",
+          "Cilia rootlet",
+          "Cilia transition zone",
+          "Cytoplasm",
+          "Nucleus"
+        ]
+      },
+      {
+        "panel": "Ciliated cells",
+        "tissue": "Nasopharynx",
+        "cellTypes": [
+          "Cilia axoneme",
+          "Cilia rootlet",
+          "Cilia transition zone",
+          "Cytoplasm",
+          "Nucleus"
+        ]
+      },
+      {
+        "panel": "Kidney",
+        "tissue": "Kidney",
+        "cellTypes": [
+          "Collecting ducts",
+          "Distal tubules",
+          "Endothelia",
+          "Podocytes",
+          "Proximal tubules"
+        ]
+      },
+      {
+        "panel": "Pancreas",
+        "tissue": "Pancreas",
+        "cellTypes": ["Alpha cells", "Beta cells", "Delta cells", "Epsilon cells", "PP cells"]
+      },
+      {
+        "panel": "Salivary gland",
+        "tissue": "Salivary gland",
+        "cellTypes": ["Ionocytes", "Large ducts", "Mucus acini", "Serous acini", "Small ducts"]
+      },
+      {
+        "panel": "Sertoli cells",
+        "tissue": "Testis",
+        "cellTypes": [
+          "Sertoli cytoplasm",
+          "Sertoli membrane",
+          "Sertoli nuclei",
+          "Spermatids",
+          "Spermatogonia and spermatocytes"
+        ]
+      },
+      {
+        "panel": "Spermatids",
+        "tissue": "Testis",
+        "cellTypes": [
+          "Spermatids early 1",
+          "Spermatids early 1 & Spermatids early 2",
+          "Spermatids early 2",
+          "Spermatids late 1",
+          "Spermatids late 2",
+          "Spermatids late 2 & Spermatids late 3",
+          "Spermatids late 3"
+        ]
+      },
+      {
+        "panel": "Spermatocytes",
+        "tissue": "Testis",
+        "cellTypes": [
+          "Spermatids early",
+          "Spermatids late",
+          "Spermatocytes 1",
+          "Spermatocytes 2",
+          "Spermatocytes 3"
+        ]
+      },
+      {
+        "panel": "Spermatogonia",
+        "tissue": "Testis",
+        "cellTypes": [
+          "Spermatocytes 1",
+          "Spermatogonia 0",
+          "Spermatogonia 1",
+          "Spermatogonia 2-3",
+          "Spermatogonia 4"
+        ]
+      }
+    ]
+  },
+  "fields": [
+    {
+      "name": "gene_name",
+      "slots": [
+        {
+          "label": "Gene name",
+          "multiple": false
+        }
+      ]
+    },
+    {
+      "name": "protein_class",
+      "slots": [
+        {
+          "label": "Class",
+          "multiple": false,
+          "values": [
+            "Biomarker genes",
+            "Blood group antigen proteins",
+            "Cancer-related genes",
+            "Candidate cardiovascular disease genes",
+            "CD markers",
+            "Citric acid cycle related proteins",
+            "Disease related genes",
+            "Enzymes",
+            "Essential proteins",
+            "FDA approved drug targets",
+            "G-protein coupled receptors",
+            "Housekeeping proteins",
+            "Human disease related genes",
+            "Immunoglobulin genes",
+            "Mapped to neXtProt",
+            "Mapped to UniProt SWISS-PROT",
+            "Metabolic proteins",
+            "Nuclear receptors",
+            "Plasma proteins",
+            "Potential drug targets",
+            "Predicted intracellular proteins",
+            "Predicted membrane proteins",
+            "Predicted secreted proteins",
+            "Protein evidence (Ezkurdia et al 2014)",
+            "Protein evidence (Kim et al 2014)",
+            "RAS pathway related proteins",
+            "Ribosomal proteins",
+            "RNA polymerase related proteins",
+            "T-cell receptor genes",
+            "Transcription factors",
+            "Transporters",
+            "Voltage-gated ion channels"
+          ]
+        },
+        {
+          "label": "Subclass",
+          "multiple": false
+        }
+      ]
+    },
+    {
+      "name": "uniprot_keyword",
+      "slots": [
+        {
+          "label": "Category",
+          "multiple": false,
+          "values": ["Biological process", "Molecular function", "Disease"]
+        },
+        {
+          "label": "Keyword",
+          "multiple": true,
+          "values": [
+            "Alzheimer disease",
+            "Diabetes mellitus",
+            "Disease variant",
+            "Epilepsy",
+            "Parkinson disease",
+            "Activation of host autophagy by virus",
+            "Acute phase",
+            "Adaptive immunity",
+            "Amino-acid biosynthesis",
+            "Amino-acid transport",
+            "Ammonia transport",
+            "Actin capping",
+            "Actin-binding",
+            "Activator",
+            "Acyltransferase",
+            "Allosteric enzyme",
+            "Aminoacyl-tRNA synthetase"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "chromosome",
+      "slots": [
+        {
+          "label": "Chromosome",
+          "multiple": true,
+          "values": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5",
+            "6",
+            "7",
+            "8",
+            "9",
+            "10",
+            "11",
+            "12",
+            "13",
+            "14",
+            "15",
+            "16",
+            "17",
+            "18",
+            "19",
+            "20",
+            "21",
+            "22",
+            "MT",
+            "Unmapped",
+            "X",
+            "Y"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "external_id",
+      "slots": [
+        {
+          "label": "External id",
+          "multiple": false
+        }
+      ]
+    },
+    {
+      "name": "normal_expression",
+      "slots": [
+        {
+          "label": "Tissue",
+          "multiple": false,
+          "values": [
+            "Any",
+            "Adipose tissue",
+            "Adrenal gland",
+            "Appendix",
+            "Bone marrow",
+            "Breast",
+            "Bronchus",
+            "Brown adipose tissue",
+            "Cartilage",
+            "Caudate",
+            "Cerebellum",
+            "Cerebral cortex",
+            "Cervix",
+            "Choroid plexus",
+            "Colon",
+            "Dorsal raphe",
+            "Duodenum",
+            "Efferent ducts",
+            "Endometrium",
+            "Epididymis",
+            "Esophagus",
+            "Eye",
+            "Fallopian tube",
+            "Gallbladder",
+            "Hair",
+            "Heart muscle",
+            "Hippocampus",
+            "Hypothalamus",
+            "Kidney",
+            "Lactating breast",
+            "Liver",
+            "Lung",
+            "Lymph node",
+            "Nasopharynx",
+            "Oral mucosa",
+            "Ovary",
+            "Pancreas",
+            "Parathyroid gland",
+            "Pituitary gland",
+            "Placenta",
+            "Prostate",
+            "Rectum",
+            "Retina",
+            "Salivary gland",
+            "Seminal vesicle",
+            "Skeletal muscle",
+            "Skin",
+            "Small intestine",
+            "Smooth muscle",
+            "Soft tissue",
+            "Sole of foot",
+            "Spleen",
+            "Stomach",
+            "Substantia nigra",
+            "Testis",
+            "Thymus",
+            "Thyroid gland",
+            "Tonsil",
+            "Urinary bladder",
+            "Vagina"
+          ]
+        },
+        {
+          "label": "Cell type",
+          "multiple": false
+        },
+        {
+          "label": "Expression",
+          "multiple": true
+        }
+      ]
+    },
+    {
+      "name": "sa_location",
+      "slots": [
+        {
+          "label": "Annotation",
+          "multiple": true,
+          "values": [
+            "Immunoglobulin genes",
+            "Intracellular and membrane",
+            "Secreted - unknown location",
+            "Secreted in brain",
+            "Secreted in female reproductive system",
+            "Secreted in male reproductive system",
+            "Secreted in other tissues",
+            "Secreted to blood",
+            "Secreted to digestive system",
+            "Secreted to extracellular matrix"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tissue_category_rna",
+      "slots": [
+        {
+          "label": "Tissue",
+          "multiple": true,
+          "values": [
+            "Any",
+            "Adipose tissue",
+            "Adrenal gland",
+            "Blood vessel",
+            "Bone marrow",
+            "Brain",
+            "Breast",
+            "Cervix",
+            "Choroid plexus",
+            "Endometrium",
+            "Epididymis",
+            "Esophagus",
+            "Fallopian tube",
+            "Gallbladder",
+            "Heart muscle",
+            "Intestine",
+            "Kidney",
+            "Liver",
+            "Lung",
+            "Lymphoid tissue",
+            "Ovary",
+            "Pancreas",
+            "Parathyroid gland",
+            "Pituitary gland",
+            "Placenta",
+            "Prostate",
+            "Retina",
+            "Salivary gland",
+            "Seminal vesicle",
+            "Skeletal muscle",
+            "Skin",
+            "Smooth muscle",
+            "Stomach",
+            "Testis",
+            "Thyroid gland",
+            "Tongue",
+            "Urinary bladder",
+            "Vagina"
+          ]
+        },
+        {
+          "label": "Category",
+          "multiple": true,
+          "values": [
+            "Tissue enriched",
+            "Group enriched",
+            "Tissue enhanced",
+            "Low tissue specificity",
+            "Not detected",
+            "Detected in all",
+            "Detected in many",
+            "Detected in some",
+            "Detected in single",
+            "Is highest expressed"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tissue_category_ms",
+      "slots": [
+        {
+          "label": "Tissue",
+          "multiple": true,
+          "values": [
+            "Any",
+            "Blood vessel",
+            "Bone marrow",
+            "Cerebral cortex",
+            "Fallopian tube",
+            "Heart muscle",
+            "Intestine",
+            "Kidney",
+            "Liver",
+            "Lung",
+            "Lymphoid tissue",
+            "Ovary",
+            "Pancreas",
+            "Salivary gland",
+            "Skeletal muscle",
+            "Skin",
+            "Stomach"
+          ]
+        },
+        {
+          "label": "Category",
+          "multiple": true,
+          "values": [
+            "Tissue enriched",
+            "Group enriched",
+            "Tissue enhanced",
+            "Low tissue specificity",
+            "Not detected",
+            "Detected in all",
+            "Detected in many",
+            "Detected in some",
+            "Detected in single",
+            "Is highest expressed"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "brain_category_rna",
+      "slots": [
+        {
+          "label": "Brain region",
+          "multiple": true,
+          "values": [
+            "Any",
+            "Amygdala",
+            "Basal ganglia",
+            "Cerebellum",
+            "Cerebral cortex",
+            "Hippocampal formation",
+            "Hypothalamus",
+            "Medulla oblongata",
+            "Midbrain",
+            "Pons",
+            "Spinal cord",
+            "Thalamus"
+          ]
+        },
+        {
+          "label": "Category",
+          "multiple": true,
+          "values": [
+            "Region enriched",
+            "Group enriched",
+            "Region enhanced",
+            "Low region specificity",
+            "Not detected",
+            "Detected in all",
+            "Detected in many",
+            "Detected in some",
+            "Detected in single",
+            "Is highest expressed"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "sc_brain_region_category_rna",
+      "slots": [
+        {
+          "label": "Cell type",
+          "multiple": true,
+          "values": [
+            "Any",
+            "Astrocytes",
+            "Bergmann glia",
+            "Choroid plexus epithelial cells",
+            "Ependymal cells",
+            "Excitatory",
+            "Fibroblasts",
+            "Inhibitory",
+            "Lymphocytes",
+            "Macrophages & Monocytes",
+            "Microglia",
+            "Neurosecretory",
+            "Oligodendrocyte progenitor cells",
+            "Oligodendrocytes",
+            "Other Neuron",
+            "Pericytes",
+            "Schwann cells",
+            "Specialized neurotransmitter neurons",
+            "Vascular endothelial cells",
+            "Vascular smooth muscle cells"
+          ]
+        },
+        {
+          "label": "Category",
+          "multiple": true,
+          "values": [
+            "Cell type enriched",
+            "Group enriched",
+            "Cell type enhanced",
+            "Low cell type specificity",
+            "Not detected",
+            "Detected in all",
+            "Detected in many",
+            "Detected in some",
+            "Detected in single",
+            "Is highest expressed"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "sc_brain_region_neuron_category_rna",
+      "slots": [
+        {
+          "label": "Cell type",
+          "multiple": true,
+          "values": [
+            "Any",
+            "Brainstem VGLUT2+ Excitatory",
+            "CA1-3 Excitatory",
+            "CA4 Excitatory",
+            "Cerebellar granular cells",
+            "Cerebellar Purkinje cells",
+            "CGE derived Interneurons",
+            "Cholinergic",
+            "Dentate gyrus excitatory",
+            "Dopaminergic",
+            "Forebrain Excitatory",
+            "Forebrain projection neurons",
+            "Hypothalamic VGLUT2+ neurons",
+            "LAMP5+ glycinergic inhibitory",
+            "Lower rhombic lip-derived neurons",
+            "Medium Spiny Neurons (MSN)",
+            "MGE derived interneuron",
+            "Midbrain derived inhibitory neurons",
+            "Midbrain–hindbrain inhibitory neurons",
+            "Monoaminergic",
+            "MSN-like neurons",
+            "Neurosecretory",
+            "Noradrenergic",
+            "Orexinergic",
+            "Other Excitatory neurons",
+            "Other Inhibitory",
+            "Other Neuron",
+            "PVALB+ excitatory neurons",
+            "Serotonergic",
+            "Spinal peptidergic excitatory neurons",
+            "Subcortical VGLUT2+ excitatory",
+            "TFAP2B+ Inhibitory",
+            "Thalamic projection neurons",
+            "Upper rhombic lip-derived neurons",
+            "VGLUT3 neuron"
+          ]
+        },
+        {
+          "label": "Category",
+          "multiple": true,
+          "values": [
+            "Cell type enriched",
+            "Group enriched",
+            "Cell type enhanced",
+            "Low cell type specificity",
+            "Not detected",
+            "Detected in all",
+            "Detected in many",
+            "Detected in some",
+            "Detected in single",
+            "Is highest expressed"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "cell_type_category_rna",
+      "slots": [
+        {
+          "label": "Cell type",
+          "multiple": true,
+          "values": [
+            "Any",
+            "Adipocytes",
+            "Adrenal cortex cells",
+            "Adrenal medulla cells",
+            "Alveolar cells type 1",
+            "Alveolar cells type 2",
+            "Astrocytes",
+            "B-cells",
+            "Basal keratinocytes",
+            "Basal prostatic cells",
+            "Basophils",
+            "Bergmann glia",
+            "Bone marrow MSCs",
+            "Brain excitatory neurons",
+            "Brain inhibitory neurons",
+            "Breast hormone-responsive cells",
+            "Breast lactating cells",
+            "Breast myoepithelial cells",
+            "Breast secretory cells",
+            "Cardiomyocytes",
+            "CDCs",
+            "Cholangiocytes",
+            "Choroid plexus epithelial cells",
+            "Colonocytes",
+            "Cone photoreceptor cells",
+            "Conjunctival goblet cells",
+            "Corticotrophs",
+            "Cytotrophoblasts",
+            "Decidual stromal cells",
+            "Differentiating spermatogonia",
+            "Distal convoluted tubule cells",
+            "Early primary spermatocytes",
+            "Early spermatids",
+            "Endometrial ciliated cells",
+            "Endometrial glandular cells",
+            "Endometrial luminal cells",
+            "Endometrial secretory cells",
+            "Endometrial stromal cells",
+            "Enteric stem cells",
+            "Enteric transient amplifying cells",
+            "Enterocytes",
+            "Enteroendocrine cells",
+            "Ependymal cells",
+            "Epididymal basal cells",
+            "Epididymal clear cells",
+            "Epididymal efferent duct absorptive cells",
+            "Epididymal efferent duct ciliated cells",
+            "Epididymal principal cells",
+            "Erythrocyte progenitors",
+            "Erythrocytes",
+            "Esophageal apical cells",
+            "Esophageal basal cells",
+            "Esophageal suprabasal cells",
+            "Extravillous trophoblasts",
+            "Fallopian secretory cells",
+            "Fallopian tube ciliated cells",
+            "Fibro-adipogenic progenitors",
+            "Fibroblasts",
+            "Foveolar cells",
+            "Gastric chief cells",
+            "Gastric progenitor cells",
+            "Goblet cells",
+            "Gonadotrophs",
+            "Granulosa cells",
+            "Hematopoietic stem cells",
+            "Hepatic stellate cells",
+            "Hepatocytes",
+            "Hofbauer cells",
+            "Innate lymphoid cells",
+            "Kupffer cells",
+            "Lacrimal acinar cells",
+            "Lactotrophs",
+            "Late primary spermatocytes",
+            "Late spermatids",
+            "Leydig cells",
+            "Loop of Henle epithelial cells",
+            "Lymphatic endothelial cells",
+            "Macrophages",
+            "Mast cells",
+            "Medullary thymic epithelial cells",
+            "Megakaryocyte progenitors",
+            "Megakaryocyte-Erythroid progenitors",
+            "Megakaryocytes",
+            "Melanocytes",
+            "Mesothelial cells",
+            "Microglia",
+            "Migrating cytotrophoblasts",
+            "Monocyte progenitors",
+            "Monocytes",
+            "Mucous neck cells",
+            "Müller glia",
+            "Myonuclei",
+            "Myosatellite cells",
+            "Neutrophil progenitors",
+            "Neutrophils",
+            "NK-cells",
+            "Ocular epithelial cells",
+            "Oligodendrocyte progenitor cells",
+            "Oligodendrocytes",
+            "Oocytes",
+            "Other brain neurons",
+            "Ovarian stromal cells",
+            "Pancreatic acinar cells",
+            "Pancreatic duct cells",
+            "Pancreatic islet cells",
+            "Paneth cells",
+            "Papillary tip epithelial cells",
+            "Parietal cells",
+            "PDCs",
+            "Pericytes",
+            "Peritubular myoid cells",
+            "Pituicytes/FSCs",
+            "Pituitary stem cells",
+            "Plasma cells",
+            "Platelets",
+            "Podocytes",
+            "Prostatic club cells",
+            "Prostatic glandular cells",
+            "Prostatic hillock cells",
+            "Proximal tubule cells",
+            "Renal collecting duct intercalated cells",
+            "Renal collecting duct principal cells",
+            "Renal connecting tubule cells",
+            "Respiratory basal cells",
+            "Respiratory ciliated cells",
+            "Respiratory deuterosomal cells",
+            "Respiratory ionocytes",
+            "Respiratory secretory cells",
+            "Retinal amacrine cells",
+            "Retinal bipolar cells",
+            "Retinal ganglion cells",
+            "Retinal horizontal cells",
+            "Retinal pigment epithelial cells",
+            "Rod photoreceptor cells",
+            "Salivary acinar cells",
+            "Salivary basal cells",
+            "Salivary duct cells",
+            "Salivary ionocytes",
+            "Salivary myoepithelial cells",
+            "Schwann cells",
+            "Sertoli cells",
+            "Smooth muscle cells",
+            "Somatotrophs",
+            "Submucosal glandular cells",
+            "Suprabasal keratinocytes",
+            "Syncytiotrophoblasts",
+            "T-cells",
+            "Thymic myoid cells",
+            "Thymocytes",
+            "Thyrotrophs",
+            "Transitional alveolar cells",
+            "Tuft cells",
+            "Undifferentiated spermatogonia",
+            "Urothelial cells",
+            "Vascular endothelial cells",
+            "Vascular smooth muscle cells"
+          ]
+        },
+        {
+          "label": "Category",
+          "multiple": true,
+          "values": [
+            "Cell type enriched",
+            "Group enriched",
+            "Cell type enhanced",
+            "Low cell type specificity",
+            "Not detected",
+            "Detected in all",
+            "Detected in many",
+            "Detected in some",
+            "Detected in single",
+            "Is highest expressed"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "cell_type_group_category_rna",
+      "slots": [
+        {
+          "label": "Cell type group",
+          "multiple": true,
+          "values": [
+            "Any",
+            "Acinar cells",
+            "Adipocytes",
+            "Adrenal endocrine cells",
+            "Alveolar cells",
+            "Apical squamous epithelial cells",
+            "B-cells",
+            "Barrier epithelial cells",
+            "Basal cells",
+            "Basophils",
+            "Ciliated cells",
+            "Dendritic cells",
+            "Ductal cells",
+            "Endothelial cells",
+            "Enterocytes",
+            "Enteroendocrine cells",
+            "Erythrocytes",
+            "Fibro-adipogenic progenitors",
+            "Fibroblasts",
+            "Gastric glandular cells",
+            "Glandular cells",
+            "Glial cells",
+            "Goblet cells",
+            "Hepatocytes",
+            "Innate lymphoid cells",
+            "Ionocytes",
+            "Leydig cells",
+            "Luminal cells",
+            "Mast cells",
+            "Megakaryocytes",
+            "Mononuclear phagocytes",
+            "Mural cells",
+            "Myocytes",
+            "Neuronal cells",
+            "Neutrophils",
+            "NK-cells",
+            "Oocytes",
+            "Pancreatic islet cells",
+            "Pigment cells",
+            "Pituitary endocrine cells",
+            "Plasma cells",
+            "Platelets",
+            "Proliferating cells",
+            "Renal nephron cells",
+            "Reproductive supporting cells",
+            "Secretory cells",
+            "Secretory gland support",
+            "Smooth muscle cells",
+            "Spermatogenic cell types",
+            "Stellate cells",
+            "Stem cells",
+            "Stromal cells",
+            "Suprabasal cells",
+            "T-cells",
+            "Trophoblast cells"
+          ]
+        },
+        {
+          "label": "Category",
+          "multiple": true,
+          "values": [
+            "Cell type enriched",
+            "Group enriched",
+            "Cell type enhanced",
+            "Low cell type specificity",
+            "Not detected",
+            "Detected in all",
+            "Detected in many",
+            "Detected in some",
+            "Detected in single",
+            "Is highest expressed"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "dvp_category",
+      "slots": [
+        {
+          "label": "Single cell",
+          "multiple": true,
+          "values": [
+            "Any",
+            "Alveolar cell types",
+            "Astrocytes and Neuropil",
+            "B-cells",
+            "Capillaries",
+            "Cardiomyocytes",
+            "Collecting ducts",
+            "Distal tubules",
+            "Fallopian tube cells",
+            "Glomeruli",
+            "Granulosa cells",
+            "Hepatocytes",
+            "Keratinocytes",
+            "Large ducts",
+            "Macrophages",
+            "Microglia and Neuropil",
+            "Neurons",
+            "Neutrophils",
+            "Oocytes",
+            "Pancreas epithelial cells",
+            "Pancreatic islets",
+            "Proximal tubules",
+            "Skeletal myofibers",
+            "Smooth muscle cells",
+            "T-cells"
+          ]
+        },
+        {
+          "label": "Category",
+          "multiple": true,
+          "values": [
+            "Cell type enriched",
+            "Group enriched",
+            "Cell type enhanced",
+            "Low cell type specificity",
+            "Not detected",
+            "Detected in all",
+            "Detected in many",
+            "Detected in some",
+            "Detected in single",
+            "Is highest expressed"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "immune_cell_category_rna",
+      "slots": [
+        {
+          "label": "Cell type",
+          "multiple": true,
+          "values": [
+            "Any",
+            "Basophil",
+            "Classical monocyte",
+            "Eosinophil",
+            "GdT-cell",
+            "Intermediate monocyte",
+            "MAIT T-cell",
+            "Memory B-cell",
+            "Memory CD4 T-cell",
+            "Memory CD8 T-cell",
+            "Myeloid DC",
+            "Naive B-cell",
+            "Naive CD4 T-cell",
+            "Naive CD8 T-cell",
+            "Neutrophil",
+            "NK-cell",
+            "Non-classical monocyte",
+            "Plasmacytoid DC",
+            "T-reg",
+            "Total PBMC"
+          ]
+        },
+        {
+          "label": "Category",
+          "multiple": true,
+          "values": [
+            "Immune cell enriched",
+            "Group enriched",
+            "Immune cell enhanced",
+            "Low immune cell specificity",
+            "Not detected in immune cells",
+            "Not detected",
+            "Detected in all",
+            "Detected in many",
+            "Detected in some",
+            "Detected in single",
+            "Is highest expressed"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "immune_cell_lineage_category_rna",
+      "slots": [
+        {
+          "label": "Cell lineage",
+          "multiple": true,
+          "values": [
+            "Any",
+            "B-cells",
+            "Dendritic cells",
+            "Granulocytes",
+            "Monocytes",
+            "NK-cells",
+            "T-cells"
+          ]
+        },
+        {
+          "label": "Category",
+          "multiple": true,
+          "values": [
+            "Lineage enriched",
+            "Group enriched",
+            "Lineage enhanced",
+            "Low lineage specificity",
+            "Not detected",
+            "Detected in all",
+            "Detected in many",
+            "Detected in single",
+            "Is highest expressed"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "subcell_location",
+      "slots": [
+        {
+          "label": "Location",
+          "multiple": true,
+          "values": [
+            "Acrosome",
+            "Actin filaments",
+            "Aggresome",
+            "Annulus",
+            "Basal body",
+            "Calyx",
+            "Cell Junctions",
+            "Centriolar satellite",
+            "Centrosome",
+            "Cleavage furrow",
+            "Connecting piece",
+            "Cytokinetic bridge",
+            "Cytoplasmic bodies",
+            "Cytosol",
+            "End piece",
+            "Endoplasmic reticulum",
+            "Endosomes",
+            "Equatorial segment",
+            "Flagellar centriole",
+            "Focal adhesion sites",
+            "Golgi apparatus",
+            "Intermediate filaments",
+            "Kinetochore",
+            "Lipid droplets",
+            "Lysosomes",
+            "Microtubule ends",
+            "Microtubules",
+            "Mid piece",
+            "Midbody",
+            "Midbody ring",
+            "Mitochondria",
+            "Mitotic chromosome",
+            "Mitotic spindle",
+            "Nuclear bodies",
+            "Nuclear membrane",
+            "Nuclear speckles",
+            "Nucleoli",
+            "Nucleoli fibrillar center",
+            "Nucleoli rim",
+            "Nucleoplasm",
+            "Perinuclear theca",
+            "Peroxisomes",
+            "Plasma membrane",
+            "Primary cilium",
+            "Primary cilium tip",
+            "Primary cilium transition zone",
+            "Principal piece",
+            "Rods & Rings",
+            "Vesicles"
+          ]
+        },
+        {
+          "label": "Searches",
+          "multiple": true,
+          "values": [
+            "Enhanced",
+            "Supported",
+            "Approved",
+            "Uncertain",
+            "Single cell variation",
+            "CCD protein mitotic structure",
+            "CCD protein interphase",
+            "Cell cycle dependent protein",
+            "Cell cycle independent protein",
+            "Cell cycle dependent transcript",
+            "Cell cycle independent transcript",
+            "Multilocalizing",
+            "Localizing 1",
+            "Localizing 2",
+            "Localizing 3",
+            "Localizing 4",
+            "Localizing 5",
+            "Localizing 6",
+            "Main location",
+            "Additional location"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "prognostic",
+      "slots": [
+        {
+          "label": "Cancer",
+          "multiple": true,
+          "values": [
+            "Bladder Urothelial Carcinoma",
+            "Breast Invasive Carcinoma",
+            "Cervical Squamous Cell Carcinoma and Endocervical Adenocarcinoma",
+            "Colon Adenocarcinoma",
+            "Glioblastoma Multiforme",
+            "Head and Neck Squamous Cell Carcinoma",
+            "Kidney Chromophobe",
+            "Kidney Renal Clear Cell Carcinoma",
+            "Kidney Renal Papillary Cell Carcinoma",
+            "Liver Hepatocellular Carcinoma",
+            "Lung Adenocarcinoma",
+            "Lung Squamous Cell Carcinoma",
+            "Ovary Serous Cystadenocarcinoma",
+            "Pancreatic Adenocarcinoma",
+            "Prostate Adenocarcinoma",
+            "Rectum Adenocarcinoma",
+            "Skin Cutaneous Melanoma",
+            "Stomach Adenocarcinoma",
+            "Testicular Germ Cell Tumor",
+            "Thyroid Carcinoma",
+            "Uterine Corpus Endometrial Carcinoma"
+          ]
+        },
+        {
+          "label": "Prognosis",
+          "multiple": true,
+          "values": [
+            "Favorable - potential prognostic",
+            "Favorable - validated prognostic",
+            "Unfavorable - potential prognostic",
+            "Unfavorable - validated prognostic"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "cancer_de_ms_cptac",
+      "slots": [
+        {
+          "label": "Cancer",
+          "multiple": true,
+          "values": [
+            "Colon adenocarcinoma",
+            "Endometrioid adenocarcinoma",
+            "Glioblastoma multiforme",
+            "Head and Neck Squamous Cell Carcinoma",
+            "Renal cell carcinoma",
+            "Liver hepatocellular carcinoma",
+            "Lung adenocarcinoma",
+            "Lung Squamous Cell Carcinoma",
+            "Ovary Serous Cystadenocarcinoma",
+            "Pancreatic ductal adenocarcinoma",
+            "Uterine Corpus Endometrial Carcinoma"
+          ]
+        },
+        {
+          "label": "Regulation",
+          "multiple": true,
+          "values": ["Upregulated", "Downregulated"]
+        }
+      ]
+    },
+    {
+      "name": "cancer_category_rna",
+      "slots": [
+        {
+          "label": "Cancer",
+          "multiple": true,
+          "values": [
+            "Any",
+            "Bladder Urothelial Carcinoma",
+            "Breast Invasive Carcinoma",
+            "Cervical Squamous Cell Carcinoma and Endocervical Adenocarcinoma",
+            "Colon Adenocarcinoma",
+            "Glioblastoma Multiforme",
+            "Head and Neck Squamous Cell Carcinoma",
+            "Kidney Chromophobe",
+            "Kidney Renal Clear Cell Carcinoma",
+            "Kidney Renal Papillary Cell Carcinoma",
+            "Liver Hepatocellular Carcinoma",
+            "Lung Adenocarcinoma",
+            "Lung Squamous Cell Carcinoma",
+            "Ovary Serous Cystadenocarcinoma",
+            "Pancreatic Adenocarcinoma",
+            "Prostate Adenocarcinoma",
+            "Rectum Adenocarcinoma",
+            "Skin Cutaneous Melanoma",
+            "Stomach Adenocarcinoma",
+            "Testicular Germ Cell Tumor",
+            "Thyroid Carcinoma",
+            "Uterine Corpus Endometrial Carcinoma"
+          ]
+        },
+        {
+          "label": "Category",
+          "multiple": true,
+          "values": [
+            "Cancer enriched",
+            "Group enriched",
+            "Cancer enhanced",
+            "Low cancer specificity",
+            "Not detected",
+            "Detected in all",
+            "Detected in many",
+            "Detected in some",
+            "Detected in single",
+            "Is highest expressed"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "celline_category_rna",
+      "slots": [
+        {
+          "label": "Cancer",
+          "multiple": true,
+          "values": [
+            "Any",
+            "Adrenocortical cancer",
+            "Bile duct cancer",
+            "Bladder cancer",
+            "Bone cancer",
+            "Brain cancer",
+            "Breast cancer",
+            "Cervical cancer",
+            "Colorectal cancer",
+            "Esophageal cancer",
+            "Gallbladder cancer",
+            "Gastric cancer",
+            "Head and neck cancer",
+            "Kidney cancer",
+            "Leukemia",
+            "Liver cancer",
+            "Lung cancer",
+            "Lymphoma",
+            "Myeloma",
+            "Neuroblastoma",
+            "Non-cancerous",
+            "Ovarian cancer",
+            "Pancreatic cancer",
+            "Prostate cancer",
+            "Rhabdoid",
+            "Sarcoma",
+            "Skin cancer",
+            "Testis cancer",
+            "Thyroid cancer",
+            "Uncategorized",
+            "Uterine cancer"
+          ]
+        },
+        {
+          "label": "Category",
+          "multiple": true,
+          "values": [
+            "Cancer enriched",
+            "Group enriched",
+            "Cancer enhanced",
+            "Low cancer specificity",
+            "Not detected",
+            "Detected in all",
+            "Detected in many",
+            "Detected in some",
+            "Detected in single",
+            "Is highest expressed"
+          ]
+        }
+      ]
+    }
+  ],
+  "keywords": {
+    "disease": [
+      "Alzheimer disease",
+      "Diabetes mellitus",
+      "Disease variant",
+      "Epilepsy",
+      "Parkinson disease"
+    ],
+    "biological_process": [
+      "Activation of host autophagy by virus",
+      "Acute phase",
+      "Adaptive immunity",
+      "Amino-acid biosynthesis",
+      "Amino-acid transport",
+      "Ammonia transport"
+    ],
+    "molecular_function": [
+      "Actin capping",
+      "Actin-binding",
+      "Activator",
+      "Acyltransferase",
+      "Allosteric enzyme",
+      "Aminoacyl-tRNA synthetase"
+    ]
+  },
+  "columns": [
+    ["g", ["Gene"]],
+    ["gs", ["Gene synonym"]],
+    ["eg", ["Ensembl"]],
+    ["gd", ["Gene description"]],
+    ["up", ["Uniprot"]],
+    ["chr", ["Chromosome"]],
+    ["chrp", ["Position"]],
+    ["pc", ["Protein class"]],
+    ["upbp", ["Biological process"]],
+    ["up_mf", ["Molecular function"]],
+    ["di", ["Disease involvement"]],
+    ["pe", ["Evidence"]],
+    ["rnats", ["RNA tissue specificity"]],
+    ["rnatd", ["RNA tissue distribution"]],
+    ["rnatss", ["RNA tissue specificity score"]],
+    ["rnatsm", ["RNA tissue specific nTPM"]],
+    ["rnascs", ["RNA single cell type specificity"]],
+    ["rnascd", ["RNA single cell type distribution"]],
+    ["rnascss", ["RNA single cell type specificity score"]],
+    ["rnascsm", ["RNA single cell type specific nCPM"]],
+    ["rnasnbs", ["RNA single nuclei brain specificity"]],
+    ["rnasnbsm", ["RNA single nuclei brain specific nCPM"]],
+    ["rnasnbns", ["RNA single nuclei brain neurons specificity"]],
+    ["rnacas", ["RNA cancer specificity"]],
+    ["rnacad", ["RNA cancer distribution"]],
+    ["rnacasm", ["RNA cancer specific pTPM"]],
+    ["rnabrs", ["RNA brain regional specificity"]],
+    ["rnabrd", ["RNA brain regional distribution"]],
+    ["rnabrsm", ["RNA brain regional specific nTPM"]],
+    ["rnabcs", ["RNA blood cell specificity"]],
+    ["rnabcd", ["RNA blood cell distribution"]],
+    ["rnabcsm", ["RNA blood cell specific nTPM"]],
+    ["rnacls", ["RNA cell line specificity"]],
+    ["rnacld", ["RNA cell line distribution"]],
+    ["rnaclsm", ["RNA cell line specific nTPM"]],
+    ["rtcte", ["RNA tissue cell type enrichment"]],
+    ["prcts", ["Protein cell type specificity"]],
+    ["prctd", ["Protein cell type distribution"]],
+    ["prctsm", ["Protein cell type specific Intensity"]],
+    ["prts", ["Protein tissue specificity"]],
+    ["prtd", ["Protein tissue distribution"]],
+    ["prtss", ["Protein tissue specificity score"]],
+    ["prtsm", ["Protein tissue specific Intensity"]],
+    ["stc", ["Spatial region specificity"]],
+    ["ab", ["Antibody"]],
+    ["relih", ["Reliability (IH)"]],
+    ["relmb", ["Reliability (Mouse Brain)"]],
+    ["relce", ["Reliability (IF)"]],
+    ["scl", ["Subcellular location"]],
+    ["secl", ["Secretome location", "Secretome function"]],
+    ["blconcia", ["Blood concentration - Conc. blood IM [pg/L]"]],
+    ["blconcms", ["Blood concentration - Conc. blood MS [pg/L]"]],
+    ["ectissue", ["Tissue expression cluster"]],
+    ["ecbrain", ["Brain expression cluster"]],
+    ["ecsinglecell", ["Single cell expression cluster"]],
+    ["interactions", ["Interactions"]],
+    ["scml", ["Subcellular main location"]],
+    ["scal", ["Subcellular additional location"]],
+    ["abrr", ["Antibody RRID"]],
+    [
+      "prognostic_Colon_Adenocarcinoma_(TCGA)",
+      ["Cancer prognostics - Colon Adenocarcinoma (TCGA)"]
+    ],
+    [
+      "prognostic_Colon_Adenocarcinoma_(validation)",
+      ["Cancer prognostics - Colon Adenocarcinoma (validation)"]
+    ],
+    ["prognostic_Kidney_Chromophobe_(TCGA)", ["Cancer prognostics - Kidney Chromophobe (TCGA)"]],
+    [
+      "prognostic_Liver_Hepatocellular_Carcinoma_(TCGA)",
+      ["Cancer prognostics - Liver Hepatocellular Carcinoma (TCGA)"]
+    ],
+    [
+      "prognostic_Liver_Hepatocellular_Carcinoma_(validation)",
+      ["Cancer prognostics - Liver Hepatocellular Carcinoma (validation)"]
+    ],
+    [
+      "prognostic_Pancreatic_Adenocarcinoma_(TCGA)",
+      ["Cancer prognostics - Pancreatic Adenocarcinoma (TCGA)"]
+    ],
+    [
+      "prognostic_Pancreatic_Adenocarcinoma_(validation)",
+      ["Cancer prognostics - Pancreatic Adenocarcinoma (validation)"]
+    ],
+    ["t_RNA__tau", ["TAU score - Tissue"]],
+    ["t_ms__tau", ["TAU score - Tissue protein MS"]],
+    ["blood_RNA__tau", ["TAU score - Blood"]],
+    ["brain_RNA__tau", ["TAU score - Brain"]],
+    ["sc_RNA__tau", ["TAU score - Single Cell Type"]],
+    ["ct_dvp__tau", ["TAU score - Cell type protein"]],
+    ["Brain_sn_RNA__tau", ["TAU score - Single nuclei brain"]],
+    ["t_RNA_adipose_tissue", ["Tissue RNA - adipose tissue [nTPM]"]],
+    ["t_RNA_adrenal_gland", ["Tissue RNA - adrenal gland [nTPM]"]],
+    ["t_RNA_amygdala", ["Tissue RNA - amygdala [nTPM]"]],
+    ["t_RNA_appendix", ["Tissue RNA - appendix [nTPM]"]],
+    ["t_RNA_basal_ganglia", ["Tissue RNA - basal ganglia [nTPM]"]],
+    ["t_RNA_blood_vessel", ["Tissue RNA - blood vessel [nTPM]"]],
+    ["t_RNA_bone_marrow", ["Tissue RNA - bone marrow [nTPM]"]],
+    ["t_RNA_breast", ["Tissue RNA - breast [nTPM]"]],
+    ["t_RNA_cerebellum", ["Tissue RNA - cerebellum [nTPM]"]],
+    ["t_RNA_cerebral_cortex", ["Tissue RNA - cerebral cortex [nTPM]"]],
+    ["t_RNA_cervix", ["Tissue RNA - cervix [nTPM]"]],
+    ["t_RNA_choroid_plexus", ["Tissue RNA - choroid plexus [nTPM]"]],
+    ["t_RNA_colon", ["Tissue RNA - colon [nTPM]"]],
+    ["t_RNA_duodenum", ["Tissue RNA - duodenum [nTPM]"]],
+    ["t_RNA_endometrium_1", ["Tissue RNA - endometrium 1 [nTPM]"]],
+    ["t_RNA_epididymis", ["Tissue RNA - epididymis [nTPM]"]],
+    ["t_RNA_esophagus", ["Tissue RNA - esophagus [nTPM]"]],
+    ["t_RNA_fallopian_tube", ["Tissue RNA - fallopian tube [nTPM]"]],
+    ["t_RNA_gallbladder", ["Tissue RNA - gallbladder [nTPM]"]],
+    ["t_RNA_heart_muscle", ["Tissue RNA - heart muscle [nTPM]"]],
+    ["t_RNA_hippocampal_formation", ["Tissue RNA - hippocampal formation [nTPM]"]],
+    ["t_RNA_hypothalamus", ["Tissue RNA - hypothalamus [nTPM]"]],
+    ["t_RNA_kidney", ["Tissue RNA - kidney [nTPM]"]],
+    ["t_RNA_liver", ["Tissue RNA - liver [nTPM]"]],
+    ["t_RNA_lung", ["Tissue RNA - lung [nTPM]"]],
+    ["t_RNA_lymph_node", ["Tissue RNA - lymph node [nTPM]"]],
+    ["t_RNA_midbrain", ["Tissue RNA - midbrain [nTPM]"]],
+    ["t_RNA_ovary", ["Tissue RNA - ovary [nTPM]"]],
+    ["t_RNA_pancreas", ["Tissue RNA - pancreas [nTPM]"]],
+    ["t_RNA_parathyroid_gland", ["Tissue RNA - parathyroid gland [nTPM]"]],
+    ["t_RNA_pituitary_gland", ["Tissue RNA - pituitary gland [nTPM]"]],
+    ["t_RNA_placenta", ["Tissue RNA - placenta [nTPM]"]],
+    ["t_RNA_prostate", ["Tissue RNA - prostate [nTPM]"]],
+    ["t_RNA_rectum", ["Tissue RNA - rectum [nTPM]"]],
+    ["t_RNA_retina", ["Tissue RNA - retina [nTPM]"]],
+    ["t_RNA_salivary_gland", ["Tissue RNA - salivary gland [nTPM]"]],
+    ["t_RNA_seminal_vesicle", ["Tissue RNA - seminal vesicle [nTPM]"]],
+    ["t_RNA_skeletal_muscle", ["Tissue RNA - skeletal muscle [nTPM]"]],
+    ["t_RNA_skin_1", ["Tissue RNA - skin 1 [nTPM]"]],
+    ["t_RNA_small_intestine", ["Tissue RNA - small intestine [nTPM]"]],
+    ["t_RNA_smooth_muscle", ["Tissue RNA - smooth muscle [nTPM]"]],
+    ["t_RNA_spinal_cord", ["Tissue RNA - spinal cord [nTPM]"]],
+    ["t_RNA_spleen", ["Tissue RNA - spleen [nTPM]"]],
+    ["t_RNA_stomach_1", ["Tissue RNA - stomach 1 [nTPM]"]],
+    ["t_RNA_testis", ["Tissue RNA - testis [nTPM]"]],
+    ["t_RNA_thymus", ["Tissue RNA - thymus [nTPM]"]],
+    ["t_RNA_thyroid_gland", ["Tissue RNA - thyroid gland [nTPM]"]],
+    ["t_RNA_tongue", ["Tissue RNA - tongue [nTPM]"]],
+    ["t_RNA_tonsil", ["Tissue RNA - tonsil [nTPM]"]],
+    ["t_RNA_urinary_bladder", ["Tissue RNA - urinary bladder [nTPM]"]],
+    ["t_RNA_vagina", ["Tissue RNA - vagina [nTPM]"]],
+    ["t_ms_blood_vessel", ["Tissue protein MS - blood vessel [Intensity]"]],
+    ["t_ms_bone_marrow", ["Tissue protein MS - bone marrow [Intensity]"]],
+    ["t_ms_cerebral_cortex", ["Tissue protein MS - cerebral cortex [Intensity]"]],
+    ["t_ms_colon", ["Tissue protein MS - colon [Intensity]"]],
+    ["t_ms_duodenum", ["Tissue protein MS - duodenum [Intensity]"]],
+    ["t_ms_fallopian_tube", ["Tissue protein MS - fallopian tube [Intensity]"]],
+    ["t_ms_heart_muscle", ["Tissue protein MS - heart muscle [Intensity]"]],
+    ["t_ms_ileum", ["Tissue protein MS - ileum [Intensity]"]],
+    ["t_ms_jejunum", ["Tissue protein MS - jejunum [Intensity]"]],
+    ["t_ms_kidney", ["Tissue protein MS - kidney [Intensity]"]],
+    ["t_ms_liver", ["Tissue protein MS - liver [Intensity]"]],
+    ["t_ms_lung", ["Tissue protein MS - lung [Intensity]"]],
+    ["t_ms_lymph_node", ["Tissue protein MS - lymph node [Intensity]"]],
+    ["t_ms_ovary", ["Tissue protein MS - ovary [Intensity]"]],
+    ["t_ms_pancreas", ["Tissue protein MS - pancreas [Intensity]"]],
+    ["t_ms_salivary_gland", ["Tissue protein MS - salivary gland [Intensity]"]],
+    ["t_ms_skeletal_muscle", ["Tissue protein MS - skeletal muscle [Intensity]"]],
+    ["t_ms_skin", ["Tissue protein MS - skin [Intensity]"]],
+    ["t_ms_spleen", ["Tissue protein MS - spleen [Intensity]"]],
+    ["t_ms_Stomach", ["Tissue protein MS - Stomach [Intensity]"]],
+    ["blood_RNA_basophil", ["Blood RNA - basophil [nTPM]"]],
+    ["blood_RNA_classical_monocyte", ["Blood RNA - classical monocyte [nTPM]"]],
+    ["blood_RNA_eosinophil", ["Blood RNA - eosinophil [nTPM]"]],
+    ["blood_RNA_gdT-cell", ["Blood RNA - gdT-cell [nTPM]"]],
+    ["blood_RNA_intermediate_monocyte", ["Blood RNA - intermediate monocyte [nTPM]"]],
+    ["blood_RNA_MAIT_T-cell", ["Blood RNA - MAIT T-cell [nTPM]"]],
+    ["blood_RNA_memory_B-cell", ["Blood RNA - memory B-cell [nTPM]"]],
+    ["blood_RNA_memory_CD4_T-cell", ["Blood RNA - memory CD4 T-cell [nTPM]"]],
+    ["blood_RNA_memory_CD8_T-cell", ["Blood RNA - memory CD8 T-cell [nTPM]"]],
+    ["blood_RNA_myeloid_DC", ["Blood RNA - myeloid DC [nTPM]"]],
+    ["blood_RNA_naive_B-cell", ["Blood RNA - naive B-cell [nTPM]"]],
+    ["blood_RNA_naive_CD4_T-cell", ["Blood RNA - naive CD4 T-cell [nTPM]"]],
+    ["blood_RNA_naive_CD8_T-cell", ["Blood RNA - naive CD8 T-cell [nTPM]"]],
+    ["blood_RNA_neutrophil", ["Blood RNA - neutrophil [nTPM]"]],
+    ["blood_RNA_NK-cell", ["Blood RNA - NK-cell [nTPM]"]],
+    ["blood_RNA_non-classical_monocyte", ["Blood RNA - non-classical monocyte [nTPM]"]],
+    ["blood_RNA_plasmacytoid_DC", ["Blood RNA - plasmacytoid DC [nTPM]"]],
+    ["blood_RNA_T-reg", ["Blood RNA - T-reg [nTPM]"]],
+    ["blood_RNA_total_PBMC", ["Blood RNA - total PBMC [nTPM]"]],
+    ["brain_RNA_amygdala", ["Brain RNA - amygdala [nTPM]"]],
+    ["brain_RNA_basal_ganglia", ["Brain RNA - basal ganglia [nTPM]"]],
+    ["brain_RNA_cerebellum", ["Brain RNA - cerebellum [nTPM]"]],
+    ["brain_RNA_cerebral_cortex", ["Brain RNA - cerebral cortex [nTPM]"]],
+    ["brain_RNA_hippocampal_formation", ["Brain RNA - hippocampal formation [nTPM]"]],
+    ["brain_RNA_hypothalamus", ["Brain RNA - hypothalamus [nTPM]"]],
+    ["brain_RNA_medulla_oblongata", ["Brain RNA - medulla oblongata [nTPM]"]],
+    ["brain_RNA_midbrain", ["Brain RNA - midbrain [nTPM]"]],
+    ["brain_RNA_pons", ["Brain RNA - pons [nTPM]"]],
+    ["brain_RNA_spinal_cord", ["Brain RNA - spinal cord [nTPM]"]],
+    ["brain_RNA_thalamus", ["Brain RNA - thalamus [nTPM]"]],
+    ["sc_RNA_Alveolar_cells_type_1", ["Single Cell Type RNA - Alveolar cells type 1 [nCPM]"]],
+    ["sc_RNA_Alveolar_cells_type_2", ["Single Cell Type RNA - Alveolar cells type 2 [nCPM]"]],
+    ["sc_RNA_Astrocytes", ["Single Cell Type RNA - Astrocytes [nCPM]"]],
+    ["sc_RNA_B-cells", ["Single Cell Type RNA - B-cells [nCPM]"]],
+    ["sc_RNA_Colonocytes", ["Single Cell Type RNA - Colonocytes [nCPM]"]],
+    ["sc_RNA_Enteroendocrine_cells", ["Single Cell Type RNA - Enteroendocrine cells [nCPM]"]],
+    ["sc_RNA_Hepatic_stellate_cells", ["Single Cell Type RNA - Hepatic stellate cells [nCPM]"]],
+    ["sc_RNA_Hepatocytes", ["Single Cell Type RNA - Hepatocytes [nCPM]"]],
+    ["sc_RNA_Kupffer_cells", ["Single Cell Type RNA - Kupffer cells [nCPM]"]],
+    [
+      "sc_RNA_Megakaryocyte-Erythroid_progenitors",
+      ["Single Cell Type RNA - Megakaryocyte-Erythroid progenitors [nCPM]"]
+    ],
+    ["sc_RNA_monocytes", ["Single Cell Type RNA - monocytes [nCPM]"]],
+    ["sc_RNA_Müller_glia", ["Single Cell Type RNA - Müller glia [nCPM]"]],
+    ["sc_RNA_Oocytes", ["Single Cell Type RNA - Oocytes [nCPM]"]],
+    ["sc_RNA_Pancreatic_acinar_cells", ["Single Cell Type RNA - Pancreatic acinar cells [nCPM]"]],
+    ["sc_RNA_Pancreatic_islet_cells", ["Single Cell Type RNA - Pancreatic islet cells [nCPM]"]],
+    ["sc_RNA_pDCs", ["Single Cell Type RNA - pDCs [nCPM]"]],
+    ["sc_RNA_Platelets", ["Single Cell Type RNA - Platelets [nCPM]"]],
+    ["sc_RNA_Proximal_tubule_cells", ["Single Cell Type RNA - Proximal tubule cells [nCPM]"]],
+    ["sc_RNA_Smooth_muscle_cells", ["Single Cell Type RNA - Smooth muscle cells [nCPM]"]],
+    ["sc_RNA_T-cells", ["Single Cell Type RNA - T-cells [nCPM]"]],
+    ["ct_dvp_Alveolar_cells_type_1", ["Cell type protein - Alveolar cells type 1 [Intensity]"]],
+    ["ct_dvp_Alveolar_cells_type_2", ["Cell type protein - Alveolar cells type 2 [Intensity]"]],
+    ["ct_dvp_Astrocytes_and_Neuropil", ["Cell type protein - Astrocytes and Neuropil [Intensity]"]],
+    ["ct_dvp_B-cells", ["Cell type protein - B-cells [Intensity]"]],
+    ["ct_dvp_Capillaries", ["Cell type protein - Capillaries [Intensity]"]],
+    ["ct_dvp_Cardiomyocytes", ["Cell type protein - Cardiomyocytes [Intensity]"]],
+    ["ct_dvp_CD4_T-cells", ["Cell type protein - CD4 T-cells [Intensity]"]],
+    ["ct_dvp_CD8_T-cells", ["Cell type protein - CD8 T-cells [Intensity]"]],
+    ["ct_dvp_Ciliated_cells", ["Cell type protein - Ciliated cells [Intensity]"]],
+    ["ct_dvp_Collecting_ducts", ["Cell type protein - Collecting ducts [Intensity]"]],
+    ["ct_dvp_Distal_tubules", ["Cell type protein - Distal tubules [Intensity]"]],
+    ["ct_dvp_Glomeruli", ["Cell type protein - Glomeruli [Intensity]"]],
+    ["ct_dvp_Granulosa_cells", ["Cell type protein - Granulosa cells [Intensity]"]],
+    ["ct_dvp_Hepatocytes", ["Cell type protein - Hepatocytes [Intensity]"]],
+    ["ct_dvp_Keratinocytes", ["Cell type protein - Keratinocytes [Intensity]"]],
+    ["ct_dvp_Large_ducts", ["Cell type protein - Large ducts [Intensity]"]],
+    ["ct_dvp_Macrophages", ["Cell type protein - Macrophages [Intensity]"]],
+    ["ct_dvp_Microglia_and_Neuropil", ["Cell type protein - Microglia and Neuropil [Intensity]"]],
+    ["ct_dvp_Neurons", ["Cell type protein - Neurons [Intensity]"]],
+    ["ct_dvp_Neutrophils", ["Cell type protein - Neutrophils [Intensity]"]],
+    ["ct_dvp_Oocytes", ["Cell type protein - Oocytes [Intensity]"]],
+    [
+      "ct_dvp_Pancreas_epithelial_cells",
+      ["Cell type protein - Pancreas epithelial cells [Intensity]"]
+    ],
+    ["ct_dvp_Pancreatic_islets", ["Cell type protein - Pancreatic islets [Intensity]"]],
+    ["ct_dvp_Proximal_tubules", ["Cell type protein - Proximal tubules [Intensity]"]],
+    ["ct_dvp_Secretory_cells", ["Cell type protein - Secretory cells [Intensity]"]],
+    ["ct_dvp_Skeletal_myofibers", ["Cell type protein - Skeletal myofibers [Intensity]"]],
+    ["ct_dvp_Smooth_muscle_cells", ["Cell type protein - Smooth muscle cells [Intensity]"]],
+    ["Brain_sn_RNA_Astrocytes", ["Single nuclei brain RNA - Astrocytes [nCPM]"]],
+    [
+      "Brain_sn_RNA_Cerebellar_Purkinje_cells",
+      ["Single nuclei brain RNA - Cerebellar Purkinje cells [nCPM]"]
+    ],
+    [
+      "Brain_sn_RNA_Hypothalamic_VGLUT2+_neurons",
+      ["Single nuclei brain RNA - Hypothalamic VGLUT2+ neurons [nCPM]"]
+    ],
+    [
+      "Brain_sn_RNA_LAMP5+_glycinergic_inhibitory",
+      ["Single nuclei brain RNA - LAMP5+ glycinergic inhibitory [nCPM]"]
+    ],
+    [
+      "Brain_sn_RNA_Macrophages_&_Monocytes",
+      ["Single nuclei brain RNA - Macrophages & Monocytes [nCPM]"]
+    ],
+    [
+      "Brain_sn_RNA_Medium_Spiny_Neurons_(MSN)",
+      ["Single nuclei brain RNA - Medium Spiny Neurons (MSN) [nCPM]"]
+    ],
+    ["Brain_sn_RNA_Microglia", ["Single nuclei brain RNA - Microglia [nCPM]"]],
+    [
+      "Brain_sn_RNA_Midbrain–hindbrain_inhibitory_neurons",
+      ["Single nuclei brain RNA - Midbrain–hindbrain inhibitory neurons [nCPM]"]
+    ],
+    ["Brain_sn_RNA_Oligodendrocytes", ["Single nuclei brain RNA - Oligodendrocytes [nCPM]"]],
+    [
+      "cell_RNA_liver_cancer",
+      [
+        "Cell line RNA - Hep 3B2.1-7 [nTPM]",
+        "Cell line RNA - Hep-G2 [nTPM]",
+        "Cell line RNA - HLF [nTPM]",
+        "Cell line RNA - HuH-1 [nTPM]",
+        "Cell line RNA - HuH-6 [nTPM]",
+        "Cell line RNA - Huh-7 [nTPM]",
+        "Cell line RNA - JHH-1 [nTPM]",
+        "Cell line RNA - JHH-2 [nTPM]",
+        "Cell line RNA - JHH-4 [nTPM]",
+        "Cell line RNA - JHH-5 [nTPM]",
+        "Cell line RNA - JHH-6 [nTPM]",
+        "Cell line RNA - JHH-7 [nTPM]",
+        "Cell line RNA - Li-7 [nTPM]",
+        "Cell line RNA - PLC/PRF/5 [nTPM]",
+        "Cell line RNA - SK-HEP-1 [nTPM]",
+        "Cell line RNA - SNU-182 [nTPM]",
+        "Cell line RNA - SNU-387 [nTPM]",
+        "Cell line RNA - SNU-398 [nTPM]",
+        "Cell line RNA - SNU-423 [nTPM]",
+        "Cell line RNA - SNU-449 [nTPM]",
+        "Cell line RNA - SNU-475 [nTPM]",
+        "Cell line RNA - SNU-761 [nTPM]",
+        "Cell line RNA - SNU-878 [nTPM]",
+        "Cell line RNA - SNU-886 [nTPM]"
+      ]
+    ],
+    [
+      "cell_RNA_uncategorized",
+      [
+        "Cell line RNA - AF22 [nTPM]",
+        "Cell line RNA - ASC2telo differentiated [nTPM]",
+        "Cell line RNA - BEWO [nTPM]",
+        "Cell line RNA - BJ hTERT+ SV40 Large T+ [nTPM]",
+        "Cell line RNA - BJ hTERT+ SV40 Large T+ RasG12V [nTPM]",
+        "Cell line RNA - HBL-100 [nTPM]",
+        "Cell line RNA - HD-MY-Z [nTPM]",
+        "Cell line RNA - HHSteC [nTPM]",
+        "Cell line RNA - Hs 729.T [nTPM]",
+        "Cell line RNA - HSkMC [nTPM]",
+        "Cell line RNA - NTERA-2 [nTPM]"
+      ]
+    ],
+    ["t_APE_cerebral_cortex", ["Tissue Annotation (IH) - cerebral cortex"]],
+    ["t_APE_colon", ["Tissue Annotation (IH) - colon"]],
+    ["t_APE_endometrium", ["Tissue Annotation (IH) - endometrium"]],
+    ["t_APE_fallopian_tube", ["Tissue Annotation (IH) - fallopian tube"]],
+    ["t_APE_liver", ["Tissue Annotation (IH) - liver"]],
+    ["t_APE_pancreas", ["Tissue Annotation (IH) - pancreas"]],
+    ["t_APE_pituitary_gland", ["Tissue Annotation (IH) - pituitary gland"]],
+    ["t_APE_retina", ["Tissue Annotation (IH) - retina"]],
+    ["t_APE_skin", ["Tissue Annotation (IH) - skin"]],
+    ["t_APE_stomach", ["Tissue Annotation (IH) - stomach"]],
+    ["t_APE_tonsil", ["Tissue Annotation (IH) - tonsil"]],
+    [
+      "ct_APE_cerebral_cortex",
+      [
+        "Tissue Cell type Annotation (IH) - cerebral cortex - endothelial cells",
+        "Tissue Cell type Annotation (IH) - cerebral cortex - glial cells",
+        "Tissue Cell type Annotation (IH) - cerebral cortex - neuronal cells",
+        "Tissue Cell type Annotation (IH) - cerebral cortex - neuronal projections",
+        "Tissue Cell type Annotation (IH) - cerebral cortex - neuropil",
+        "Tissue Cell type Annotation (IH) - cerebral cortex - synapses"
+      ]
+    ],
+    [
+      "ct_APE_colon",
+      [
+        "Tissue Cell type Annotation (IH) - colon - endocrine cells",
+        "Tissue Cell type Annotation (IH) - colon - endothelial cells",
+        "Tissue Cell type Annotation (IH) - colon - enterocytes",
+        "Tissue Cell type Annotation (IH) - colon - enterocytes - Gradient",
+        "Tissue Cell type Annotation (IH) - colon - enterocytes - Microvilli",
+        "Tissue Cell type Annotation (IH) - colon - enterocytes - Organelle pattern",
+        "Tissue Cell type Annotation (IH) - colon - fibroblasts",
+        "Tissue Cell type Annotation (IH) - colon - glandular cells",
+        "Tissue Cell type Annotation (IH) - colon - goblet cells",
+        "Tissue Cell type Annotation (IH) - colon - mucosal lymphoid cells",
+        "Tissue Cell type Annotation (IH) - colon - peripheral nerve/ganglion"
+      ]
+    ],
+    [
+      "ct_APE_endometrium",
+      [
+        "Tissue Cell type Annotation (IH) - endometrium - ciliated epithelial cells",
+        "Tissue Cell type Annotation (IH) - endometrium - endothelial cells",
+        "Tissue Cell type Annotation (IH) - endometrium - lymphocytes",
+        "Tissue Cell type Annotation (IH) - endometrium - macrophages",
+        "Tissue Cell type Annotation (IH) - endometrium - nonciliated glandular epithelial cells",
+        "Tissue Cell type Annotation (IH) - endometrium - nonciliated luminal epithelial cells",
+        "Tissue Cell type Annotation (IH) - endometrium - smooth muscle cells",
+        "Tissue Cell type Annotation (IH) - endometrium - stromal fibroblasts",
+        "Tissue Cell type Annotation (IH) - endometrium 1 - cells in endometrial stroma",
+        "Tissue Cell type Annotation (IH) - endometrium 1 - glandular cells",
+        "Tissue Cell type Annotation (IH) - endometrium 2 - cells in endometrial stroma",
+        "Tissue Cell type Annotation (IH) - endometrium 2 - glandular cells"
+      ]
+    ],
+    [
+      "ct_APE_fallopian_tube",
+      [
+        "Tissue Cell type Annotation (IH) - fallopian tube - cilia axoneme",
+        "Tissue Cell type Annotation (IH) - fallopian tube - cilia tip",
+        "Tissue Cell type Annotation (IH) - fallopian tube - ciliary rootlet",
+        "Tissue Cell type Annotation (IH) - fallopian tube - ciliated cells (cytoplasm/nucleus)",
+        "Tissue Cell type Annotation (IH) - fallopian tube - glandular cells",
+        "Tissue Cell type Annotation (IH) - fallopian tube - non-ciliated epithelial cells"
+      ]
+    ],
+    [
+      "ct_APE_liver",
+      [
+        "Tissue Cell type Annotation (IH) - liver - bile duct cells",
+        "Tissue Cell type Annotation (IH) - liver - cholangiocytes",
+        "Tissue Cell type Annotation (IH) - liver - hepatocytes"
+      ]
+    ],
+    [
+      "ct_APE_pancreas",
+      [
+        "Tissue Cell type Annotation (IH) - pancreas - exocrine glandular cells",
+        "Tissue Cell type Annotation (IH) - pancreas - pancreatic endocrine cells"
+      ]
+    ],
+    [
+      "ct_APE_pituitary_gland",
+      [
+        "Tissue Cell type Annotation (IH) - pituitary gland - cells in anterior",
+        "Tissue Cell type Annotation (IH) - pituitary gland - cells in posterior"
+      ]
+    ],
+    [
+      "ct_APE_retina",
+      [
+        "Tissue Cell type Annotation (IH) - retina - ganglion cells",
+        "Tissue Cell type Annotation (IH) - retina - inner nuclear layer",
+        "Tissue Cell type Annotation (IH) - retina - inner plexiform layer",
+        "Tissue Cell type Annotation (IH) - retina - limiting membrane",
+        "Tissue Cell type Annotation (IH) - retina - nerve fiber layer",
+        "Tissue Cell type Annotation (IH) - retina - outer plexiform layer",
+        "Tissue Cell type Annotation (IH) - retina - photoreceptor cells",
+        "Tissue Cell type Annotation (IH) - retina - pigment epithelial cells"
+      ]
+    ],
+    [
+      "ct_APE_skin",
+      [
+        "Tissue Cell type Annotation (IH) - skin - sebaceous cells",
+        "Tissue Cell type Annotation (IH) - skin - secretory cells",
+        "Tissue Cell type Annotation (IH) - skin - sweat ducts",
+        "Tissue Cell type Annotation (IH) - skin 1 - arrector pili muscle cells",
+        "Tissue Cell type Annotation (IH) - skin 1 - cells in basal layer",
+        "Tissue Cell type Annotation (IH) - skin 1 - cells in corneal layer",
+        "Tissue Cell type Annotation (IH) - skin 1 - cells in granular layer",
+        "Tissue Cell type Annotation (IH) - skin 1 - cells in spinous layer",
+        "Tissue Cell type Annotation (IH) - skin 1 - eccrine glands",
+        "Tissue Cell type Annotation (IH) - skin 1 - endothelial cells",
+        "Tissue Cell type Annotation (IH) - skin 1 - extracellular matrix",
+        "Tissue Cell type Annotation (IH) - skin 1 - fibroblasts",
+        "Tissue Cell type Annotation (IH) - skin 1 - fibrohistiocytic cells",
+        "Tissue Cell type Annotation (IH) - skin 1 - hair follicles",
+        "Tissue Cell type Annotation (IH) - skin 1 - keratinocytes",
+        "Tissue Cell type Annotation (IH) - skin 1 - Langerhans",
+        "Tissue Cell type Annotation (IH) - skin 1 - langerhans cells",
+        "Tissue Cell type Annotation (IH) - skin 1 - lymphocytes",
+        "Tissue Cell type Annotation (IH) - skin 1 - melanocytes",
+        "Tissue Cell type Annotation (IH) - skin 1 - sebaceous glands",
+        "Tissue Cell type Annotation (IH) - skin 1 - vascular mural cells",
+        "Tissue Cell type Annotation (IH) - skin 2 - arrector pili muscle cells",
+        "Tissue Cell type Annotation (IH) - skin 2 - cells in basal layer",
+        "Tissue Cell type Annotation (IH) - skin 2 - cells in corneal layer",
+        "Tissue Cell type Annotation (IH) - skin 2 - cells in granular layer",
+        "Tissue Cell type Annotation (IH) - skin 2 - cells in spinous layer",
+        "Tissue Cell type Annotation (IH) - skin 2 - eccrine glands",
+        "Tissue Cell type Annotation (IH) - skin 2 - endothelial cells",
+        "Tissue Cell type Annotation (IH) - skin 2 - epidermal cells",
+        "Tissue Cell type Annotation (IH) - skin 2 - extracellular matrix",
+        "Tissue Cell type Annotation (IH) - skin 2 - fibrohistiocytic cells",
+        "Tissue Cell type Annotation (IH) - skin 2 - hair follicles",
+        "Tissue Cell type Annotation (IH) - skin 2 - langerhans cells",
+        "Tissue Cell type Annotation (IH) - skin 2 - lymphocytes",
+        "Tissue Cell type Annotation (IH) - skin 2 - melanocytes",
+        "Tissue Cell type Annotation (IH) - skin 2 - sebaceous glands",
+        "Tissue Cell type Annotation (IH) - skin 2 - vascular mural cells"
+      ]
+    ],
+    [
+      "ct_APE_stomach",
+      [
+        "Tissue Cell type Annotation (IH) - stomach 1 - glandular cells",
+        "Tissue Cell type Annotation (IH) - stomach 2 - glandular cells"
+      ]
+    ],
+    [
+      "ct_APE_tonsil",
+      [
+        "Tissue Cell type Annotation (IH) - tonsil - germinal center cells",
+        "Tissue Cell type Annotation (IH) - tonsil - non-germinal center cells",
+        "Tissue Cell type Annotation (IH) - tonsil - squamous epithelial cells"
+      ]
+    ]
+  ],
+  "genes": [
+    [
+      "ENSG00000105388",
+      "CEACAM5",
+      ["CD66e", "CEA"],
+      ["P06731"],
+      "CEA cell adhesion molecule 5",
+      ["CAB000021", "CAB000022", "HPA011041", "HPA019758"]
+    ],
+    [
+      "ENSG00000141510",
+      "TP53",
+      ["LFS1", "p53"],
+      ["P04637"],
+      "Tumor protein p53",
+      ["CAB002973", "CAB039238", "CAB039239", "HPA051244", "HPA063532", "CAB072876"]
+    ],
+    [
+      "ENSG00000146648",
+      "EGFR",
+      ["ERBB", "ERBB1", "ERRP"],
+      ["P00533"],
+      "Epidermal growth factor receptor",
+      [
+        "CAB000035",
+        "HPA001200",
+        "HPA018530",
+        "CAB068186",
+        "CAB073534",
+        "CAB080313",
+        "CAB080314",
+        "CAB080473",
+        "CAB080474",
+        "CAB080475",
+        "CAB080506",
+        "CAB080507",
+        "CAB080508",
+        "CAB080509",
+        "CAB080510",
+        "CAB080511",
+        "CAB080513"
+      ]
+    ],
+    [
+      "ENSG00000160868",
+      "CYP3A4",
+      ["CYP3A3"],
+      ["P08684"],
+      "Cytochrome P450 family 3 subfamily A member 4",
+      ["CAB033671", "HPA072245", "HPA075539"]
+    ],
+    ["ENSG00000163631", "ALB", [], ["P02768"], "Albumin", ["CAB006262", "HPA031024", "HPA031025"]],
+    [
+      "ENSG00000164756",
+      "SLC30A8",
+      ["ZnT-8", "ZNT8"],
+      ["Q8IWU4"],
+      "Solute carrier family 30 member 8",
+      ["HPA065953", "HPA076165"]
+    ],
+    ["ENSG00000186092", "OR4F5", [], [], "Olfactory receptor family 4 subfamily F member 5", []]
+  ]
+}

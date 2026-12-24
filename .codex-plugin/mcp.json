@@ -5,6 +5,10 @@
       "-y",
       "@cyanheads/human-protein-atlas-mcp-server"
     ],
+    "env_vars": [
+      "HPA_INDEX_DIR",
+      "HPA_CLAMP_LIMITS"
+    ],
     "env": {
       "MCP_TRANSPORT_TYPE": "stdio"
     }

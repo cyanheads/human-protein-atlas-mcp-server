@@ -42,8 +42,26 @@
         "@cyanheads/human-protein-atlas-mcp-server"
       ],
       "env": {
-        "MCP_TRANSPORT_TYPE": "stdio"
+        "MCP_TRANSPORT_TYPE": "stdio",
+        "HPA_INDEX_DIR": "${user_config.hpa_index_dir}",
+        "HPA_CLAMP_LIMITS": "${user_config.hpa_clamp_limits}"
       }
+    }
+  },
+  "userConfig": {
+    "hpa_index_dir": {
+      "type": "string",
+      "title": "Data folder",
+      "description": "Folder for downloaded Human Protein Atlas data files and refreshed name lists, up to about 120 MB per release. Leave blank to use this server's folder in your cache folder, which every session shares.",
+      "default": "",
+      "required": false
+    },
+    "hpa_clamp_limits": {
+      "type": "string",
+      "title": "Lower limits over the cap",
+      "description": "Lower a limit over a tool's cap to the cap and say so. Set to false to refuse the call instead.",
+      "default": "true",
+      "required": false
     }
   }
 }

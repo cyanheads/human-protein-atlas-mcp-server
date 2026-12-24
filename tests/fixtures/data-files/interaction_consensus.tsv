@@ -1,0 +1,4 @@
+ensembl_gene_id_1	ensembl_gene_id_2	datasets
+ENSG00000071537	ENSG00000146648	intact_biogrid_rosettafold2ppi
+ENSG00000146648	ENSG00000000938	intact_biogrid
+ENSG00000146648	ENSG00000071537	intact_biogrid_rosettafold2ppi

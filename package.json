@@ -10,6 +10,7 @@
     "human-protein-atlas-mcp-server": "dist/index.js"
   },
   "files": [
+    "assets/",
     "changelog/",
     "dist/",
     "!dist/*.mcpb",
@@ -23,6 +24,7 @@
   ],
   "scripts": {
     "build": "bun run scripts/build.ts",
+    "build:snapshot": "bun run scripts/build-snapshot.ts",
     "rebuild": "bun run scripts/clean.ts && bun run scripts/build.ts",
     "clean": "bun run scripts/clean.ts",
     "devcheck": "bun run scripts/devcheck.ts",
@@ -98,6 +100,8 @@
   },
   "dependencies": {
     "@cyanheads/mcp-ts-core": "^0.13.27",
+    "better-sqlite3": "^13.2.0",
+    "fast-xml-parser": "^5.12.1",
     "pino-pretty": "^13.2.0",
     "zod": "^4.6.7"
   },

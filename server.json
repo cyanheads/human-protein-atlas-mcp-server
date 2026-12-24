@@ -21,6 +21,19 @@
           "format": "string",
           "isRequired": false,
           "default": "info"
+        },
+        {
+          "name": "HPA_INDEX_DIR",
+          "description": "Folder for downloaded Human Protein Atlas data files and refreshed name lists, up to about 120 MB per release. Defaults to a human-protein-atlas-mcp-server folder in the user's cache folder, shared by every session.",
+          "format": "string",
+          "isRequired": false
+        },
+        {
+          "name": "HPA_CLAMP_LIMITS",
+          "description": "Lower a limit over a tool's cap to the cap and say so. Set to false to refuse the call instead.",
+          "format": "string",
+          "isRequired": false,
+          "default": "true"
         }
       ],
       "transport": {
@@ -74,6 +87,19 @@
           "format": "string",
           "isRequired": false,
           "default": "info"
+        },
+        {
+          "name": "HPA_INDEX_DIR",
+          "description": "Folder for downloaded Human Protein Atlas data files and refreshed name lists, up to about 120 MB per release. Defaults to a human-protein-atlas-mcp-server folder in the user's cache folder, shared by every session.",
+          "format": "string",
+          "isRequired": false
+        },
+        {
+          "name": "HPA_CLAMP_LIMITS",
+          "description": "Lower a limit over a tool's cap to the cap and say so. Set to false to refuse the call instead.",
+          "format": "string",
+          "isRequired": false,
+          "default": "true"
         }
       ],
       "transport": {

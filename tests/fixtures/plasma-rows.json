@@ -1,0 +1,141 @@
+{
+  "CRHR1\tENSG00000120088\tOID20055": [
+    "Abdominal aortic aneurysm\tCardiovascular\tHealthy\t-0.020\t9.27E-1\t0\t\t\t\t",
+    "Acute coronary syndrome\tCardiovascular\tHealthy\t-0.229\t2.24E-1\t0\t\t\t\t",
+    "Acute myeloid leukemia\tCancer\tHealthy\t0.028\t9.01E-1\t0\t\t\t\t",
+    "Acute venous thromboembolism\tCardiovascular\tHealthy\t-0.230\t1.33E-1\t0\t\t\t\t",
+    "Alcohol-related liver disease\tMetabolic\tHealthy\t0.208\t6.04E-1\t0\t\t\t\t",
+    "Bacterial gastroenteritis\tInfection\tHealthy\t-0.064\t8.62E-1\t0\t\t\t\t",
+    "Bipolar disorder\tPsychiatric\tHealthy\t-0.254\t2.50E-1\t0\t\t\t\t",
+    "Breast cancer\tCancer\tHealthy\t-0.016\t9.03E-1\t7\t8.8\t6.9\t22.0\t2.0",
+    "Breast ductal carcinoma in situ\tCancer\tHealthy\t-0.180\t5.59E-1\t1\t4.5\t\t4.5\t4.5",
+    "Cervical cancer\tCancer\tHealthy\t-0.124\t3.02E-1\t1\t8.5\t\t8.5\t8.5",
+    "Chronic liver disease\tMetabolic\tHealthy\t-0.169\t4.26E-1\t0\t\t\t\t",
+    "Chronic lymphocytic leukemia\tCancer\tHealthy\t-0.219\t3.12E-1\t0\t\t\t\t",
+    "Colorectal cancer\tCancer\tHealthy\t-0.030\t7.28E-1\t0\t\t\t\t",
+    "Coronary artery calcification\tCardiovascular\tHealthy\t0.003\t9.85E-1\t1\t20.1\t\t20.1\t20.1",
+    "Dengue fever\tInfection\tHealthy\t0.049\t9.19E-1\t0\t\t\t\t",
+    "Diffuse large B-cell lymphoma\tCancer\tHealthy\t0.022\t8.89E-1\t2\t29.7\t29.6\t50.6\t8.8",
+    "E.coli pyelonephritis\tInfection\tHealthy\t0.104\t5.32E-1\t0\t\t\t\t",
+    "Endometrial cancer\tCancer\tHealthy\t-0.098\t5.48E-1\t0\t\t\t\t",
+    "Glioma\tCancer\tHealthy\t-0.140\t1.13E-1\t0\t\t\t\t",
+    "HIV\tInfection\tHealthy\t-0.039\t8.26E-1\t0\t\t\t\t",
+    "Hepatocellular cancer\tCancer\tHealthy\t0.003\t9.82E-1\t0\t\t\t\t",
+    "Influenza\tInfection\tHealthy\t0.022\t8.44E-1\t0\t\t\t\t",
+    "Lung cancer\tCancer\tHealthy\t-0.018\t8.24E-1\t0\t\t\t\t",
+    "MASLD\tMetabolic\tHealthy\t-0.133\t2.40E-1\t0\t\t\t\t",
+    "Malaria\tInfection\tHealthy\t-0.053\t7.66E-1\t0\t\t\t\t",
+    "Meningioma\tCancer\tHealthy\t0.132\t6.08E-1\t0\t\t\t\t",
+    "Metabolic syndrome\tMetabolic\tHealthy\t-0.004\t9.55E-1\t1\t2.7\t\t2.7\t2.7",
+    "Metastatic melanoma\tCancer\tHealthy\t0.200\t1.43E-1\t0\t\t\t\t",
+    "Multiple sclerosis\tAutoimmune\tHealthy\t-0.062\t4.31E-1\t0\t\t\t\t",
+    "Mycoplasma pneumonia\tInfection\tHealthy\t0.258\t4.66E-1\t0\t\t\t\t",
+    "Myeloma\tCancer\tHealthy\t-0.352\t7.95E-2\t0\t\t\t\t",
+    "Myositis\tAutoimmune\tHealthy\t0.010\t9.04E-1\t0\t\t\t\t",
+    "Obesity\tMetabolic\tHealthy\t0.000\t9.99E-1\t7\t5.5\t3.3\t10.2\t0.5",
+    "Ovarian cancer\tCancer\tAll other diseases\t0.075\t2.67E-1\t8\t3.2\t3.8\t9.7\t0.1",
+    "Ovarian cancer\tCancer\tClass\t0.070\t3.94E-1\t3\t1.7\t1.6\t3.5\t0.7",
+    "Ovarian cancer\tCancer\tHealthy\t-0.050\t6.67E-1\t0\t\t\t\t",
+    "Pancreatic cancer\tCancer\tHealthy\t-0.151\t3.00E-1\t0\t\t\t\t",
+    "Pediatric CNS tumor\tPediatric\tHealthy\t-0.273\t5.64E-1\t0\t\t\t\t",
+    "Pediatric bone tumor\tPediatric\tHealthy\t-0.562\t3.49E-1\t0\t\t\t\t",
+    "Pediatric diffuse astrocytic and oligodendro. tumor\tPediatric\tHealthy\t0.040\t9.46E-1\t0\t\t\t\t",
+    "Pediatric kidney tumor\tPediatric\tHealthy\t-0.364\t1.85E-1\t0\t\t\t\t",
+    "Pediatric long COVID\tPediatric\tHealthy\t-0.023\t9.31E-1\t0\t\t\t\t",
+    "Pediatric lymphoma\tPediatric\tHealthy\t0.341\t3.35E-1\t0\t\t\t\t",
+    "Pediatric neuroblastoma\tPediatric\tHealthy\t-0.432\t4.19E-1\t0\t\t\t\t",
+    "Pediatric retinoblastoma\tPediatric\tHealthy\t-0.062\t8.40E-1\t0\t\t\t\t",
+    "Pediatric sarcoma\tPediatric\tHealthy\t-0.040\t9.54E-1\t0\t\t\t\t",
+    "Pediatric systemic inflammatory disease\tPediatric\tHealthy\t0.036\t8.50E-1\t0\t\t\t\t",
+    "Pituitary neuroendocrine tumor\tCancer\tHealthy\t0.030\t9.06E-1\t0\t\t\t\t",
+    "Pneumococcal pneumonia\tInfection\tHealthy\t0.109\t3.98E-1\t0\t\t\t\t",
+    "Previous venous thromboembolism\tCardiovascular\tHealthy\t-0.042\t7.93E-1\t0\t\t\t\t",
+    "Prostate cancer\tCancer\tHealthy\t0.055\t6.99E-1\t1\t2.4\t\t2.4\t2.4",
+    "Rheumatoid arthritis\tAutoimmune\tHealthy\t-0.216\t1.67E-1\t0\t\t\t\t",
+    "Schizophrenia\tPsychiatric\tHealthy\t-0.080\t6.45E-1\t0\t\t\t\t",
+    "Sjögrens syndrome\tAutoimmune\tHealthy\t-0.177\t1.47E-1\t1\t1.3\t\t1.3\t1.3",
+    "Small intestine neuroendocrine tumor\tCancer\tHealthy\t-0.195\t3.61E-1\t2\t10.0\t10.8\t17.6\t2.3",
+    "Staphylococcus aureus bacteremia\tInfection\tHealthy\t-0.142\t6.10E-1\t0\t\t\t\t",
+    "Streptococcal soft tissue infection\tInfection\tHealthy\t-0.022\t8.64E-1\t0\t\t\t\t",
+    "Systemic lupus erythematosus\tAutoimmune\tHealthy\t-0.068\t6.35E-1\t0\t\t\t\t",
+    "Systemic sclerosis\tAutoimmune\tHealthy\t0.043\t7.47E-1\t0\t\t\t\t",
+    "Type 2 diabetes\tMetabolic\tHealthy\t0.000\t10.00E-1\t0\t\t\t\t",
+    "Viral hepatitis related cirrhosis\tMetabolic\tHealthy\t-0.001\t9.93E-1\t0\t\t\t\t"
+  ],
+  "CRHR1\tENSG00000120088\tOID41054": [
+    "Acute COVID\tInfection\tAll other diseases\t-1.825\t3.84E-5\t\t\t\t\t",
+    "Amyotrophic Lateral Sclerosis\tNeurologic\tAll other diseases\t1.362\t4.57E-6\t\t\t\t\t",
+    "Cerebral venous thrombosis\tCardiovascular\tAll other diseases\t0.187\t7.46E-1\t\t\t\t\t",
+    "Coronary artery disease\tCardiovascular\tAll other diseases\t0.075\t8.89E-1\t\t\t\t\t",
+    "Longevity\tHealthy\tAll other diseases\t-0.243\t4.90E-1\t\t\t\t\t",
+    "Nonalcoholic steatohepatitis\tMetabolic\tAll other diseases\t0.581\t2.28E-1\t\t\t\t\t",
+    "Ovarian cancer\tCancer\tAll other diseases\t0.630\t8.26E-2\t\t\t\t\t",
+    "Parkinson's disease\tNeurologic\tAll other diseases\t0.296\t3.61E-1\t\t\t\t\t",
+    "Pregnancy\tHealthy\tAll other diseases\t0.922\t1.63E-3\t\t\t\t\t",
+    "Psoriasis\tAutoimmune\tAll other diseases\t-1.431\t4.90E-5\t\t\t\t\t",
+    "Psoriatic arthritis\tAutoimmune\tAll other diseases\t-1.589\t1.48E-6\t\t\t\t\t",
+    "Stomach cancer\tCancer\tAll other diseases\t0.040\t9.67E-1\t\t\t\t\t",
+    "Tuberculosis\tInfection\tAll other diseases\t2.269\t1.36E-4\t\t\t\t\t",
+    "Vasculitis\tAutoimmune\tAll other diseases\t0.851\t4.83E-3\t\t\t\t\t"
+  ],
+  "PAEP\tENSG00000122133\tOID20925": [
+    "Ovarian cancer\tCancer\tAll other diseases\t3.082\t2.47E-79\t99\t52.4\t16.4\t98.7\t16.6",
+    "Ovarian cancer\tCancer\tClass\t2.983\t6.84E-69\t100\t59.5\t17.2\t100.0\t23.3",
+    "Ovarian cancer\tCancer\tHealthy\t4.024\t2.63E-53\t63\t12.0\t11.7\t61.4\t0.3"
+  ],
+  "PAEP\tENSG00000122133\tOID44067": [
+    "Ovarian cancer\tCancer\tAll other diseases\t1.909\t2.86E-18\t10\t25.3\t\t\t"
+  ],
+  "PAEP\tENSG00000122133\tseq.8867.18": [
+    "Ovarian cancer\tCancer\tAll other diseases\t0.004\t9.27E-1\t\t\t\t\t"
+  ],
+  "PAEP\tENSG00000122133\tseq.8867.4": [
+    "Ovarian cancer\tCancer\tAll other diseases\t-0.108\t1.97E-1\t\t\t\t\t"
+  ],
+  "MUC16\tENSG00000181143\tOID21378": [
+    "Ovarian cancer\tCancer\tAll other diseases\t1.901\t3.28E-20\t48\t13.9\t8.7\t36.1\t1.2",
+    "Ovarian cancer\tCancer\tClass\t2.044\t9.20E-25\t76\t16.4\t12.1\t51.6\t0.1",
+    "Ovarian cancer\tCancer\tHealthy\t3.085\t3.93E-31\t55\t10.2\t8.9\t37.4\t0.0"
+  ],
+  "MUC16\tENSG00000181143\tOID43999": [
+    "Ovarian cancer\tCancer\tAll other diseases\t2.453\t2.83E-61\t10\t96.6\t\t\t",
+    "Parkinson's disease\tNeurologic\tAll other diseases\t-0.742\t2.03E-6\t\t\t\t\t"
+  ],
+  "MUC16\tENSG00000181143\tseq.15565.102": [
+    "Ovarian cancer\tCancer\tAll other diseases\t1.469\t1.40E-58\t6\t34.4\t\t\t",
+    "Parkinson's disease\tNeurologic\tAll other diseases\t-0.264\t8.31E-3\t\t\t\t\t"
+  ],
+  "HAGH\tENSG00000063854\tOID21459": [
+    "Ovarian cancer\tCancer\tAll other diseases\t0.980\t1.81E-15\t100\t38.4\t20.2\t100.0\t0.9",
+    "Ovarian cancer\tCancer\tClass\t0.740\t8.45E-12\t98\t32.2\t19.8\t100.0\t0.1",
+    "Ovarian cancer\tCancer\tHealthy\t2.472\t6.07E-72\t100\t62.1\t25.0\t100.0\t16.2"
+  ],
+  "HAGH\tENSG00000063854\tOID43789": [
+    "Ovarian cancer\tCancer\tAll other diseases\t-0.425\t2.77E-3\t\t\t\t\t"
+  ],
+  "GFAP\tENSG00000131095\tOID21247": [
+    "Ovarian cancer\tCancer\tAll other diseases\t-0.237\t1.06E-2\t1\t4.9\t\t4.9\t4.9",
+    "Ovarian cancer\tCancer\tClass\t-0.272\t3.02E-2\t0\t\t\t\t",
+    "Ovarian cancer\tCancer\tHealthy\t-0.009\t9.26E-1\t0\t\t\t\t"
+  ],
+  "GFAP\tENSG00000131095\tseq.3034.1": [
+    "Ovarian cancer\tCancer\tAll other diseases\t0.000\t9.98E-1\t\t\t\t\t",
+    "Parkinson's disease\tNeurologic\tAll other diseases\t0.046\t6.25E-1\t\t\t\t\t"
+  ],
+  "ALB\tENSG00000163631\tseq.18380.78": [
+    "Ovarian cancer\tCancer\tAll other diseases\t-0.015\t7.92E-1\t\t\t\t\t",
+    "Parkinson's disease\tNeurologic\tAll other diseases\t0.243\t1.92E-13\t\t\t\t\t"
+  ],
+  "GAA\tENSG00000171298\tseq.9385.4": [
+    "Ovarian cancer\tCancer\tAll other diseases\t1.677\t7.21E-20\t\t\t\t\t"
+  ],
+  "IDH1\tENSG00000138413\tseq.18338.26": [
+    "Ovarian cancer\tCancer\tAll other diseases\t1.603\t5.82E-17\t\t\t\t\t"
+  ],
+  "PINX1\tENSG00000254093\tseq.29930.25": [
+    "Ovarian cancer\tCancer\tAll other diseases\t-0.038\t5.94E-1\t\t\t\t\t"
+  ],
+  "PINX1\tENSG00000258724\tseq.29930.25": [
+    "Ovarian cancer\tCancer\tAll other diseases\t-0.038\t5.94E-1\t\t\t\t\t"
+  ]
+}

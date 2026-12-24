@@ -1,0 +1,58 @@
+/**
+ * @fileoverview The form names are compared in.
+ * @module services/vocabulary/fold
+ */
+
+const GREEK_LETTERS: ReadonlyMap<string, string> = new Map([
+  ['α', 'alpha'],
+  ['β', 'beta'],
+  ['γ', 'gamma'],
+  ['δ', 'delta'],
+  ['ε', 'epsilon'],
+  ['ζ', 'zeta'],
+  ['η', 'eta'],
+  ['θ', 'theta'],
+  ['ι', 'iota'],
+  ['κ', 'kappa'],
+  ['λ', 'lambda'],
+  ['μ', 'mu'],
+  ['ν', 'nu'],
+  ['ξ', 'xi'],
+  ['ο', 'omicron'],
+  ['π', 'pi'],
+  ['ρ', 'rho'],
+  ['σ', 'sigma'],
+  ['ς', 'sigma'],
+  ['τ', 'tau'],
+  ['υ', 'upsilon'],
+  ['φ', 'phi'],
+  ['χ', 'chi'],
+  ['ψ', 'psi'],
+  ['ω', 'omega'],
+]);
+
+const PLAIN = /^[\da-z]*$/;
+const GREEK = /[α-ω]/g;
+
+/** Letters, digits, and `+` only: no accents, case, spaces, or punctuation; Greek letters spelled out. */
+export function fold(text: string): string {
+  const lower = text.toLowerCase();
+  // True of most gene names, and a snapshot folds 60,000 of them.
+  if (PLAIN.test(lower)) return lower;
+  return text
+    .normalize('NFKD')
+    .toLowerCase()
+    .replace(GREEK, (letter) => GREEK_LETTERS.get(letter) ?? letter)
+    .replace(/[^\p{L}\p{N}+]/gu, '');
+}
+
+/** The words of a name, each folded as it stands. */
+export const splitWords = (text: string): string[] =>
+  text
+    .split(/[^\p{L}\p{M}\p{N}+]+/u)
+    .map(fold)
+    .filter((word) => word !== '');
+
+/** The folded words of a name, a plural as its singular, for finding names that share one. */
+export const foldWords = (text: string): string[] =>
+  splitWords(text).map((word) => word.replace(/(?<=..)s$/, ''));

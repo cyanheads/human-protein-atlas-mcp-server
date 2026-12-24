@@ -1,0 +1,682 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<proteinAtlas xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="https://v26.proteinatlas.org/download/proteinatlas.xsd" schemaVersion="3.2">
+	<entry version="26" url="https://v26.proteinatlas.org/ENSG00000141510">
+		<name>TP53</name>
+		<synonym>LFS1</synonym>
+		<synonym>p53</synonym>
+		<identifier id="ENSG00000141510" db="Ensembl" version="109" assembly="GRCh38.p13" gencodeVersion="43">
+			<xref id="P04637" db="Uniprot/SWISSPROT"/>
+			<xref id="7157" db="NCBI GeneID"/>
+		</identifier>
+		<predictedLocation>Intracellular</predictedLocation>
+		<tissueExpression source="HPA" technology="IHC" assayType="tissue">
+			<summary type="tissue"><![CDATA[Fractions of cells showed weak nuclear and/or cytoplasmic expression.]]></summary>
+			<verification type="reliability" description="Medium consistency between antibody staining and RNA expression data. Tissue location of RNA and protein might differ due to short half-life of wild-type p53 protein.">enhanced</verification>
+			<image imageType="selected">
+				<tissue organ="Gastrointestinal tract" ontologyTerms="UBERON:0001155">Colon</tissue>
+				<imageUrl>https://images.proteinatlas.org/2973/6986_A_9_3_rna_selected.jpg</imageUrl>
+			</image>
+			<image imageType="selected">
+				<tissue organ="Proximal digestive tract" ontologyTerms="UBERON:0003343">Oral mucosa</tissue>
+				<imageUrl>https://images.proteinatlas.org/2973/6986_A_8_1_rna_selected.jpg</imageUrl>
+			</image>
+		</tissueExpression>
+		<cellExpression source="HPA" technology="ICC/IF">
+			<summary><![CDATA[Mainly localized to the nucleoplasm. In addition localized to vesicles and cytosol.]]></summary>
+			<verification type="reliability">enhanced</verification>
+			<image imageType="selected">
+				<imageUrl>https://images.proteinatlas.org/51244/799_F7_2_selected.jpg</imageUrl>
+			</image>
+			<data>
+				<location status="additional" GOId="GO:0005829">cytosol</location>
+				<location status="main" GOId="GO:0005654">nucleoplasm</location>
+				<location status="additional" GOId="GO:0043231">vesicles</location>
+			</data>
+		</cellExpression>
+		<isoformExpression source="HPA" technology="RNAseq" assayType="hpaTissue">
+			<isoformCategory expression="Some expressed" specificity="Enhanced, low specificity"/>
+			<transcript id="ENST00000269305" name="TP53-201" specificity="Low tissue specificity"/>
+			<transcript id="ENST00000359597" name="TP53-202" specificity="Not detected"/>
+			<transcript id="ENST00000413465" name="TP53-203" specificity="Low tissue specificity"/>
+			<transcript id="ENST00000420246" name="TP53-204" specificity="Tissue enhanced"/>
+			<transcript id="ENST00000445888" name="TP53-205" specificity="Not detected"/>
+			<transcript id="ENST00000455263" name="TP53-206" specificity="Not detected"/>
+			<transcript id="ENST00000503591" name="TP53-207" specificity="Not detected"/>
+			<transcript id="ENST00000504290" name="TP53-208" specificity="Not detected"/>
+			<transcript id="ENST00000504937" name="TP53-209" specificity="Low tissue specificity"/>
+			<transcript id="ENST00000508793" name="TP53-211" specificity="Not detected"/>
+			<transcript id="ENST00000509690" name="TP53-212" specificity="Tissue enhanced"/>
+			<transcript id="ENST00000510385" name="TP53-213" specificity="Not detected"/>
+			<transcript id="ENST00000514944" name="TP53-214" specificity="Not detected"/>
+			<transcript id="ENST00000576024" name="TP53-217" specificity="Not detected"/>
+			<transcript id="ENST00000604348" name="TP53-218" specificity="Low tissue specificity"/>
+			<transcript id="ENST00000610292" name="TP53-219" specificity="Not detected"/>
+			<transcript id="ENST00000610538" name="TP53-220" specificity="Not detected"/>
+			<transcript id="ENST00000610623" name="TP53-221" specificity="Not detected"/>
+			<transcript id="ENST00000618944" name="TP53-222" specificity="Not detected"/>
+			<transcript id="ENST00000619186" name="TP53-223" specificity="Low tissue specificity"/>
+			<transcript id="ENST00000619485" name="TP53-224" specificity="Not detected"/>
+			<transcript id="ENST00000620739" name="TP53-225" specificity="Low tissue specificity"/>
+			<transcript id="ENST00000622645" name="TP53-226" specificity="Tissue enhanced"/>
+		</isoformExpression>
+		<isoformExpression source="GTEx" technology="RNAseq" assayType="gtexTissue">
+			<isoformCategory expression="Dominant isoform, some expressed" specificity="Enhanced, low specificity"/>
+			<transcript id="ENST00000269305" name="TP53-201" specificity="Low tissue specificity"/>
+			<transcript id="ENST00000359597" name="TP53-202" specificity="Not detected"/>
+			<transcript id="ENST00000413465" name="TP53-203" specificity="Not detected"/>
+			<transcript id="ENST00000420246" name="TP53-204" specificity="Not detected"/>
+			<transcript id="ENST00000445888" name="TP53-205" specificity="Not detected"/>
+			<transcript id="ENST00000455263" name="TP53-206" specificity="Not detected"/>
+			<transcript id="ENST00000503591" name="TP53-207" specificity="Not detected"/>
+			<transcript id="ENST00000504290" name="TP53-208" specificity="Not detected"/>
+			<transcript id="ENST00000504937" name="TP53-209" specificity="Tissue enhanced"/>
+			<transcript id="ENST00000508793" name="TP53-211" specificity="Not detected"/>
+			<transcript id="ENST00000509690" name="TP53-212" specificity="Not detected"/>
+			<transcript id="ENST00000510385" name="TP53-213" specificity="Not detected"/>
+			<transcript id="ENST00000514944" name="TP53-214" specificity="Not detected"/>
+			<transcript id="ENST00000576024" name="TP53-217" specificity="Not detected"/>
+			<transcript id="ENST00000604348" name="TP53-218" specificity="Not detected"/>
+			<transcript id="ENST00000610292" name="TP53-219" specificity="Not detected"/>
+			<transcript id="ENST00000610538" name="TP53-220" specificity="Not detected"/>
+			<transcript id="ENST00000610623" name="TP53-221" specificity="Not detected"/>
+			<transcript id="ENST00000618944" name="TP53-222" specificity="Not detected"/>
+			<transcript id="ENST00000619186" name="TP53-223" specificity="Tissue enhanced"/>
+			<transcript id="ENST00000619485" name="TP53-224" specificity="Not detected"/>
+			<transcript id="ENST00000620739" name="TP53-225" specificity="Low tissue specificity"/>
+			<transcript id="ENST00000622645" name="TP53-226" specificity="Not detected"/>
+		</isoformExpression>
+		<evolution>
+			<orthogroup>
+				<ortholog species="macaque" ensemblId="ENSMFAG00000038506" rank="1" identity="95.7"/>
+				<ortholog species="mouse" ensemblId="ENSMUSG00000059552" rank="1" identity="76.1"/>
+				<ortholog species="rat" ensemblId="ENSRNOG00000010756" rank="1" identity="74.2"/>
+				<ortholog species="pig" ensemblId="ENSSSCG00000017950" rank="1" identity="78.7"/>
+			</orthogroup>
+		</evolution>
+		<antibody id="CAB002973" releaseVersion="1.2" releaseDate="2006-03-13" clonality="mAb">
+			<tissueExpression source="HPA" technology="IHC" assayType="tissue">
+				<summary type="tissue"><![CDATA[Normal tissues were generally negative. Moderately stained nuclei was observed in the basal layer of squamous epithelium.]]></summary>
+				<verification type="validation">enhanced</verification>
+				<validation type="RNAConsistency">Medium consistency between antibody staining and RNA expression data</validation>
+				<validation type="literatureConformity">Consistent with extensive gene/protein characterization data</validation>
+				<image imageType="selected" description="Immunohistochemical staining of human skin shows nuclear positivity in subsets of cells.">
+					<imageUrl>https://images.proteinatlas.org/2973/ihc_selected.jpg</imageUrl>
+				</image>
+				<data>
+					<tissue organ="Gastrointestinal tract" ontologyTerms="UBERON:0001155">Colon</tissue>
+					<tissueCell>
+						<cellType>Endocrine cells</cellType>
+						<level type="staining">not detected</level>
+						<level type="intensity">negative</level>
+						<location>none</location>
+					</tissueCell>
+					<tissueCell>
+						<cellType>Endothelial cells</cellType>
+						<level type="staining">not detected</level>
+						<level type="intensity">negative</level>
+						<quantity>none</quantity>
+						<location>none</location>
+					</tissueCell>
+					<tissueCell>
+						<cellType>Enterocytes</cellType>
+						<level type="staining">medium</level>
+						<level type="intensity">strong</level>
+						<quantity>&lt;25%</quantity>
+						<location>nuclear</location>
+					</tissueCell>
+					<tissueCell>
+						<cellType>Enterocytes - Microvilli</cellType>
+						<level type="staining">not detected</level>
+						<level type="intensity">negative</level>
+						<location>none</location>
+					</tissueCell>
+					<tissueCell>
+						<cellType>Fibroblasts</cellType>
+						<level type="staining">not detected</level>
+						<level type="intensity">negative</level>
+						<location>none</location>
+					</tissueCell>
+					<tissueCell>
+						<cellType>Goblet cells</cellType>
+						<level type="staining">not detected</level>
+						<level type="intensity">negative</level>
+						<quantity>none</quantity>
+						<location>none</location>
+					</tissueCell>
+					<tissueCell>
+						<cellType>Mucosal lymphoid cells</cellType>
+						<level type="staining">not detected</level>
+						<level type="intensity">negative</level>
+						<quantity>none</quantity>
+						<location>none</location>
+					</tissueCell>
+					<tissueCell>
+						<cellType>Peripheral nerve/ganglion</cellType>
+						<level type="staining">not detected</level>
+						<level type="intensity">negative</level>
+						<quantity>none</quantity>
+						<location>none</location>
+					</tissueCell>
+					<patient>
+						<sex>Female</sex>
+						<age>61</age>
+						<patientId>1832</patientId>
+						<sample>
+							<snomedParameters>
+								<snomed tissueDescription="Normal tissue, NOS" snomedCode="M-00100"/>
+								<snomed tissueDescription="Colon" snomedCode="T-67000"/>
+							</snomedParameters>
+							<assayImage>
+								<image imageType="sampleImage">
+									<imageUrl>https://images.proteinatlas.org/2973/6986_A_9_3.jpg</imageUrl>
+								</image>
+							</assayImage>
+						</sample>
+					</patient>
+					<patient>
+						<sex>Male</sex>
+						<age>14</age>
+						<patientId>1990</patientId>
+						<sample>
+							<snomedParameters>
+								<snomed tissueDescription="Normal tissue, NOS" snomedCode="M-00100"/>
+								<snomed tissueDescription="Colon" snomedCode="T-67000"/>
+							</snomedParameters>
+							<assayImage>
+								<image imageType="sampleImage">
+									<imageUrl>https://images.proteinatlas.org/2973/6986_A_8_3.jpg</imageUrl>
+								</image>
+							</assayImage>
+						</sample>
+					</patient>
+					<patient>
+						<sex>Male</sex>
+						<age>67</age>
+						<patientId>2404</patientId>
+						<sample>
+							<snomedParameters>
+								<snomed tissueDescription="Normal tissue, NOS" snomedCode="M-00100"/>
+								<snomed tissueDescription="Smooth muscle" snomedCode="T-1X300"/>
+								<snomed tissueDescription="Colon" snomedCode="T-67000"/>
+							</snomedParameters>
+							<assayImage>
+								<image imageType="sampleImage">
+									<imageUrl>https://images.proteinatlas.org/2973/6986_A_7_3.jpg</imageUrl>
+								</image>
+							</assayImage>
+						</sample>
+					</patient>
+				</data>
+				<data>
+					<tissue organ="Proximal digestive tract" ontologyTerms="UBERON:0003343">Oral mucosa</tissue>
+					<tissueCell>
+						<cellType>Squamous epithelial cells</cellType>
+						<level type="staining">medium</level>
+						<level type="intensity">strong</level>
+						<quantity>&lt;25%</quantity>
+						<location>nuclear</location>
+					</tissueCell>
+					<patient>
+						<sex>Male</sex>
+						<age>62</age>
+						<patientId>1505</patientId>
+						<sample>
+							<snomedParameters>
+								<snomed tissueDescription="Normal tissue, NOS" snomedCode="M-00100"/>
+								<snomed tissueDescription="Oral tissue" snomedCode="T-51000"/>
+							</snomedParameters>
+							<assayImage>
+								<image imageType="sampleImage">
+									<imageUrl>https://images.proteinatlas.org/2973/6986_A_7_1.jpg</imageUrl>
+								</image>
+							</assayImage>
+						</sample>
+					</patient>
+					<patient>
+						<sex>Male</sex>
+						<age>71</age>
+						<patientId>1711</patientId>
+						<sample>
+							<snomedParameters>
+								<snomed tissueDescription="Normal tissue, NOS" snomedCode="M-00100"/>
+								<snomed tissueDescription="Squamous cell carcinoma, NOS" snomedCode="M-80703"/>
+								<snomed tissueDescription="Skeletal muscle" snomedCode="T-13000"/>
+								<snomed tissueDescription="Oral tissue" snomedCode="T-51000"/>
+								<snomed tissueDescription="Head-Neck" snomedCode="T-Y0000"/>
+							</snomedParameters>
+							<assayImage>
+								<image imageType="sampleImage">
+									<imageUrl>https://images.proteinatlas.org/2973/6986_A_9_1.jpg</imageUrl>
+								</image>
+							</assayImage>
+						</sample>
+					</patient>
+					<patient>
+						<sex>Female</sex>
+						<age>84</age>
+						<patientId>2406</patientId>
+						<sample>
+							<snomedParameters>
+								<snomed tissueDescription="Normal tissue, NOS" snomedCode="M-00100"/>
+								<snomed tissueDescription="Squamous cell carcinoma, NOS" snomedCode="M-80703"/>
+								<snomed tissueDescription="Skeletal muscle" snomedCode="T-13000"/>
+								<snomed tissueDescription="Oral tissue" snomedCode="T-51000"/>
+								<snomed tissueDescription="Head-Neck" snomedCode="T-Y0000"/>
+							</snomedParameters>
+							<assayImage>
+								<image imageType="sampleImage">
+									<imageUrl>https://images.proteinatlas.org/2973/6986_A_8_1.jpg</imageUrl>
+								</image>
+							</assayImage>
+						</sample>
+					</patient>
+				</data>
+				<data>
+					<tissue organ="Skin" ontologyTerms="UBERON:0000014,UBERON:0001003">Skin 1</tissue>
+					<tissueCell>
+						<cellType>Fibroblasts</cellType>
+						<level type="staining">not detected</level>
+						<level type="intensity">negative</level>
+						<quantity>none</quantity>
+						<location>none</location>
+					</tissueCell>
+					<tissueCell>
+						<cellType>Keratinocytes</cellType>
+						<level type="staining">not detected</level>
+						<level type="intensity">negative</level>
+						<quantity>none</quantity>
+						<location>none</location>
+					</tissueCell>
+					<tissueCell>
+						<cellType>Langerhans</cellType>
+						<level type="staining">not detected</level>
+						<level type="intensity">negative</level>
+						<quantity>none</quantity>
+						<location>none</location>
+					</tissueCell>
+					<tissueCell>
+						<cellType>Melanocytes</cellType>
+						<level type="staining">low</level>
+						<level type="intensity">moderate</level>
+						<quantity>&lt;25%</quantity>
+						<location>cytoplasmic/membranous</location>
+					</tissueCell>
+					<patient>
+						<sex>Female</sex>
+						<age>4</age>
+						<patientId>1704</patientId>
+						<sample>
+							<snomedParameters>
+								<snomed tissueDescription="Normal tissue, NOS" snomedCode="M-00100"/>
+								<snomed tissueDescription="Skin" snomedCode="T-01000"/>
+							</snomedParameters>
+							<assayImage>
+								<image imageType="sampleImage">
+									<imageUrl>https://images.proteinatlas.org/2973/6986_B_7_1.jpg</imageUrl>
+								</image>
+							</assayImage>
+						</sample>
+					</patient>
+				</data>
+				<data>
+					<tissue organ="Skin" ontologyTerms="UBERON:0000014">Skin 2</tissue>
+					<tissueCell>
+						<cellType>Epidermal cells</cellType>
+						<level type="staining">low</level>
+						<level type="intensity">moderate</level>
+						<quantity>&lt;25%</quantity>
+						<location>nuclear</location>
+					</tissueCell>
+					<patient>
+						<sex>Female</sex>
+						<age>46</age>
+						<patientId>1876</patientId>
+						<sample>
+							<snomedParameters>
+								<snomed tissueDescription="Normal tissue, NOS" snomedCode="M-00100"/>
+								<snomed tissueDescription="Anal" snomedCode="T-69000"/>
+							</snomedParameters>
+							<assayImage>
+								<image imageType="sampleImage">
+									<imageUrl>https://images.proteinatlas.org/2973/6986_B_4_8.jpg</imageUrl>
+								</image>
+							</assayImage>
+						</sample>
+					</patient>
+				</data>
+			</tissueExpression>
+			<westernBlot source="HPA" technology="WB">
+				<verification type="validation" description="Single band corresponding to the predicted size in kDa (+/-20%).">supported</verification>
+				<antibodyDilution dilution="1:500"/>
+				<image imageType="assay">
+					<imageUrl>https://v26.proteinatlas.org/images_western_blot/2973_medium.jpg</imageUrl>
+				</image>
+				<blotLanes>
+					<lane laneId="1" laneContent="Marker">
+						<weight value="229" unit="kDa"/>
+						<weight value="107" unit="kDa"/>
+						<weight value="78" unit="kDa"/>
+						<weight value="46" unit="kDa"/>
+						<weight value="31" unit="kDa"/>
+						<weight value="26" unit="kDa"/>
+						<weight value="16" unit="kDa"/>
+						<weight value="2" unit="kDa"/>
+					</lane>
+					<lane laneId="2" laneContent="RT-4"/>
+					<lane laneId="3" laneContent="U-251MG"/>
+					<lane laneId="4" laneContent="Human Plasma"/>
+					<lane laneId="5" laneContent="Liver"/>
+					<lane laneId="6" laneContent="Tonsil"/>
+				</blotLanes>
+			</westernBlot>
+		</antibody>
+		<antibody id="CAB039239" releaseVersion="7.0" releaseDate="2010-11-15" clonality="mAb">
+			<multiplexExpression source="HPA" technology="mIF">
+				<data>
+					<tissue organ="Testis" ontologyTerms="UBERON:0000473">Testis</tissue>
+					<panel name="Spermatogonia">
+						<channel number="0" color="blue">DAPI</channel>
+						<channel number="1" color="yellow">Spermatogonia 0</channel>
+						<channel number="2" color="green">Antibody</channel>
+						<channel number="3" color="red">Spermatocytes 1</channel>
+						<channel number="4" color="gray">Spermatogonia 1</channel>
+						<channel number="5" color="cyan">Spermatogonia 2-3</channel>
+						<channel number="6" color="magenta">Spermatogonia 4</channel>
+					</panel>
+					<summary type="multiplex"><![CDATA[Nuclear staining in Spermatogonia 4. Additional staining in Spermatogonia 2-3]]></summary>
+					<location type="main">spermatogonia 4</location>
+					<location type="additional">spermatogonia 2-3</location>
+					<cellType name="Spermatogonia 0" overlap="no overlap"/>
+					<cellType name="Spermatocytes 1" overlap="no overlap"/>
+					<cellType name="Spermatogonia 1" overlap="no overlap"/>
+					<cellType name="Spermatogonia 2-3" overlap="&lt;25%">
+						<location>nuclear</location>
+					</cellType>
+					<cellType name="Spermatogonia 4" overlap="&lt;25%">
+						<location>cytoplasm</location>
+					</cellType>
+					<image imageType="selected" description="Multiplex immunofluorescence staining of testis shows nuclear localization in Spermatogonia 4.">
+						<selectedChannels>2 6</selectedChannels>
+						<imageUrl>https://images.proteinatlas.org/ih_multiplex/39239/20463129_1A_2_6_1511_200x200.jpg</imageUrl>
+					</image>
+					<patient>
+						<sex>Male</sex>
+						<age>32</age>
+						<patientId>4506</patientId>
+						<image imageType="sampleImage">
+							<imageUrl channel="0">https://images.proteinatlas.org/ih_multiplex/39239/20463129_2A_0.jpg</imageUrl>
+							<imageUrl channel="1">https://images.proteinatlas.org/ih_multiplex/39239/20463129_2A_1.jpg</imageUrl>
+							<imageUrl channel="2">https://images.proteinatlas.org/ih_multiplex/39239/20463129_2A_2.jpg</imageUrl>
+							<imageUrl channel="3">https://images.proteinatlas.org/ih_multiplex/39239/20463129_2A_3.jpg</imageUrl>
+							<imageUrl channel="4">https://images.proteinatlas.org/ih_multiplex/39239/20463129_2A_4.jpg</imageUrl>
+							<imageUrl channel="5">https://images.proteinatlas.org/ih_multiplex/39239/20463129_2A_5.jpg</imageUrl>
+							<imageUrl channel="6">https://images.proteinatlas.org/ih_multiplex/39239/20463129_2A_6.jpg</imageUrl>
+						</image>
+						<image imageType="sampleImage">
+							<imageUrl channel="0">https://images.proteinatlas.org/ih_multiplex/39239/20463129_2B_0.jpg</imageUrl>
+							<imageUrl channel="1">https://images.proteinatlas.org/ih_multiplex/39239/20463129_2B_1.jpg</imageUrl>
+							<imageUrl channel="2">https://images.proteinatlas.org/ih_multiplex/39239/20463129_2B_2.jpg</imageUrl>
+							<imageUrl channel="3">https://images.proteinatlas.org/ih_multiplex/39239/20463129_2B_3.jpg</imageUrl>
+							<imageUrl channel="4">https://images.proteinatlas.org/ih_multiplex/39239/20463129_2B_4.jpg</imageUrl>
+							<imageUrl channel="5">https://images.proteinatlas.org/ih_multiplex/39239/20463129_2B_5.jpg</imageUrl>
+							<imageUrl channel="6">https://images.proteinatlas.org/ih_multiplex/39239/20463129_2B_6.jpg</imageUrl>
+						</image>
+					</patient>
+					<patient>
+						<sex>Male</sex>
+						<age>41</age>
+						<patientId>4485</patientId>
+						<image imageType="sampleImage">
+							<imageUrl channel="0">https://images.proteinatlas.org/ih_multiplex/39239/20463129_1A_0.jpg</imageUrl>
+							<imageUrl channel="1">https://images.proteinatlas.org/ih_multiplex/39239/20463129_1A_1.jpg</imageUrl>
+							<imageUrl channel="2">https://images.proteinatlas.org/ih_multiplex/39239/20463129_1A_2.jpg</imageUrl>
+							<imageUrl channel="3">https://images.proteinatlas.org/ih_multiplex/39239/20463129_1A_3.jpg</imageUrl>
+							<imageUrl channel="4">https://images.proteinatlas.org/ih_multiplex/39239/20463129_1A_4.jpg</imageUrl>
+							<imageUrl channel="5">https://images.proteinatlas.org/ih_multiplex/39239/20463129_1A_5.jpg</imageUrl>
+							<imageUrl channel="6">https://images.proteinatlas.org/ih_multiplex/39239/20463129_1A_6.jpg</imageUrl>
+						</image>
+						<image imageType="sampleImage">
+							<imageUrl channel="0">https://images.proteinatlas.org/ih_multiplex/39239/20463129_1B_0.jpg</imageUrl>
+							<imageUrl channel="1">https://images.proteinatlas.org/ih_multiplex/39239/20463129_1B_1.jpg</imageUrl>
+							<imageUrl channel="2">https://images.proteinatlas.org/ih_multiplex/39239/20463129_1B_2.jpg</imageUrl>
+							<imageUrl channel="3">https://images.proteinatlas.org/ih_multiplex/39239/20463129_1B_3.jpg</imageUrl>
+							<imageUrl channel="4">https://images.proteinatlas.org/ih_multiplex/39239/20463129_1B_4.jpg</imageUrl>
+							<imageUrl channel="5">https://images.proteinatlas.org/ih_multiplex/39239/20463129_1B_5.jpg</imageUrl>
+							<imageUrl channel="6">https://images.proteinatlas.org/ih_multiplex/39239/20463129_1B_6.jpg</imageUrl>
+						</image>
+					</patient>
+				</data>
+				<data>
+					<tissue organ="Testis" ontologyTerms="UBERON:0000473">Testis</tissue>
+					<panel name="Spermatocytes">
+						<channel number="0" color="blue">DAPI</channel>
+						<channel number="1" color="cyan">Spermatocytes 2</channel>
+						<channel number="2" color="green">Antibody</channel>
+						<channel number="3" color="red">Spermatids late</channel>
+						<channel number="4" color="gray">Spermatids early</channel>
+						<channel number="5" color="yellow">Spermatocytes 1</channel>
+						<channel number="6" color="magenta">Spermatocytes 3</channel>
+					</panel>
+					<summary type="multiplex"><![CDATA[Nuclear staining in Spermatocytes 1.]]></summary>
+					<location type="main">spermatocytes 1</location>
+					<cellType name="Spermatocytes 1" overlap="&gt;75%">
+						<location>nuclear</location>
+					</cellType>
+					<cellType name="Spermatocytes 2" overlap="no overlap"/>
+					<cellType name="Spermatocytes 3" overlap="no overlap"/>
+					<cellType name="Spermatids early" overlap="no overlap"/>
+					<cellType name="Spermatids late" overlap="no overlap"/>
+					<image imageType="selected" description="Multiplex immunofluorescence staining of testis shows nuclear localization in Spermatocytes 1.">
+						<selectedChannels>2 5</selectedChannels>
+						<imageUrl>https://images.proteinatlas.org/ih_multiplex/39239/20460579_2A_2_5_749_200x200.jpg</imageUrl>
+					</image>
+					<patient>
+						<sex>Male</sex>
+						<age>32</age>
+						<patientId>4506</patientId>
+						<image imageType="sampleImage">
+							<imageUrl channel="0">https://images.proteinatlas.org/ih_multiplex/39239/20460579_2A_0.jpg</imageUrl>
+							<imageUrl channel="1">https://images.proteinatlas.org/ih_multiplex/39239/20460579_2A_1.jpg</imageUrl>
+							<imageUrl channel="2">https://images.proteinatlas.org/ih_multiplex/39239/20460579_2A_2.jpg</imageUrl>
+							<imageUrl channel="3">https://images.proteinatlas.org/ih_multiplex/39239/20460579_2A_3.jpg</imageUrl>
+							<imageUrl channel="4">https://images.proteinatlas.org/ih_multiplex/39239/20460579_2A_4.jpg</imageUrl>
+							<imageUrl channel="5">https://images.proteinatlas.org/ih_multiplex/39239/20460579_2A_5.jpg</imageUrl>
+							<imageUrl channel="6">https://images.proteinatlas.org/ih_multiplex/39239/20460579_2A_6.jpg</imageUrl>
+						</image>
+						<image imageType="sampleImage">
+							<imageUrl channel="0">https://images.proteinatlas.org/ih_multiplex/39239/20460579_2B_0.jpg</imageUrl>
+							<imageUrl channel="1">https://images.proteinatlas.org/ih_multiplex/39239/20460579_2B_1.jpg</imageUrl>
+							<imageUrl channel="2">https://images.proteinatlas.org/ih_multiplex/39239/20460579_2B_2.jpg</imageUrl>
+							<imageUrl channel="3">https://images.proteinatlas.org/ih_multiplex/39239/20460579_2B_3.jpg</imageUrl>
+							<imageUrl channel="4">https://images.proteinatlas.org/ih_multiplex/39239/20460579_2B_4.jpg</imageUrl>
+							<imageUrl channel="5">https://images.proteinatlas.org/ih_multiplex/39239/20460579_2B_5.jpg</imageUrl>
+							<imageUrl channel="6">https://images.proteinatlas.org/ih_multiplex/39239/20460579_2B_6.jpg</imageUrl>
+						</image>
+					</patient>
+					<patient>
+						<sex>Male</sex>
+						<age>41</age>
+						<patientId>4485</patientId>
+						<image imageType="sampleImage">
+							<imageUrl channel="0">https://images.proteinatlas.org/ih_multiplex/39239/20460579_1A_0.jpg</imageUrl>
+							<imageUrl channel="1">https://images.proteinatlas.org/ih_multiplex/39239/20460579_1A_1.jpg</imageUrl>
+							<imageUrl channel="2">https://images.proteinatlas.org/ih_multiplex/39239/20460579_1A_2.jpg</imageUrl>
+							<imageUrl channel="3">https://images.proteinatlas.org/ih_multiplex/39239/20460579_1A_3.jpg</imageUrl>
+							<imageUrl channel="4">https://images.proteinatlas.org/ih_multiplex/39239/20460579_1A_4.jpg</imageUrl>
+							<imageUrl channel="5">https://images.proteinatlas.org/ih_multiplex/39239/20460579_1A_5.jpg</imageUrl>
+							<imageUrl channel="6">https://images.proteinatlas.org/ih_multiplex/39239/20460579_1A_6.jpg</imageUrl>
+						</image>
+						<image imageType="sampleImage">
+							<imageUrl channel="0">https://images.proteinatlas.org/ih_multiplex/39239/20460579_1B_0.jpg</imageUrl>
+							<imageUrl channel="1">https://images.proteinatlas.org/ih_multiplex/39239/20460579_1B_1.jpg</imageUrl>
+							<imageUrl channel="2">https://images.proteinatlas.org/ih_multiplex/39239/20460579_1B_2.jpg</imageUrl>
+							<imageUrl channel="3">https://images.proteinatlas.org/ih_multiplex/39239/20460579_1B_3.jpg</imageUrl>
+							<imageUrl channel="4">https://images.proteinatlas.org/ih_multiplex/39239/20460579_1B_4.jpg</imageUrl>
+							<imageUrl channel="5">https://images.proteinatlas.org/ih_multiplex/39239/20460579_1B_5.jpg</imageUrl>
+							<imageUrl channel="6">https://images.proteinatlas.org/ih_multiplex/39239/20460579_1B_6.jpg</imageUrl>
+						</image>
+					</patient>
+				</data>
+			</multiplexExpression>
+			<cellExpression source="HPA" technology="ICC/IF">
+				<subAssay type="human" subtype="human cell lines">
+					<verification type="validation">supported</verification>
+					<image imageType="selected" description="Immunofluorescent staining of human cell line A-431 shows localization to nucleoplasm and vesicles.">
+						<imageUrl>https://images.proteinatlas.org/39239/651_G2_2_selected.jpg</imageUrl>
+					</image>
+					<data>
+						<cellLine organ="Skin" cellosaurusID="CVCL_0037">A-431</cellLine>
+						<location GOId="GO:0005654" singleCellVariationIntensity="true">nucleoplasm</location>
+						<location GOId="GO:0043231">vesicles</location>
+						<assayImage>
+							<image imageType="sampleImage" scale="0.0801276µm/px">
+								<channel color="blue">Nucleus</channel>
+								<channel color="red">Microtubules</channel>
+								<channel color="green">Target protein</channel>
+								<channel color="yellow">ER</channel>
+								<imageUrl>https://images.proteinatlas.org/39239/651_G2_2_blue_red_green.jpg</imageUrl>
+							</image>
+							<image imageType="sampleImage" scale="0.0801276µm/px">
+								<channel color="blue">Nucleus</channel>
+								<channel color="red">Microtubules</channel>
+								<channel color="green">Target protein</channel>
+								<channel color="yellow">ER</channel>
+								<imageUrl>https://images.proteinatlas.org/39239/651_G2_3_blue_red_green.jpg</imageUrl>
+							</image>
+						</assayImage>
+					</data>
+				</subAssay>
+			</cellExpression>
+		</antibody>
+		<antibody id="HPA051244" releaseVersion="12.0" releaseDate="2013-12-05" RRID="AB_2681403" clonality="pAb">
+			<cellExpression source="HPA" technology="ICC/IF">
+				<subAssay type="human" subtype="human cell lines">
+					<verification type="validation">enhanced</verification>
+					<image imageType="selected" description="Immunofluorescent staining of human cell line A-431 shows localization to nucleoplasm.">
+						<imageUrl>https://images.proteinatlas.org/51244/799_F7_2_selected.jpg</imageUrl>
+					</image>
+					<data>
+						<cellLine organ="Skin" cellosaurusID="CVCL_0037">A-431</cellLine>
+						<location GOId="GO:0005654" singleCellVariationIntensity="true">nucleoplasm</location>
+						<assayImage>
+							<image imageType="sampleImage" scale="0.0801276µm/px">
+								<channel color="blue">Nucleus</channel>
+								<channel color="red">Microtubules</channel>
+								<channel color="green">Target protein</channel>
+								<channel color="yellow">ER</channel>
+								<imageUrl>https://images.proteinatlas.org/51244/799_F7_1_blue_red_green.jpg</imageUrl>
+							</image>
+							<image imageType="sampleImage" scale="0.0801276µm/px">
+								<channel color="blue">Nucleus</channel>
+								<channel color="red">Microtubules</channel>
+								<channel color="green">Target protein</channel>
+								<channel color="yellow">ER</channel>
+								<imageUrl>https://images.proteinatlas.org/51244/799_F7_2_blue_red_green.jpg</imageUrl>
+							</image>
+						</assayImage>
+					</data>
+					<data>
+						<cellLine organ="Mesenchymal" cellosaurusID="CVCL_0042">U2OS</cellLine>
+						<location GOId="GO:0005654" singleCellVariationIntensity="true">nucleoplasm</location>
+						<assayImage>
+							<image imageType="sampleImage" scale="0.0801145µm/px">
+								<channel color="blue">Nucleus</channel>
+								<channel color="red">Microtubules</channel>
+								<channel color="green">Target protein</channel>
+								<channel color="yellow">ER</channel>
+								<imageUrl>https://images.proteinatlas.org/51244/1957_C3_4_cr5d9b181cdfd0d_blue_red_green.jpg</imageUrl>
+							</image>
+							<image imageType="sampleImage" scale="0.0801145µm/px">
+								<channel color="blue">Nucleus</channel>
+								<channel color="red">Microtubules</channel>
+								<channel color="green">Target protein</channel>
+								<channel color="yellow">ER</channel>
+								<imageUrl>https://images.proteinatlas.org/51244/1957_C3_22_cr5d9b181cdfe4b_blue_red_green.jpg</imageUrl>
+							</image>
+						</assayImage>
+					</data>
+				</subAssay>
+				<subAssay type="sirna">
+					<verification type="validation" description="Significant downregulation &gt; 25% by one siRNA.">enhanced</verification>
+					<data>
+						<cellLine organ="Mesenchymal" cellosaurusID="CVCL_0042">U2OS</cellLine>
+						<sirna sirna="2"/>
+						<downRegulation rfi="73%" p-value="0"/>
+						<assayImage>
+							<image imageType="sampleImage" magnification="10">
+								<channel color="blue">Nucleus</channel>
+								<channel color="red">Microtubules</channel>
+								<channel color="green">Target protein</channel>
+								<channel color="yellow">ER</channel>
+								<imageUrl>https://images.proteinatlas.org/51244/si3_H5_1_blue_red_green.jpg</imageUrl>
+							</image>
+							<image imageType="sampleImage" magnification="10">
+								<channel color="blue">Nucleus</channel>
+								<channel color="red">Microtubules</channel>
+								<channel color="green">Target protein</channel>
+								<channel color="yellow">ER</channel>
+								<imageUrl>https://images.proteinatlas.org/51244/si3_H5_3_blue_red_green.jpg</imageUrl>
+							</image>
+							<image imageType="sampleImage" magnification="40">
+								<channel color="blue">Nucleus</channel>
+								<channel color="red">Microtubules</channel>
+								<channel color="green">Target protein</channel>
+								<channel color="yellow">ER</channel>
+								<imageUrl>https://images.proteinatlas.org/51244/si3_H5_5_blue_red_green.jpg</imageUrl>
+							</image>
+							<image imageType="sampleImage" magnification="40">
+								<channel color="blue">Nucleus</channel>
+								<channel color="red">Microtubules</channel>
+								<channel color="green">Target protein</channel>
+								<channel color="yellow">ER</channel>
+								<imageUrl>https://images.proteinatlas.org/51244/si3_H5_7_blue_red_green.jpg</imageUrl>
+							</image>
+						</assayImage>
+					</data>
+					<data>
+						<cellLine organ="Mesenchymal" cellosaurusID="CVCL_0042">U2OS</cellLine>
+						<sirna sirna="scrambled"/>
+						<assayImage>
+							<image imageType="sampleImage" magnification="10">
+								<channel color="blue">Nucleus</channel>
+								<channel color="red">Microtubules</channel>
+								<channel color="green">Target protein</channel>
+								<channel color="yellow">ER</channel>
+								<imageUrl>https://images.proteinatlas.org/51244/si3_H6_2_blue_red_green.jpg</imageUrl>
+							</image>
+							<image imageType="sampleImage" magnification="10">
+								<channel color="blue">Nucleus</channel>
+								<channel color="red">Microtubules</channel>
+								<channel color="green">Target protein</channel>
+								<channel color="yellow">ER</channel>
+								<imageUrl>https://images.proteinatlas.org/51244/si3_H6_3_blue_red_green.jpg</imageUrl>
+							</image>
+							<image imageType="sampleImage" magnification="40">
+								<channel color="blue">Nucleus</channel>
+								<channel color="red">Microtubules</channel>
+								<channel color="green">Target protein</channel>
+								<channel color="yellow">ER</channel>
+								<imageUrl>https://images.proteinatlas.org/51244/si3_H6_5_blue_red_green.jpg</imageUrl>
+							</image>
+							<image imageType="sampleImage" magnification="40">
+								<channel color="blue">Nucleus</channel>
+								<channel color="red">Microtubules</channel>
+								<channel color="green">Target protein</channel>
+								<channel color="yellow">ER</channel>
+								<imageUrl>https://images.proteinatlas.org/51244/si3_H6_7_blue_red_green.jpg</imageUrl>
+							</image>
+						</assayImage>
+					</data>
+				</subAssay>
+			</cellExpression>
+			<proteinArray source="HPA" technology="PA">
+				<verification type="validation" description="Pass with single peak corresponding to interaction only with its own antigen.">supported</verification>
+				<antibodyDilution dilution="1:3100"/>
+				<image imageType="assay">
+					<imageUrl>https://v26.proteinatlas.org/images_protein_array/51244_medium.png</imageUrl>
+				</image>
+			</proteinArray>
+		</antibody>
+	</entry>
+	<copyright>Copyrighted by the Human Protein Atlas, https://www.proteinatlas.org/about/licence</copyright>
+</proteinAtlas>

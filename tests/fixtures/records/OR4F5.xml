@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<proteinAtlas xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="https://v26.proteinatlas.org/download/proteinatlas.xsd" schemaVersion="3.2">
+	<entry version="26" url="https://v26.proteinatlas.org/ENSG00000186092">
+		<name>OR4F5</name>
+		<identifier id="ENSG00000186092" db="Ensembl" version="109" assembly="GRCh38.p13" gencodeVersion="43">
+			<xref id="79501" db="NCBI GeneID"/>
+		</identifier>
+		<predictedLocation>Membrane</predictedLocation>
+		<isoformExpression source="HPA" technology="RNAseq" assayType="hpaTissue">
+			<isoformCategory expression="No isoform over expression cutoff" specificity="None over expression cutoff"/>
+			<transcript id="ENST00000641515" name="OR4F5-201" specificity="Not detected"/>
+		</isoformExpression>
+		<isoformExpression source="GTEx" technology="RNAseq" assayType="gtexTissue">
+			<isoformCategory expression="No isoform over expression cutoff" specificity="None over expression cutoff"/>
+			<transcript id="ENST00000641515" name="OR4F5-201" specificity="Not detected"/>
+		</isoformExpression>
+		<evolution>
+			<orthogroup/>
+		</evolution>
+	</entry>
+	<copyright>Copyrighted by the Human Protein Atlas, https://www.proteinatlas.org/about/licence</copyright>
+</proteinAtlas>

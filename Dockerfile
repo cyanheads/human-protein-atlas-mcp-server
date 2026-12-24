@@ -143,6 +143,9 @@ COPY --from=deps /usr/src/app/node_modules ./node_modules
 COPY --from=build /usr/src/app/dist ./dist
 COPY --from=build /usr/src/app/skills ./skills
 
+# The bundled release snapshot, read on the first call, and its credit
+COPY --from=build /usr/src/app/assets ./assets
+
 # Mirror CLI (MirrorService adopters only — Tier 3, opt-in):
 # Copy your mirror lifecycle scripts and emit a runtime tsconfig so Bun resolves
 # the @/ path alias against ./dist/ rather than ./src/.
@@ -181,6 +184,7 @@ ENV MCP_TRANSPORT_TYPE="http"
 ENV MCP_SESSION_MODE="stateless"
 ENV MCP_LOG_LEVEL="info"
 ENV LOGS_DIR="/var/log/human-protein-atlas-mcp-server"
+ENV HPA_INDEX_DIR="/usr/src/app/.mirror"
 
 # Expose the port the server listens on
 EXPOSE ${MCP_HTTP_PORT}
