@@ -8,8 +8,16 @@ import { genePageUrl } from '@/mcp-server/shared/credits.js';
 import { classColumns, readClass } from '@/mcp-server/shared/gene-classes.js';
 import { geneIdentity } from '@/mcp-server/shared/schemas.js';
 import { readSecretome, SECRETOME_COLUMN } from '@/mcp-server/shared/secretome.js';
+import { describeSurvivalResults } from '@/mcp-server/shared/survival.js';
+import { describeTumorChanges } from '@/mcp-server/shared/tumor-changes.js';
 import { listOf, textOf } from '@/services/atlas/column-values.js';
 import type { SearchRow } from '@/services/atlas/types.js';
+import {
+  type Cohort,
+  readSurvival,
+  survivalCohorts,
+  type TumorChange,
+} from '@/services/cancer/gene-evidence.js';
 import type { ClassList } from '@/services/gene-search/class-filters.js';
 import { columnsOfPlace, measureAt, toPlaceValue } from '@/services/gene-search/place-values.js';
 import type { GeneSearch } from '@/services/gene-search/plan-search.js';
@@ -36,12 +44,14 @@ type ValuePlace = Place & { readonly source: LiveSource };
 
 export interface ShownFields {
   readonly classes: readonly ClassList[];
+  /** Of the cancers `prognostic` searches. Undefined without that filter. */
+  readonly cohorts?: readonly Cohort[];
   readonly places: readonly ValuePlace[];
 }
 
 /** What the filters and the sort looked at comes first, then the classes asked for. */
 export function chooseFields(
-  { classFilters, limits, sort }: GeneSearch,
+  { classFilters, limits, sort, survival }: GeneSearch,
   showClasses: readonly ClassSource[],
 ): ShownFields {
   const limited = limits.map(({ place }) => place).filter(hasValues);
@@ -57,6 +67,7 @@ export function chooseFields(
   return {
     places: distinct([...filtered, ...limited], ({ name, source }) => `${source} ${name}`),
     classes: distinct(classes, ({ amongNeurons, source }) => `${source} ${amongNeurons}`),
+    ...(survival && { cohorts: survivalCohorts(survival.cancers) }),
   };
 }
 
@@ -70,7 +81,11 @@ function distinct<T>(items: readonly T[], keyOf: (item: T) => string): T[] {
   return [...byKey.values()];
 }
 
-export const columnsToShow = ({ classes, places }: ShownFields): readonly ColumnId[] => [
+export const columnsToShow = ({
+  classes,
+  cohorts = [],
+  places,
+}: ShownFields): readonly ColumnId[] => [
   ...new Set([
     PROTEIN_CLASSES,
     MAIN_LOCATIONS,
@@ -79,15 +94,21 @@ export const columnsToShow = ({ classes, places }: ShownFields): readonly Column
     SECRETOME_COLUMN,
     ...classes.flatMap(({ amongNeurons, source }) => classColumns(source, amongNeurons)),
     ...places.flatMap(columnsOfPlace),
+    ...cohorts.map(({ column }) => column),
   ]),
 ];
 
-/** @param row Has the columns of {@link columnsToShow}. */
+/**
+ * @param row Has the columns of {@link columnsToShow}.
+ * @param changes In the cancers `tumor_protein` searches. Undefined when they weren't read.
+ * @throws {McpError} `upstream_changed` for a survival result in another form.
+ */
 export function describeGene(
   snapshot: Snapshot,
   resolved: ResolvedGene,
   row: SearchRow,
-  { classes, places }: ShownFields,
+  { classes, cohorts, places }: ShownFields,
+  changes?: readonly TumorChange[],
 ): GeneRow {
   const { inputs = [], ...identity } = geneIdentity(resolved);
   const proteinClasses = listOf(row.get(PROTEIN_CLASSES));
@@ -108,6 +129,8 @@ export function describeGene(
         unit: SOURCES[place.source].unit,
       };
     }),
+    ...(cohorts && { survival: describeSurvivalResults(readSurvival(row, cohorts).results) }),
+    ...(changes && { tumor_protein: describeTumorChanges(changes) }),
     ...(main.length > 0 && { main_locations: [...main] }),
     ...(additional.length > 0 && { additional_locations: [...additional] }),
     ...given({

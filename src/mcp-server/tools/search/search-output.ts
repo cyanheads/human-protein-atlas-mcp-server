@@ -13,6 +13,8 @@ import {
   unresolvedFields,
   valueSourceField,
 } from '@/mcp-server/shared/schemas.js';
+import { survivalResultSchema } from '@/mcp-server/shared/survival.js';
+import { tumorChangeSchema } from '@/mcp-server/shared/tumor-changes.js';
 
 const classSchema = z
   .object({
@@ -71,6 +73,18 @@ const geneSchema = z
     values: z
       .array(placeValueSchema)
       .describe('One entry for each place named in elevated_in and value_limits.'),
+    survival: z
+      .array(survivalResultSchema)
+      .optional()
+      .describe(
+        'Only with the prognostic filter: the survival results in each cancer it searched, unprognostic ones included. A cohort HPA has no result for is left out.',
+      ),
+    tumor_protein: z
+      .array(tumorChangeSchema)
+      .optional()
+      .describe(
+        'Only with the tumor_protein filter: protein in tumor against normal tissue in each cancer it searched, changes too small or too uncertain for the filter included. A cancer the protein was not measured in is left out. Absent, with a notice, when the values could not be read.',
+      ),
     main_locations: z
       .array(z.string())
       .optional()

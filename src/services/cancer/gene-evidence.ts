@@ -16,7 +16,13 @@ import type {
 } from '@/services/atlas/types.js';
 import type { CptacChange } from '@/services/index/types.js';
 import { survivalColumn } from '@/services/vocabulary/cancers.js';
-import type { ColumnId, CptacLabel, TcgaLabel } from '@/services/vocabulary/types.js';
+import type {
+  ChangeDirection,
+  ColumnId,
+  CptacLabel,
+  SurvivalSought,
+  TcgaLabel,
+} from '@/services/vocabulary/types.js';
 
 // ── Survival ────────────────────────────────────────────────────────────
 
@@ -75,6 +81,20 @@ export function readSurvival(row: SearchRow, cohorts: readonly Cohort[]): Surviv
   return { results, notTested };
 }
 
+/** The lowest p among the results a filter matches. Undefined for a gene without one. */
+export function lowestSurvivalP(
+  row: SearchRow,
+  { cancers, direction, validatedOnly }: SurvivalSought,
+): number | undefined {
+  const matched = readSurvival(row, survivalCohorts(cancers)).results.filter(
+    (result) =>
+      result.verdict === 'prognostic' &&
+      (direction === 'any' || result.direction === direction) &&
+      (!validatedOnly || result.strength === 'validated'),
+  );
+  return matched.length > 0 ? Math.min(...matched.map(({ logRankP }) => logRankP)) : undefined;
+}
+
 type Result = Omit<SurvivalResult, keyof Cohort>;
 
 function readResult(value: ColumnValue): Result {
@@ -130,6 +150,30 @@ export function readTumorChanges(
     }),
     notMeasured: labels.flatMap(({ file, label }) => (byLabel.has(file) ? [] : label)),
   };
+}
+
+/**
+ * HPA counts a protein as up or down in a tumor with an adjusted p below this and a log2
+ * fold change beyond 0.5. The largest change of a gene HPA finds is always beyond 0.5.
+ */
+const SIGNIFICANT_P = 0.05;
+
+/**
+ * How large the largest change is among the results a filter matches, whichever way it
+ * goes. Undefined for a gene without one.
+ */
+export function largestTumorChange(
+  results: readonly TumorChange[],
+  direction: ChangeDirection,
+): number | undefined {
+  const sizes = results
+    .filter(
+      ({ adjustedP, log2FoldChange }) =>
+        adjustedP < SIGNIFICANT_P &&
+        (direction === 'any' || log2FoldChange > 0 === (direction === 'up')),
+    )
+    .map(({ log2FoldChange }) => Math.abs(log2FoldChange));
+  return sizes.length > 0 ? Math.max(...sizes) : undefined;
 }
 
 // ── Tumor staining ──────────────────────────────────────────────────────

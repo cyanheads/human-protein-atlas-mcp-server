@@ -11,6 +11,7 @@ import { finishAnswer, searchEnrichment, searchTrailer } from '@/mcp-server/shar
 import {
   applyLimit,
   limitInput,
+  MAX_GENE_INPUT,
   nextOffset,
   noteOffsetPastEnd,
   numberInput,
@@ -31,6 +32,7 @@ import {
   textInput,
   unresolvedGenes,
 } from '@/mcp-server/shared/schemas.js';
+import { pageGenes } from '@/mcp-server/tools/search/page-genes.js';
 import { searchOutput } from '@/mcp-server/tools/search/search-output.js';
 import {
   chooseFields,
@@ -81,6 +83,9 @@ const FILTERS = [
 
 const DEFAULT_CLASSES: readonly ClassSource[] = ['tissue_rna', 'cell_type_rna'];
 
+const SURVIVAL_CAVEAT =
+  'HPA splits patients at the RNA level with the lowest log-rank p, so each p overstates significance, and a survival association is not a cause.';
+
 const bound = (description: string) => numberInput(z.number().optional()).describe(description);
 
 export const searchGenesTool = tool(TOOL_NAME, {
@@ -90,20 +95,25 @@ export const searchGenesTool = tool(TOOL_NAME, {
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: true },
   input: z.object({
     query: optionalText(
-      'Words that each start a word in the symbol, synonyms, or description; all must match.',
+      'Words from the symbol, synonyms, or full name, such as insulin receptor. Each must start a word there, and all must match. It reads names alone: a tissue, disease, or function goes in its own filter.',
     ),
     genes: optionalGeneListInput(
-      1000,
-      "Only these genes. Alone, it annotates the list; set limit to the list's length.",
+      MAX_GENE_INPUT,
+      "Only these genes, by symbol, synonym, Ensembl gene ID, or UniProt accession. Alone, it annotates the list; set limit to the list's length.",
     ),
     elevated_in: optionalObjectList(
       {
-        source: requiredChoice(CLASS_SOURCES, 'What the class was set among.'),
-        name: textInput('Tissue, cell type, brain region, immune cell, cell line, or cancer.'),
+        source: requiredChoice(
+          CLASS_SOURCES,
+          'Where the classes are from, such as tissue_rna for tissues, cell_type_rna for single-cell types, immune_cell_rna for sorted blood cells, or cancer_rna for tumors.',
+        ),
+        name: textInput(
+          'Tissue, cell type, brain region, immune cell, cell line, or cancer, as the source names it: liver in tissue_rna, hepatocytes in cell_type_rna.',
+        ),
         level: choice(
           CLASS_LEVELS,
           'any',
-          'any (default) is enriched, group_enriched, and enhanced together. highest means its highest value is here, elevated or not.',
+          'enriched: at least four times higher here than in any other name. group_enriched: the same for a few names together, this one among them. enhanced: at least four times the mean of all names. any (default): one of these three. highest: its highest value is here, elevated or not.',
         ),
       },
       5,
@@ -170,18 +180,18 @@ export const searchGenesTool = tool(TOOL_NAME, {
         cancer: textInput('Cancer, such as lung cancer.'),
         direction: choice(['any', 'up', 'down'], 'any', 'Default any. up means more in the tumor.'),
       },
-      'Protein that differs between tumor and normal tissue.',
+      'Protein that differs between tumor and normal tissue: by more than 0.5 in log2 fold change, with adjusted p below 0.05. Each gene then has its change in every cancer searched.',
     ),
     advanced_query: optionalQuery(
       "HPA's own search string, field:value;value AND field:value, for anything without an input here, such as chromosome:7. Commas mean OR inside a value; NOT is allowed and also returns genes HPA never tested; OR between fields is not.",
     ),
     show_classes: optionalChoiceList(
       CLASS_SOURCES,
-      'Classes to show for each gene. Default tissue_rna and cell_type_rna; sources used in filters are added.',
+      'Sources whose specificity class to show for each gene. Default tissue_rna and cell_type_rna; sources used in filters are added.',
     ),
     sort: optionalChoice(
       SORTS,
-      "value is highest first at the first place in elevated_in, else at the first value limit with a lower bound. specificity is that place's specificity score, or tissue_rna's without one. Default: value when a place is given, else relevance with query, else gene.",
+      "value is highest first at the first place in elevated_in, else at the first value limit with a lower bound. specificity is that place's specificity score, or tissue_rna's without one. survival is the lowest log-rank p that matches prognostic. tumor_protein is the largest fold change that matches the tumor_protein filter, in its direction. Default: value when a place is given, else relevance with query, else survival with prognostic, else tumor_protein with that filter, else gene.",
     ),
     limit: limitInput(
       DEFAULT_LIMIT,
@@ -321,14 +331,14 @@ export const searchGenesTool = tool(TOOL_NAME, {
       });
 
       const found = await findGenes(scope, search);
-      const page = found.genes.slice(offset, offset + limit);
+      const page = await pageGenes(scope, search, found.genes, { limit, offset });
       const shown = chooseFields(search, input.show_classes ?? DEFAULT_CLASSES);
       const rows = await readGenes(
         scope,
-        page.map(({ ensemblId }) => ensemblId),
+        page.genes.map(({ ensemblId }) => ensemblId),
         columnsToShow(shown),
       );
-      const gone = page.filter(({ ensemblId }) => !rows.has(ensemblId));
+      const gone = page.genes.filter(({ ensemblId }) => !rows.has(ensemblId));
       const resolution = dropGenes(
         asked,
         new Set([...found.dropped, ...gone.map(({ ensemblId }) => ensemblId)]),
@@ -346,22 +356,25 @@ export const searchGenesTool = tool(TOOL_NAME, {
         ...(input.location_role === 'main' && input.location === undefined
           ? ['location_role needs location, so it was not applied.']
           : []),
+        ...(search.survival && rows.size > 0 ? [SURVIVAL_CAVEAT] : []),
+        ...(page.notice && rows.size > 0 ? [page.notice] : []),
         ...(nothing?.notices ?? []),
       );
       noteOffsetPastEnd(scope, offset, total);
 
-      scope.atEnd(() =>
-        ctx.enrich({ applied_filters: search.applied, sorted_by: search.sort.sortedBy }),
-      );
-      finishAnswer(scope, creditsFor(input, shown, page.length > 0));
+      scope.atEnd(() => ctx.enrich({ applied_filters: search.applied, sorted_by: page.sortedBy }));
+      finishAnswer(scope, creditsFor(input, shown, page.genes.length > 0));
       return {
-        genes: page.flatMap((gene) => {
-          const row = rows.get(gene.ensemblId);
-          const resolved = askedFor.get(gene.ensemblId) ?? { gene, inputs: [] };
-          return row ? describeGene(snapshot, resolved, row, shown) : [];
+        genes: page.genes.flatMap((gene) => {
+          const { ensemblId } = gene;
+          const row = rows.get(ensemblId);
+          const resolved = askedFor.get(ensemblId) ?? { gene, inputs: [] };
+          return row
+            ? describeGene(snapshot, resolved, row, shown, page.changes?.get(ensemblId))
+            : [];
         }),
         total,
-        ...given({ next_offset: nextOffset(offset, page.length, found.genes.length) }),
+        ...given({ next_offset: nextOffset(offset, page.genes.length, found.genes.length) }),
         ...(found.unmeasured > 0 && { unmeasured_excluded: found.unmeasured }),
         ...(nothing &&
           nothing.filterCounts.length > 0 && {

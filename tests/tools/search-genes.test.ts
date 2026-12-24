@@ -6,8 +6,10 @@
 
 import { JsonRpcErrorCode } from '@cyanheads/mcp-ts-core/errors';
 import { describe, expect, it } from 'vitest';
+import type { ColumnValue } from '@/services/atlas/types.js';
 import { ATLAS_TABLE, atlasRow, copiesOf } from '../helpers/atlas-rows.js';
 import { BUNDLED_SNAPSHOT } from '../helpers/bundled-snapshot.js';
+import { CPTAC_TSV, cancerRow, prognostic, survivalHeader } from '../helpers/cancer-rows.js';
 import { flush, settle } from '../helpers/clock.js';
 import {
   delayed,
@@ -191,7 +193,13 @@ describe('hpa_search_genes', () => {
         'cancer_de_ms_cptac:Lung adenocarcinoma,Lung Squamous Cell Carcinoma;Upregulated',
         'chromosome:8',
       ].join(' AND ');
-      answersWith(finding({ [together]: [SLC30A8] }));
+      const survival = prognostic('unfavorable', 'validated', '5.00e-4');
+      const row = atlasRow('SLC30A8', {
+        [survivalHeader('Kidney Renal Clear Cell Carcinoma (TCGA)')]: survival,
+        [survivalHeader('Kidney Renal Clear Cell Carcinoma (validation)')]: survival,
+      });
+      answersWith(finding({ [together]: [SLC30A8] }, [row]));
+      await bench.readFiles(['cancer_cptac', CPTAC_TSV]);
       const answer = await bench.call({
         elevated_in: [{ source: 'tissue_rna', name: 'intestine', level: 'enriched' }, ISLET_CELLS],
         protein_class: ['predicted membrane proteins', 'transporters'],
@@ -221,7 +229,6 @@ describe('hpa_search_genes', () => {
           'advanced_query "chromosome:8"',
         ].join('; '),
       );
-      // The survival and tumor data are credited for the filter, although no column shows them.
       expect(answer.data.credit).toContain('doi:10.1126/science.aan2507');
       expect(answer.data.credit).toContain('CPTAC');
       expectSameSurfaces(answer);
@@ -333,6 +340,327 @@ describe('hpa_search_genes', () => {
         ['OR4F5', undefined, undefined],
       ]);
       expectSameSurfaces(answer);
+    });
+  });
+
+  describe('a search by survival', () => {
+    const LUNG = ['Lung Adenocarcinoma', 'Lung Squamous Cell Carcinoma'];
+    const cell = (cohort: string) => survivalHeader(cohort);
+    const favorable = `prognostic:${LUNG.join(',')};Favorable - potential prognostic,Favorable - validated prognostic`;
+
+    it('says in which cancer each gene matched, with its p, strongest first', async () => {
+      const albumin = cancerRow('ALB', {
+        [cell('Lung Adenocarcinoma (TCGA)')]: prognostic('favorable', 'potential', '4.10e-4'),
+        // Lower, and in the direction that was not asked for.
+        [cell('Lung Squamous Cell Carcinoma (TCGA)')]: prognostic(
+          'unfavorable',
+          'potential',
+          '1.00e-9',
+        ),
+        [cell('Lung Squamous Cell Carcinoma (validation)')]: null,
+      });
+      const cea = cancerRow('CEACAM5', {
+        [cell('Lung Squamous Cell Carcinoma (TCGA)')]: prognostic(
+          'favorable',
+          'validated',
+          '2.00e-4',
+        ),
+        [cell('Lung Squamous Cell Carcinoma (validation)')]: prognostic(
+          'favorable',
+          'validated',
+          '6.00e-6',
+        ),
+      });
+      answersWith(finding({ [favorable]: [ALB, CEACAM5] }, [albumin, cea]));
+      const answer = await bench.call({
+        prognostic: { cancer: 'lung cancer', direction: 'favorable' },
+      });
+      expect(symbolsOf(answer)).toEqual(['CEACAM5', 'ALB']);
+      expect(answer.data.sorted_by).toBe(
+        'log-rank p of the survival results that match prognostic, lowest first, then gene symbol',
+      );
+      expect(answer.data.genes[1]?.survival).toEqual([
+        {
+          cancer: 'Lung Adenocarcinoma',
+          cohort: 'tcga',
+          verdict: 'prognostic',
+          direction: 'favorable',
+          strength: 'potential',
+          log_rank_p: 0.00041,
+          log_rank_p_text: '4.10e-4',
+        },
+        {
+          cancer: 'Lung Adenocarcinoma',
+          cohort: 'validation',
+          verdict: 'unprognostic',
+          log_rank_p: 0.0756,
+          log_rank_p_text: '7.56e-2',
+        },
+        {
+          cancer: 'Lung Squamous Cell Carcinoma',
+          cohort: 'tcga',
+          verdict: 'prognostic',
+          direction: 'unfavorable',
+          strength: 'potential',
+          log_rank_p: 1e-9,
+          log_rank_p_text: '1.00e-9',
+        },
+      ]);
+      expect(answer.data.notice).toBe(
+        'HPA splits patients at the RNA level with the lowest log-rank p, so each p overstates significance, and a survival association is not a cause.',
+      );
+      expectSameSurfaces(answer);
+    });
+
+    it('ranks validated results alone when only those were asked for', async () => {
+      const validated = `prognostic:${LUNG.join(',')};Favorable - validated prognostic,Unfavorable - validated prognostic`;
+      const lung = (tcga: ColumnValue, validation: ColumnValue) => ({
+        [cell('Lung Squamous Cell Carcinoma (TCGA)')]: tcga,
+        [cell('Lung Squamous Cell Carcinoma (validation)')]: validation,
+      });
+      const albumin = cancerRow('ALB', {
+        ...lung(
+          prognostic('favorable', 'validated', '5.00e-4'),
+          prognostic('favorable', 'validated', '5.00e-4'),
+        ),
+        [cell('Lung Adenocarcinoma (TCGA)')]: prognostic('favorable', 'potential', '1.00e-9'),
+      });
+      const cea = cancerRow(
+        'CEACAM5',
+        lung(
+          prognostic('unfavorable', 'validated', '3.00e-4'),
+          prognostic('unfavorable', 'validated', '3.00e-4'),
+        ),
+      );
+      answersWith(finding({ [validated]: [ALB, CEACAM5] }, [albumin, cea]));
+      const answer = await bench.call({
+        prognostic: { cancer: 'lung cancer', validated_only: true },
+      });
+      expect(symbolsOf(answer)).toEqual(['CEACAM5', 'ALB']);
+    });
+
+    it('keeps the order of a place or a query, and shows no survival without the filter', async () => {
+      const both = `${ISLETS} AND ${favorable}`;
+      const rows = [cancerRow('ALB'), cancerRow('CEACAM5')];
+      answersWith(finding({ [both]: [ALB, CEACAM5] }, rows));
+      const placed = await bench.call({
+        elevated_in: [ISLET_CELLS],
+        prognostic: { cancer: 'lung cancer', direction: 'favorable' },
+      });
+      expect(placed.data.sorted_by).toContain('cell_type_rna value in Pancreatic islet cells');
+      expect(placed.data.genes[0]?.survival).toHaveLength(4);
+
+      const { data } = await bench.call({ genes: ['ALB'] });
+      expect(data.genes[0]).not.toHaveProperty('survival');
+    });
+  });
+
+  describe('a search by tumor protein', () => {
+    const CPTAC_URL = 'https://www.proteinatlas.org/download/tsv/cancer_cptac.tsv.zip';
+    const lungClause = (changes: string) =>
+      `cancer_de_ms_cptac:Lung adenocarcinoma,Lung Squamous Cell Carcinoma;${changes}`;
+    const UP = lungClause('Upregulated');
+    const ANY = lungClause('Upregulated,Downregulated');
+
+    /** Label, gene, p, and log2 fold change. */
+    const changesFile = (...rows: readonly (readonly [string, string, string, string])[]) =>
+      `${[
+        'Cancer\tGene\tGene name\tpval_adj\tlogFC',
+        ...rows.map(([cancer, gene, p, change]) => [cancer, gene, '', p, change].join('\t')),
+      ].join('\n')}\n`;
+    /** OR4F5 isn't in it. */
+    const LUNG = changesFile(
+      ['Lung AC', ALB, '0.001', '0.9'],
+      ['Lung SQCC', ALB, '0.2', '3'],
+      ['Lung AC', CEACAM5, '0.01', '0.6'],
+      ['Lung SQCC', CEACAM5, '0.00001', '1.4'],
+      ['Colon AC', CEACAM5, '0.00001', '5'],
+      ['Lung AC', CYP3A4, '0.02', '1.4'],
+      ['Lung SQCC', CYP3A4, '0.001', '-2.5'],
+      ['Lung AC', SLC30A8, '0.001', '-0.7'],
+      ['Lung SQCC', SLC30A8, '0.04', '0.51'],
+    );
+
+    it.each([
+      // ALB has 3 without significance, CEACAM5 5 in another cancer, and CYP3A4 a larger fall.
+      [
+        'up',
+        UP,
+        [ALB, CEACAM5, CYP3A4, OR4F5, SLC30A8],
+        ['CEACAM5', 'CYP3A4', 'ALB', 'SLC30A8', 'OR4F5'],
+        'largest rise first',
+      ],
+      [
+        'down',
+        lungClause('Downregulated'),
+        [CYP3A4, OR4F5, SLC30A8],
+        ['CYP3A4', 'SLC30A8', 'OR4F5'],
+        'largest fall first',
+      ],
+      [
+        'any',
+        ANY,
+        [ALB, CEACAM5, CYP3A4, OR4F5, SLC30A8],
+        ['CYP3A4', 'CEACAM5', 'ALB', 'SLC30A8', 'OR4F5'],
+        'largest first, up or down',
+      ],
+    ] as const)(
+      '%s puts the largest change that matches first, equal ones by symbol, and a gene without one last',
+      async (direction, clause, found, order, first) => {
+        await bench.readFiles(['cancer_cptac', LUNG]);
+        answersWith(finding({ [clause]: found }));
+        const tumor_protein = { cancer: 'lung cancer', direction };
+        const answer = await bench.call({ tumor_protein });
+        expect(symbolsOf(answer)).toEqual(order);
+        expect(answer.data.sorted_by).toBe(
+          `log2 fold change of the results that match tumor_protein, ${first}; genes without one last, then gene symbol`,
+        );
+        expect(answer.data).not.toHaveProperty('notice');
+
+        const next = await bench.call({ tumor_protein, limit: 1, offset: 1 });
+        expect(symbolsOf(next)).toEqual([order[1]]);
+        expect(next.data.next_offset).toBe(2);
+      },
+    );
+
+    it('shows the change in every cancer searched, in both parts of the answer', async () => {
+      await bench.readFiles(['cancer_cptac', CPTAC_TSV]);
+      answersWith(finding({ [ANY]: [ALB, CEACAM5, OR4F5] }));
+      const answer = await bench.call({ tumor_protein: { cancer: 'lung cancer' } });
+      expect(answer.data.genes.map(({ symbol, tumor_protein }) => [symbol, tumor_protein])).toEqual(
+        [
+          [
+            'ALB',
+            [
+              {
+                cancer: 'Lung adenocarcinoma',
+                log2_fold_change: -1.01337,
+                adjusted_p: 2.67548338772306e-29,
+                adjusted_p_text: '2.67548338772306e-29',
+              },
+              {
+                cancer: 'Lung Squamous Cell Carcinoma',
+                log2_fold_change: -1.15953,
+                adjusted_p: 1.61387320309082e-30,
+                adjusted_p_text: '1.61387320309082e-30',
+              },
+            ],
+          ],
+          [
+            'CEACAM5',
+            [
+              {
+                cancer: 'Lung adenocarcinoma',
+                log2_fold_change: 0.684313,
+                adjusted_p: 0.0171002799941248,
+                adjusted_p_text: '0.0171002799941248',
+              },
+              {
+                cancer: 'Lung Squamous Cell Carcinoma',
+                log2_fold_change: 0.38087,
+                adjusted_p: 1,
+                adjusted_p_text: '1',
+              },
+            ],
+          ],
+          ['OR4F5', []],
+        ],
+      );
+      const table = answer.text.split(
+        '## Protein in tumor against normal tissue, in the cancer filtered by\n\n',
+      )[1];
+      expect(table?.split('\n').slice(0, 6)).toEqual([
+        '| Gene | Cancer | log2 fold change | Adjusted p | p as published |',
+        '| :-- | :-- | :-- | :-- | :-- |',
+        '| ALB | Lung adenocarcinoma | -1.01337 | 2.67548338772306e-29 | 2.67548338772306e-29 |',
+        '| ALB | Lung Squamous Cell Carcinoma | -1.15953 | 1.61387320309082e-30 | 1.61387320309082e-30 |',
+        '| CEACAM5 | Lung adenocarcinoma | 0.684313 | 0.0171002799941248 | 0.0171002799941248 |',
+        '| CEACAM5 | Lung Squamous Cell Carcinoma | 0.38087 | 1 | 1 |',
+      ]);
+      expectSameSurfaces(answer);
+    });
+
+    it('ranks every gene of a long answer', async () => {
+      const ids = otherGenes(1100);
+      await bench.readFiles([
+        'cancer_cptac',
+        changesFile(
+          ...ids.map((id, index) => ['Lung AC', id, '0.001', String(1 + index / 1000)] as const),
+        ),
+      ]);
+      answersWith(finding({ [UP]: ids }, copiesOf('ALB', ids)));
+      const { data } = await bench.call({
+        tumor_protein: { cancer: 'lung cancer', direction: 'up' },
+        limit: 2,
+      });
+      expect(
+        data.genes.map(({ ensembl_id, tumor_protein }) => [
+          ensembl_id,
+          tumor_protein?.[0]?.log2_fold_change,
+        ]),
+      ).toEqual([
+        [ids[1099], 2.099],
+        [ids[1098], 2.098],
+      ]);
+      expect(data.total).toBe(1100);
+    });
+
+    it('keeps the order of a place or of survival, and shows the changes with the filter alone', async () => {
+      await bench.readFiles(['cancer_cptac', LUNG]);
+      const survival =
+        'prognostic:Lung Adenocarcinoma,Lung Squamous Cell Carcinoma;Favorable - potential prognostic,Favorable - validated prognostic';
+      answersWith(
+        finding(
+          { [`${ISLETS} AND ${UP}`]: [ALB, CEACAM5], [`${survival} AND ${UP}`]: [ALB, CEACAM5] },
+          [cancerRow('ALB'), cancerRow('CEACAM5')],
+        ),
+      );
+      const tumor_protein = { cancer: 'lung cancer', direction: 'up' } as const;
+      const placed = await bench.call({ elevated_in: [ISLET_CELLS], tumor_protein });
+      expect(placed.data.sorted_by).toContain('cell_type_rna value in Pancreatic islet cells');
+      expect(placed.data.genes[0]?.tumor_protein).toHaveLength(2);
+      const surviving = await bench.call({
+        prognostic: { cancer: 'lung cancer', direction: 'favorable' },
+        tumor_protein,
+      });
+      expect(surviving.data.sorted_by).toContain('log-rank p');
+      expect(surviving.data.genes[0]?.tumor_protein).toHaveLength(2);
+
+      const { data } = await bench.call({ genes: ['ALB'] });
+      expect(data.genes[0]).not.toHaveProperty('tumor_protein');
+    });
+
+    describe('without its file', () => {
+      const input = { tumor_protein: { cancer: 'lung cancer', direction: 'up' } } as const;
+
+      it.each([
+        ['is still loading', hangs, 'in 10 seconds'],
+        ['could not be loaded', fails(404), 'in 60 seconds'],
+      ])('is by symbol while it %s, and says so', async (state, reply, when) => {
+        atlas.on(CPTAC_URL, reply);
+        answersWith(finding({ [UP]: [SLC30A8, CEACAM5, ALB] }));
+        const answer = answered(await bench.runWithDownload(input, CPTAC_URL)) as Answer;
+        expect(symbolsOf(answer)).toEqual(['ALB', 'CEACAM5', 'SLC30A8']);
+        expect(answer.data.sorted_by).toBe('gene symbol, A to Z');
+        expect(answer.data.notice).toBe(
+          `HPA's file of tumor protein changes ${state}, so these rows lack tumor_protein and are sorted by gene symbol, not by the largest change. Repeat the call ${when} for that order. Pages in different orders do not fit together: compare sorted_by.`,
+        );
+        for (const gene of answer.data.genes) expect(gene).not.toHaveProperty('tumor_protein');
+        expectSameSurfaces(answer);
+      });
+
+      it('keeps an order that does not need it', async () => {
+        atlas.on(CPTAC_URL, fails(404));
+        answersWith(finding({ [UP]: [CEACAM5, ALB] }));
+        const answer = answered(
+          await bench.runWithDownload({ ...input, sort: 'specificity' }, CPTAC_URL),
+        ) as Answer;
+        expect(symbolsOf(answer)).toEqual(['ALB', 'CEACAM5']);
+        expect(answer.data.sorted_by).toContain('tissue_rna specificity score');
+        expect(answer.data.notice).toBe(
+          "HPA's file of tumor protein changes could not be loaded, so these rows lack tumor_protein. Repeat the call in 60 seconds to get it.",
+        );
+      });
     });
   });
 
@@ -753,6 +1081,11 @@ describe('hpa_search_genes', () => {
         'sort value needs a place in elevated_in or value_limits, so genes are sorted by symbol.',
       ],
       [{ sort: 'relevance' }, 'sort relevance needs query, so genes are sorted by symbol.'],
+      [{ sort: 'survival' }, 'sort survival needs prognostic, so genes are sorted by symbol.'],
+      [
+        { sort: 'tumor_protein' },
+        'sort tumor_protein needs the tumor_protein filter, so genes are sorted by symbol.',
+      ],
     ] as const)('falls back to symbols for %o, and says so', async (sort, notice) => {
       answersWith(finding());
       const { data } = await bench.call({ genes, ...sort });
@@ -1446,5 +1779,41 @@ describe('hpa_search_genes on a release newer than its multiplex names', () => {
       'No gene matches stained_cell_type "Beta cells" in "Pancreas" at all. Drop it. Multiplex names are from release 26.0 and HPA now serves 27.0, so this one may have changed.',
     );
     expectSameSurfaces(answer);
+  });
+});
+
+describe('hpa_search_genes with bundled dependent advanced_query options on a newer release', () => {
+  const bench = useSearch();
+
+  it('rewrites ce_enriched skipped cell type to Any and warns on zero hits or misses on a newer release', async () => {
+    const rewritten = 'ce_enriched:Liver;Any;Very high';
+    bench.atlas.on(SEARCH_URL, finding({ [rewritten]: [ALB] }));
+    const hit = await bench.call({ advanced_query: 'ce_enriched:Liver;Very high' });
+    expect(symbolsOf(hit)).toEqual(['ALB']);
+    expect(hit.data.applied_filters).toBe(`advanced_query "${rewritten}"`);
+    expect(hit.data.notice).toBeUndefined();
+    expectSameSurfaces(hit);
+
+    bench.publish(SAVED_RELEASE);
+    const zeroSearch = 'protein_class:Enzymes;Oxidoreductases';
+    bench.atlas.on(SEARCH_URL, finding({ [zeroSearch]: [] }));
+    const zero = answered(
+      await finishOnNewRelease(
+        bench.atlas,
+        SAVED_RELEASE.version,
+        bench.start({ advanced_query: zeroSearch }),
+      ),
+    ) as Answer;
+    expect(zero.data.total).toBe(0);
+    expect(zero.data.notice).toContain(
+      'Dependent search values are from release 26.0 and HPA now serves 27.0, so this one may have changed.',
+    );
+    expectSameSurfaces(zero);
+
+    const miss = await bench.fail({ advanced_query: 'protein_class:Enzymes;NotASubclass' });
+    expect(miss.reason).toBe('bad_query');
+    expect(miss.message).toContain(
+      'Dependent search values are from release 26.0 and HPA now serves 27.0, so this one may have changed.',
+    );
   });
 });

@@ -5,7 +5,13 @@
  */
 
 import { buildClauses } from '@/services/vocabulary/query-clauses.js';
-import type { Clause, SearchFilters, Snapshot } from '@/services/vocabulary/types.js';
+import type {
+  Clause,
+  SearchFilters,
+  Snapshot,
+  SurvivalSought,
+  TumorChangeSought,
+} from '@/services/vocabulary/types.js';
 import { given } from '@/utils/given.js';
 import { type ClassFilter, readClassFilters } from './class-filters.js';
 import { planSort, type Sort, type SortPlan } from './sort-plan.js';
@@ -44,6 +50,10 @@ export interface GeneSearch {
     readonly text: string;
   };
   readonly sort: SortPlan;
+  /** What `prognostic` looks for. */
+  readonly survival?: SurvivalSought;
+  /** What `tumor_protein` looks for. */
+  readonly tumorProtein?: TumorChangeSought;
 }
 
 export interface LocalFilter {
@@ -85,6 +95,8 @@ export function planSearch(snapshot: Snapshot, request: SearchRequest): GeneSear
   });
   const classFilters = readClassFilters(clauses, filters);
   const limits = readLimits(snapshot, request.limits ?? []);
+  const survival = clauses.find((clause) => clause.survival)?.survival;
+  const tumorProtein = clauses.find((clause) => clause.tumorProtein)?.tumorProtein;
   return {
     applied: [
       ...local.map(({ applied }) => applied),
@@ -104,7 +116,11 @@ export function planSearch(snapshot: Snapshot, request: SearchRequest): GeneSear
       hasQuery: query !== undefined,
       // A gene is wanted for where it is high, not for how close it comes to a ceiling.
       limitPlace: (limits.find(({ lowest }) => lowest !== undefined) ?? limits[0])?.place,
+      survival,
+      tumorProtein,
     }),
+    ...(survival && { survival }),
+    ...(tumorProtein && { tumorProtein }),
   };
 }
 

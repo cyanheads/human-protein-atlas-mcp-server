@@ -32,7 +32,7 @@ export interface FoundGenes {
   readonly clauseMatches?: number;
   /** Ensembl IDs that were asked for and that HPA no longer holds. */
   readonly dropped: ReadonlySet<string>;
-  /** Every match, in order. */
+  /** Every match, in order. By symbol when the order is one of `tumor_protein`. */
   readonly genes: readonly GeneEntry[];
   /** Candidates that HPA didn't measure at a place with a limit. */
   readonly unmeasured: number;

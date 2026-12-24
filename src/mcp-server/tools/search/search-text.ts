@@ -1,11 +1,13 @@
 /**
- * @fileoverview A gene search as Markdown. Places and classes have a table each, with
- * a row for each gene and name, so 1,000 genes read like one.
+ * @fileoverview A gene search as Markdown. Places, survival results, tumor protein, and
+ * classes have a table each, with a row for each gene and name, so 1,000 genes read like one.
  * @module mcp-server/tools/search/search-text
  */
 
 import { geneLabels, unresolvedTables } from '@/mcp-server/shared/gene-tables.js';
 import { facts, link, sections, table, titled } from '@/mcp-server/shared/render.js';
+import { survivalTable } from '@/mcp-server/shared/survival.js';
+import { tumorChangesTable } from '@/mcp-server/shared/tumor-changes.js';
 import type { SearchOutput } from './search-output.js';
 
 export function renderSearch(result: SearchOutput): string {
@@ -67,6 +69,24 @@ export function renderSearch(result: SearchOutput): string {
             level,
             unit,
           ]),
+        ),
+      ),
+    ),
+    titled(
+      2,
+      'Survival in the cancer filtered by',
+      survivalTable(
+        genes.flatMap((gene) =>
+          (gene.survival ?? []).map((result) => [label(gene), result] as const),
+        ),
+      ),
+    ),
+    titled(
+      2,
+      'Protein in tumor against normal tissue, in the cancer filtered by',
+      tumorChangesTable(
+        genes.flatMap((gene) =>
+          (gene.tumor_protein ?? []).map((change) => [label(gene), change] as const),
         ),
       ),
     ),
