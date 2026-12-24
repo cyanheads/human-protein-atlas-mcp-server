@@ -33,7 +33,14 @@ vi.mock('node:fs/promises', async (importOriginal) => ({
 }));
 
 const RELEASE = { version: '26.0', date: '2026-11-11' };
-const OPTIONS_URL = 'https://www.proteinatlas.org/search_ajax.php?field=multiplex_tissue&input=';
+const AJAX_URL = 'https://www.proteinatlas.org/search_ajax.php';
+
+const ajaxUrl = (field: string, query: Record<string, string>) => {
+  const search = Object.entries({ field, ...query })
+    .map(([name, value]) => `${name}=${encodeURIComponent(value)}`)
+    .join('&');
+  return `${AJAX_URL}?${search}`;
+};
 
 const atlas = useFakeAtlas();
 let printed: string[] = [];
@@ -44,16 +51,147 @@ beforeEach(() => {
   vi.spyOn(console, 'log').mockImplementation((line: string) => void printed.push(line));
   serve({});
   atlas
-    .on(`${OPTIONS_URL}multiplex_panel&term=Kidney`, sends(options('Any', 'Kidney')))
+    // multiplex_tissue: 2 panels + 3 tissues = 5 requests
     .on(
-      `${OPTIONS_URL}multiplex_panel&term=Ciliated%20cells`,
+      ajaxUrl('multiplex_tissue', { input: 'multiplex_panel', term: 'Kidney' }),
+      sends(options('Any', 'Kidney')),
+    )
+    .on(
+      ajaxUrl('multiplex_tissue', { input: 'multiplex_panel', term: 'Ciliated cells' }),
       sends(options('Any', 'Bronchus', 'Fallopian tube')),
     )
-    .on(cellTypesUrl('Kidney', 'Kidney'), sends(options('Any', 'Podocytes', 'Endothelia')))
-    .on(cellTypesUrl('Bronchus', 'Ciliated%20cells'), sends(options('Any', 'Cytoplasm')))
     .on(
-      cellTypesUrl('Fallopian%20tube', 'Ciliated%20cells'),
+      ajaxUrl('multiplex_tissue', {
+        input: 'multiplex_tissue_select',
+        term: 'Kidney',
+        parentField: 'multiplex_panel',
+        parentValue: 'Kidney',
+      }),
+      sends(options('Any', 'Podocytes', 'Endothelia')),
+    )
+    .on(
+      ajaxUrl('multiplex_tissue', {
+        input: 'multiplex_tissue_select',
+        term: 'Bronchus',
+        parentField: 'multiplex_panel',
+        parentValue: 'Ciliated cells',
+      }),
+      sends(options('Any', 'Cytoplasm')),
+    )
+    .on(
+      ajaxUrl('multiplex_tissue', {
+        input: 'multiplex_tissue_select',
+        term: 'Fallopian tube',
+        parentField: 'multiplex_panel',
+        parentValue: 'Ciliated cells',
+      }),
       sends(options('Any', 'Cilia rootlet', 'Cytoplasm')),
+    )
+    // protein_class: 2 classes (1 empty, 1 with subclasses) = 2 requests
+    .on(ajaxUrl('protein_class', { input: 'main_class', term: 'Biomarker genes' }), sends(''))
+    .on(
+      ajaxUrl('protein_class', { input: 'main_class', term: 'Enzymes' }),
+      sends(options('Any', 'ENZYME proteins', 'Oxidoreductases')),
+    )
+    // normal_expression: 3 tissues + 4 unique cells = 7 requests
+    .on(
+      ajaxUrl('normal_expression', { input: 'normal_tissue', term: 'Any' }),
+      sends(
+        options('Any', 'Hepatocytes', 'Enterocytes - Gradient', 'Enterocytes - Organelle pattern'),
+      ),
+    )
+    .on(
+      ajaxUrl('normal_expression', { input: 'normal_tissue', term: 'Liver' }),
+      sends(options('Any', 'Hepatocytes')),
+    )
+    .on(
+      ajaxUrl('normal_expression', { input: 'normal_tissue', term: 'Colon' }),
+      sends(options('Any', 'Enterocytes - Gradient', 'Enterocytes - Organelle pattern')),
+    )
+    .on(
+      ajaxUrl('normal_expression', {
+        input: 'normal_cell',
+        term: 'Any',
+        parentField: 'normal_tissue',
+        parentValue: 'Any',
+      }),
+      sends(options('Descending', 'Ascending', 'Not detected', 'Low', 'Medium', 'High')),
+    )
+    .on(
+      ajaxUrl('normal_expression', {
+        input: 'normal_cell',
+        term: 'Hepatocytes',
+        parentField: 'normal_tissue',
+        parentValue: 'Liver',
+      }),
+      sends(options('Not detected', 'Low', 'Medium', 'High')),
+    )
+    .on(
+      ajaxUrl('normal_expression', {
+        input: 'normal_cell',
+        term: 'Enterocytes - Gradient',
+        parentField: 'normal_tissue',
+        parentValue: 'Colon',
+      }),
+      sends(options('Descending', 'Ascending')),
+    )
+    .on(
+      ajaxUrl('normal_expression', {
+        input: 'normal_cell',
+        term: 'Enterocytes - Organelle pattern',
+        parentField: 'normal_tissue',
+        parentValue: 'Colon',
+      }),
+      sends(options('No', 'Yes')),
+    )
+    // ce_enriched: 1 tissue + 1 score probe = 2 requests
+    .on(
+      ajaxUrl('ce_enriched', { input: 'ce_tissue', term: 'Liver' }),
+      sends(options('Hepatocytes_1', 'Hepatocytes_2')),
+    )
+    .on(
+      ajaxUrl('ce_enriched', {
+        input: 'ce_cell',
+        term: 'Hepatocytes_1',
+        parentField: 'ce_tissue',
+        parentValue: 'Liver',
+      }),
+      sends(options('Very high', 'High', 'Moderate')),
+    )
+    // st_niche_category: 2 regions + 1 category probe = 3 requests
+    .on(
+      ajaxUrl('st_niche_category', { input: 'st_niche_category_region', term: 'Any' }),
+      sends(options('Any')),
+    )
+    .on(
+      ajaxUrl('st_niche_category', { input: 'st_niche_category_region', term: 'Hippocampus' }),
+      sends(options('Any', 'CA1', 'Neuronal 2  (interneuron)')),
+    )
+    .on(
+      ajaxUrl('st_niche_category', {
+        input: 'st_niche_category_niche',
+        term: 'CA1',
+        parentField: 'st_niche_category_region',
+        parentValue: 'Hippocampus',
+      }),
+      sends(
+        options(
+          'Not detected',
+          'Niche enriched',
+          'Group enriched',
+          'Niche enhanced',
+          'Low niche specificity',
+        ),
+      ),
+    )
+    // conservation_category & conservation_overlap: Brain runs = 2 requests
+    .on(
+      ajaxUrl('conservation_category', { input: 'conservation_category_run', term: 'Brain' }),
+      sends(options('Complete conservation (Region elevated)', 'Unassessed')),
+    )
+    .on(
+      ajaxUrl('conservation_overlap', { input: 'conservation_overlap_run', term: 'Brain' }),
+      sends(options('Complete overlap (Region elevated)', 'Unclassified')),
     );
 });
 
@@ -64,7 +202,12 @@ afterEach(() => {
 const options = (...names: string[]) => names.map((name) => `<option>${name}</option>`).join('');
 
 const cellTypesUrl = (tissue: string, panel: string) =>
-  `${OPTIONS_URL}multiplex_tissue_select&term=${tissue}&parentField=multiplex_panel&parentValue=${panel}`;
+  ajaxUrl('multiplex_tissue', {
+    input: 'multiplex_tissue_select',
+    term: tissue,
+    parentField: 'multiplex_panel',
+    parentValue: panel,
+  });
 
 const PANELS: SearchField = {
   name: 'multiplex_tissue',
@@ -74,6 +217,71 @@ const PANELS: SearchField = {
     { label: 'Main location', multiple: true },
   ],
 };
+
+const COMPACT_DEPENDENT_FIELDS: readonly SearchField[] = [
+  {
+    name: 'protein_class',
+    slots: [
+      { label: 'Class', multiple: false, values: ['Biomarker genes', 'Enzymes'] },
+      { label: 'Subclass', multiple: false },
+    ],
+  },
+  {
+    name: 'normal_expression',
+    slots: [
+      { label: 'Tissue', multiple: false, values: ['Any', 'Liver', 'Colon'] },
+      { label: 'Cell type', multiple: false },
+      { label: 'Expression', multiple: true },
+    ],
+  },
+  {
+    name: 'ce_enriched',
+    slots: [
+      { label: 'Tissue', multiple: false, values: ['Liver'] },
+      { label: 'Cell type', multiple: true },
+      { label: 'Enrichment', multiple: true },
+    ],
+  },
+  {
+    name: 'st_niche_category',
+    slots: [
+      { label: 'Region', multiple: false, values: ['Any', 'Hippocampus'] },
+      { label: 'Niche', multiple: false },
+      { label: 'Category', multiple: true },
+    ],
+  },
+  {
+    name: 'conservation_category',
+    slots: [
+      { label: 'Data', multiple: false, values: ['Tissue', 'Brain'] },
+      {
+        label: 'Category',
+        multiple: true,
+        values: ['Complete conservation (Tissue elevated)', 'Unassessed'],
+      },
+    ],
+  },
+  {
+    name: 'conservation_overlap',
+    slots: [
+      { label: 'Data', multiple: false, values: ['Tissue', 'Brain'] },
+      { label: 'Species', multiple: true, values: ['Any', 'Mouse'] },
+      {
+        label: 'Category',
+        multiple: true,
+        values: ['Complete overlap (Tissue elevated)', 'Unclassified'],
+      },
+    ],
+  },
+];
+
+const REPLACED = new Set(COMPACT_DEPENDENT_FIELDS.map(({ name }) => name));
+
+const DEFAULT_FIELDS: readonly SearchField[] = [
+  ...Array.from(TEST_SNAPSHOT.fields.values()).filter(({ name }) => !REPLACED.has(name)),
+  ...COMPACT_DEPENDENT_FIELDS,
+  PANELS,
+];
 
 const cohortColumn = (cancer: string) =>
   [
@@ -100,7 +308,7 @@ const COLUMNS: Snapshot['columns'] = new Map([
 
 const serve = ({
   columns = COLUMNS,
-  fields = [...TEST_SNAPSHOT.fields.values(), PANELS],
+  fields = DEFAULT_FIELDS,
 }: {
   columns?: Snapshot['columns'];
   fields?: readonly SearchField[];
@@ -133,17 +341,16 @@ const archiveWritten = (): Uint8Array => {
 };
 
 describe('the build script', () => {
-  it('writes the snapshot of the release that HPA serves, and its credits', async () => {
+  it('writes the snapshot of the release that HPA serves, with dependent options and credits', async () => {
     await run();
     expect([...written.keys()]).toEqual(['assets/snapshot.json.gz', 'assets/NOTICE.md']);
 
     const text = gunzipSync(archiveWritten()).toString('utf8');
-    const { genes, multiplexRelease, multiplexTissues, release } = await decodeSnapshot(
-      text,
-      'bundled',
-    );
+    const { dependentOptionsRelease, fields, genes, multiplexRelease, multiplexTissues, release } =
+      await decodeSnapshot(text, 'bundled');
     expect(release).toEqual(RELEASE);
     expect(multiplexRelease).toEqual(RELEASE);
+    expect(dependentOptionsRelease).toEqual(RELEASE);
     expect([...genes.values()].map(({ symbol }) => symbol)).toContain('SLC30A8');
     expect(multiplexTissues).toEqual([
       { panel: 'Ciliated cells', tissue: 'Bronchus', cellTypes: ['Cytoplasm'] },
@@ -155,17 +362,61 @@ describe('the build script', () => {
       { panel: 'Kidney', tissue: 'Kidney', cellTypes: ['Podocytes', 'Endothelia'] },
     ]);
 
+    expect(
+      fields.get('protein_class')?.slots[1]?.dependent?.byParent.get('Biomarker genes'),
+    ).toEqual([]);
+    expect(fields.get('protein_class')?.slots[1]?.dependent?.byParent.get('Enzymes')).toEqual([
+      'Any',
+      'ENZYME proteins',
+      'Oxidoreductases',
+    ]);
+    expect(
+      fields.get('normal_expression')?.slots[2]?.dependent?.byParent.get('Enterocytes - Gradient'),
+    ).toEqual(['Descending', 'Ascending']);
+    expect(
+      fields
+        .get('normal_expression')
+        ?.slots[2]?.dependent?.byParent.get('Enterocytes - Organelle pattern'),
+    ).toEqual(['No', 'Yes']);
+    expect(fields.get('normal_expression')?.slots[2]?.dependent?.byParent.get('Any')).toEqual([
+      'Descending',
+      'Ascending',
+      'Not detected',
+      'Low',
+      'Medium',
+      'High',
+    ]);
+    expect(fields.get('ce_enriched')?.slots[1]?.dependent?.byParent.get('Liver')).toEqual([
+      'Hepatocytes_1',
+      'Hepatocytes_2',
+    ]);
+    expect(fields.get('ce_enriched')?.slots[2]?.values).toEqual(['Very high', 'High', 'Moderate']);
+    expect(
+      fields.get('st_niche_category')?.slots[1]?.dependent?.byParent.get('Hippocampus'),
+    ).toContain('Neuronal 2  (interneuron)');
+    expect(fields.get('conservation_category')?.slots[1]?.dependent?.byParent.get('Brain')).toEqual(
+      ['Complete conservation (Region elevated)', 'Unassessed'],
+    );
+    expect(fields.get('conservation_overlap')?.slots[2]?.dependent?.parents).toEqual([0]);
+    expect(fields.get('conservation_overlap')?.slots[2]?.dependent?.byParent.get('Brain')).toEqual([
+      'Complete overlap (Region elevated)',
+      'Unclassified',
+    ]);
+
     const notice = written.get('assets/NOTICE.md');
     expect(notice).toContain('release 26.0 of 2026-11-11: https://v26.proteinatlas.org.');
     expect(notice).toContain('CC BY 4.0');
     expect(notice).toContain('antibody IDs of 7 genes');
+    expect(notice).toContain('dependent search-form option lists');
     expect(printed.join('\n')).toContain('Release 26.0 of 2026-11-11, ');
   });
 
   it('sends its requests one after another, a second apart', async () => {
     await run();
-    // Three downloads, two panels, and three tissues.
-    expect(atlas.times.map((time) => Math.round(time / 1000))).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    // 3 downloads + 5 multiplex + 2 protein_class + 7 normal_expression + 2 ce_enriched + 3 st_niche + 2 conservation = 24
+    expect(atlas.times.map((time) => Math.round(time / 1000))).toEqual(
+      Array.from({ length: 24 }, (_, second) => second),
+    );
   });
 
   it('writes the same bytes from the same sources, whenever and wherever it runs', async () => {
@@ -200,7 +451,7 @@ describe('a release that disagrees with the tables written by hand', () => {
   });
 
   it('is not written when a label is gone from the form', async () => {
-    const fields = Array.from(TEST_SNAPSHOT.fields.values(), (field) =>
+    const fields = DEFAULT_FIELDS.map((field) =>
       field.name === 'cancer_de_ms_cptac'
         ? {
             ...field,
@@ -211,7 +462,7 @@ describe('a release that disagrees with the tables written by hand', () => {
           }
         : field,
     );
-    serve({ fields: [...fields, PANELS] });
+    serve({ fields });
     await expect(run()).rejects.toThrow(
       'HPA no longer lists cancer_de_ms_cptac:Glioblastoma multiforme.',
     );
@@ -219,8 +470,14 @@ describe('a release that disagrees with the tables written by hand', () => {
   });
 
   it('is not written without multiplex names', async () => {
-    serve({ fields: [...TEST_SNAPSHOT.fields.values()] });
+    serve({ fields: DEFAULT_FIELDS.filter(({ name }) => name !== 'multiplex_tissue') });
     await expect(run()).rejects.toThrow("HPA's search form lists no multiplex panel.");
+    expect(written.size).toBe(0);
+  });
+
+  it('is not written when a required dependent option list is empty', async () => {
+    atlas.on(ajaxUrl('ce_enriched', { input: 'ce_tissue', term: 'Liver' }), sends(''));
+    await expect(run()).rejects.toThrow("HPA's search form returned no options for ce_enriched");
     expect(written.size).toBe(0);
   });
 

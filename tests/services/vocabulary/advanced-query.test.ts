@@ -115,12 +115,57 @@ describe('a value that holds a separator', () => {
 });
 
 describe('every listed value of every field', () => {
+  const FIELDS_REQUIRING_LATER_SLOT = new Set([
+    'uniprot_keyword',
+    'normal_expression',
+    'st_niche_category',
+    'conservation_category',
+    'conservation_overlap',
+  ]);
+
   it('is accepted, and sent as it is listed', () => {
-    const changed = Array.from(snapshot.fields.values()).flatMap(({ name, slots }) =>
-      slots.flatMap(({ values = [] }) =>
-        values.map((value) => `${name}:${value}`).filter((query) => textsOf(query)[0] !== query),
-      ),
-    );
+    const changed: string[] = [];
+    for (const { name, slots } of snapshot.fields.values()) {
+      if (FIELDS_REQUIRING_LATER_SLOT.has(name)) continue;
+      for (const [slotIndex, { values = [] }] of slots.entries()) {
+        for (const value of values) {
+          const query =
+            name === 'ce_enriched' && slotIndex === 2
+              ? `${name}:Liver;Any;${value}`
+              : `${name}:${value}`;
+          if (textsOf(query)[0] !== query) changed.push(query);
+        }
+      }
+    }
+    expect(changed).toEqual([]);
+  });
+
+  it('accepts every dependent value under its parent and sends it as listed', () => {
+    const changed: string[] = [];
+    for (const { name, slots } of snapshot.fields.values()) {
+      for (const [slotIndex, slot] of slots.entries()) {
+        if (!slot.dependent) continue;
+        for (const [parent, list] of slot.dependent.byParent) {
+          for (const value of list) {
+            let query: string;
+            if (name === 'normal_expression' && slotIndex === 1) {
+              if (parent === 'Any' && value === 'Any') continue;
+              const level = slots[2]?.dependent?.byParent.get(value)?.[0] ?? 'High';
+              query = `${name}:${parent};${value};${level}`;
+            } else if (name === 'normal_expression' && slotIndex === 2) {
+              query = `${name}:Any;${parent};${value}`;
+            } else if (name === 'st_niche_category' && slotIndex === 1) {
+              query = `${name}:${parent};${value};Niche enriched`;
+            } else if (name === 'conservation_overlap' && slotIndex === 2) {
+              query = `${name}:${parent};Any;${value}`;
+            } else {
+              query = `${name}:${parent};${value}`;
+            }
+            if (textsOf(query)[0] !== query) changed.push(query);
+          }
+        }
+      }
+    }
     expect(changed).toEqual([]);
   });
 });
@@ -298,19 +343,27 @@ describe('a value of a field that takes any text', () => {
     expect(unchecked).toEqual([{ field: 'gene_name', value: 'abC-1' }]);
   });
 
-  it('is only the open part of a field that lists the others', () => {
+  it.each(['all', 'gene_name', 'external_id', 'ihc_patient_id', 'interaction'])(
+    'stays unchecked for free-text field %s',
+    (field) => {
+      const { clauses, unchecked } = parseAdvancedQuery(snapshot, `${field}:abC-1`);
+      expect(clauses[0]?.text).toBe(`${field}:abC-1`);
+      expect(clauses[0]?.notice).toBe(
+        `${field} takes any text here, so "abC-1" was not checked. HPA answers a value it doesn't know with no genes.`,
+      );
+      expect(unchecked).toEqual([{ field, value: 'abC-1' }]);
+    },
+  );
+
+  it('normalizes checked dependent parts without an unchecked notice', () => {
     const { clauses, unchecked } = parseAdvancedQuery(
       snapshot,
-      'normal_expression:liver;hepatocytes;High',
+      'normal_expression:liver;hepatocytes;high',
     );
-    expect(clauses[0]?.text).toBe('normal_expression:Liver;hepatocytes;High');
-    expect(clauses[0]?.notice).toBe(
-      'normal_expression takes any text here, so "hepatocytes" and "High" were not checked. HPA answers a value it doesn\'t know with no genes.',
-    );
-    expect(unchecked).toEqual([
-      { field: 'normal_expression', value: 'hepatocytes' },
-      { field: 'normal_expression', value: 'High' },
-    ]);
+    expect(clauses[0]?.text).toBe('normal_expression:Liver;Hepatocytes;High');
+    expect(clauses[0]?.notice).toBeUndefined();
+    expect(clauses[0]?.usesBundledOptions).toBe(true);
+    expect(unchecked).toEqual([]);
   });
 
   it('can hold a comma, a colon, and a lower-case joiner', () => {
@@ -348,18 +401,17 @@ describe('a blank value or part', () => {
     expect(textsOf(query)).toEqual([text]);
   });
 
-  it('is never named as a value that was not checked', () => {
+  it('skips a blank middle part and still checks the later part', () => {
     expect(parseAdvancedQuery(snapshot, 'normal_expression:liver;;High')).toEqual({
       clauses: [
         {
           filter: 'advanced_query',
           text: 'normal_expression:Liver;High',
           applied: 'advanced_query "normal_expression:Liver;High"',
-          notice:
-            'normal_expression takes any text here, so "High" was not checked. HPA answers a value it doesn\'t know with no genes.',
+          usesBundledOptions: true,
         },
       ],
-      unchecked: [{ field: 'normal_expression', value: 'High' }],
+      unchecked: [],
     });
   });
 
@@ -369,4 +421,224 @@ describe('a blank value or part', () => {
       expect(() => textsOf(query)).toThrow(refusal('in advanced_query has no value.'));
     },
   );
+});
+
+describe('dependent search fields', () => {
+  it.each([
+    ['protein_class:Enzymes', 'protein_class:Enzymes'],
+    ['protein_class:Enzymes;Oxidoreductases', 'protein_class:Enzymes;Oxidoreductases'],
+    ['protein_class:Enzymes;Any', 'protein_class:Enzymes;Any'],
+    ['protein_class:Biomarker genes', 'protein_class:Biomarker genes'],
+    ['normal_expression:Liver;High', 'normal_expression:Liver;High'],
+    ['normal_expression:Liver;High,Medium', 'normal_expression:Liver;High,Medium'],
+    ['normal_expression:Liver;Any', 'normal_expression:Liver;Any'],
+    ['normal_expression:Liver;Any;High', 'normal_expression:Liver;Any;High'],
+    ['normal_expression:Any;Any;High', 'normal_expression:Any;Any;High'],
+    ['normal_expression:Any;High', 'normal_expression:Any;High'],
+    ['normal_expression:Liver;Hepatocytes;High', 'normal_expression:Liver;Hepatocytes;High'],
+    [
+      'normal_expression:Colon;Enterocytes - Gradient;Ascending',
+      'normal_expression:Colon;Enterocytes - Gradient;Ascending',
+    ],
+    [
+      'normal_expression:Colon;Enterocytes - Organelle pattern;Yes',
+      'normal_expression:Colon;Enterocytes - Organelle pattern;Yes',
+    ],
+    ['ce_enriched:Liver', 'ce_enriched:Liver'],
+    ['ce_enriched:Liver;Hepatocytes_1', 'ce_enriched:Liver;Hepatocytes_1'],
+    [
+      'ce_enriched:Liver;Hepatocytes_1,Hepatocytes_2',
+      'ce_enriched:Liver;Hepatocytes_1,Hepatocytes_2',
+    ],
+    ['ce_enriched:Liver;Any;Very high', 'ce_enriched:Liver;Any;Very high'],
+    ['ce_enriched:Liver;Very high', 'ce_enriched:Liver;Any;Very high'],
+    ['ce_enriched:Liver;Very high,High', 'ce_enriched:Liver;Any;Very high,High'],
+    ['ce_enriched:Liver;Hepatocytes_1;Very high', 'ce_enriched:Liver;Hepatocytes_1;Very high'],
+    ['st_niche_category:Any;Any;Niche enriched', 'st_niche_category:Any;Any;Niche enriched'],
+    ['st_niche_category:Any;Niche enriched', 'st_niche_category:Any;Niche enriched'],
+    [
+      'st_niche_category:Hippocampus;Niche enriched',
+      'st_niche_category:Hippocampus;Niche enriched',
+    ],
+    [
+      'st_niche_category:Hippocampus;CA1;Niche enriched',
+      'st_niche_category:Hippocampus;CA1;Niche enriched',
+    ],
+    [
+      'st_niche_category:Hippocampus;Neuronal 2 (interneuron);Niche enriched',
+      'st_niche_category:Hippocampus;Neuronal 2  (interneuron);Niche enriched',
+    ],
+    [
+      'conservation_category:Tissue;Complete conservation (Tissue elevated)',
+      'conservation_category:Tissue;Complete conservation (Tissue elevated)',
+    ],
+    [
+      'conservation_category:Brain;Complete conservation (Region elevated)',
+      'conservation_category:Brain;Complete conservation (Region elevated)',
+    ],
+    [
+      'conservation_overlap:Tissue;Mouse;Complete overlap (Tissue elevated)',
+      'conservation_overlap:Tissue;Mouse;Complete overlap (Tissue elevated)',
+    ],
+    [
+      'conservation_overlap:Brain;Mouse;Complete overlap (Region elevated)',
+      'conservation_overlap:Brain;Mouse;Complete overlap (Region elevated)',
+    ],
+    [
+      'conservation_overlap:Brain;Any;Complete overlap (Region elevated)',
+      'conservation_overlap:Brain;Any;Complete overlap (Region elevated)',
+    ],
+    ['uniprot_keyword:Disease;Epilepsy', 'uniprot_keyword:Disease;Epilepsy'],
+    ['multiplex_tissue:Any;Salivary gland,Testis', 'multiplex_tissue:Any;Salivary gland,Testis'],
+    ['multiplex_tissue:Kidney;Kidney;Podocytes', 'multiplex_tissue:Kidney;Kidney;Podocytes'],
+    [
+      'multiplex_tissue:Spermatocytes,Spermatogonia;Testis;Spermatocytes 1',
+      'multiplex_tissue:Spermatocytes,Spermatogonia;Testis;Spermatocytes 1',
+    ],
+    ['multiplex_tissue:Any;Pancreas;Beta cells', 'multiplex_tissue:Any;Pancreas;Beta cells'],
+    ['multiplex_tissue:Kidney;Any;Podocytes', 'multiplex_tissue:Kidney;Any;Podocytes'],
+  ])('checks %s and sends %s', (query, expected) => {
+    const parsed = parseAdvancedQuery(snapshot, query);
+    expect(parsed.clauses.map(({ text }) => text)).toEqual([expected]);
+    expect(parsed.unchecked).toEqual([]);
+    expect(parsed.clauses[0]?.notice).toBeUndefined();
+  });
+
+  it.each([
+    ['ce_enriched:Liver;Hepatocytes', 'Hepatocytes_1'],
+    ['normal_expression:Liver', 'Expression'],
+    ['normal_expression:Liver;Hepatocytes', 'Expression'],
+    ['normal_expression:Any;Any', 'Expression'],
+    ['normal_expression:Liver;Hepatocytes;Ascending', 'not a value'],
+    ['normal_expression:Liver;Ascending', 'not a value'],
+    ['normal_expression:Colon;Enterocytes - Gradient;High', 'not a value'],
+    ['normal_expression:Liver;Enterocytes - Gradient;Ascending', 'not a value'],
+    ['st_niche_category:Hippocampus', 'Category'],
+    ['st_niche_category:Hippocampus;CA1', 'Category'],
+    ['st_niche_category:Hippocampus;Any', 'Category'],
+    ['st_niche_category:Hippocampus;CA1;Any', 'not a value'],
+    ['st_niche_category:Niche enriched', 'Region'],
+    ['protein_class:Biomarker genes;Oxidoreductases', 'Biomarker genes'],
+    ['conservation_category:Tissue;Complete conservation (Region elevated)', 'Brain'],
+    ['conservation_category:Brain;Complete conservation (Tissue elevated)', 'Tissue'],
+    ['conservation_category:Brain', 'Category'],
+    ['conservation_overlap:Tissue;Mouse;Complete overlap (Region elevated)', 'Brain'],
+    ['conservation_overlap:Brain;Mouse', 'Category'],
+    ['conservation_overlap:Brain;Complete overlap (Region elevated)', 'Species'],
+    ['uniprot_keyword:Biological process;Epilepsy', 'Disease'],
+    ['uniprot_keyword:Disease', 'Keyword'],
+    ['multiplex_tissue:Kidney;Pancreas;Beta cells', 'Pancreas'],
+    ['multiplex_tissue:Pancreas;Pancreas;Podocytes', 'Podocytes'],
+    ['multiplex_tissue:Any;Pancreas;Podocytes', 'Podocytes'],
+    ['multiplex_tissue:Sertoli cells;Testis;Spermatocytes 1', 'Spermatocytes 1'],
+  ])('refuses %s', (query, detail) => {
+    expect(() => textsOf(query)).toThrow(refusal(detail));
+  });
+
+  it('combines dependent fields with AND, NOT, quotes, and comma alternatives', () => {
+    const { clauses } = parseAdvancedQuery(
+      snapshot,
+      'conservation_category:Brain;Complete conservation (Region elevated) AND ce_enriched:Liver;Very high NOT protein_class:\u201cEnzymes\u201d;Oxidoreductases',
+    );
+    expect(clauses.map(({ text }) => text)).toEqual([
+      'conservation_category:Brain;Complete conservation (Region elevated)',
+      'ce_enriched:Liver;Any;Very high',
+      'NOT protein_class:Enzymes;Oxidoreductases',
+    ]);
+    expect(clauses.every(({ usesBundledOptions }) => usesBundledOptions)).toBe(true);
+  });
+
+  it('flags usesBundledOptions only when a bundled option was used', () => {
+    expect(
+      parseAdvancedQuery(snapshot, 'chromosome:7').clauses[0]?.usesBundledOptions,
+    ).toBeUndefined();
+    expect(
+      parseAdvancedQuery(snapshot, 'uniprot_keyword:Disease;Epilepsy').clauses[0]
+        ?.usesBundledOptions,
+    ).toBeUndefined();
+    expect(
+      parseAdvancedQuery(
+        snapshot,
+        'conservation_category:Tissue;Complete conservation (Tissue elevated)',
+      ).clauses[0]?.usesBundledOptions,
+    ).toBeUndefined();
+    expect(
+      parseAdvancedQuery(
+        snapshot,
+        'conservation_category:Brain;Complete conservation (Region elevated)',
+      ).clauses[0]?.usesBundledOptions,
+    ).toBe(true);
+  });
+
+  it('adds a stale-release notice on misses when HPA serves a newer release than bundled options', () => {
+    const newer = { ...snapshot, release: { version: '27.0', date: '2027-11-01' } };
+    expect(() => parseAdvancedQuery(newer, 'ce_enriched:Liver;Hepatocytes')).toThrow(
+      refusal(
+        'Dependent search values are from release 26.0 and HPA now serves 27.0, so this one may have changed.',
+      ),
+    );
+    // Live-derived uniprot_keyword misses do not carry the stale bundled-options warning.
+    try {
+      parseAdvancedQuery(newer, 'uniprot_keyword:Biological process;Epilepsy');
+      expect.unreachable();
+    } catch (error) {
+      expect((error as Error).message).not.toContain('Dependent search values are from release');
+    }
+  });
+
+  it('leaves a dependent value unchecked rather than refusing when a newer release adds an unknown parent', () => {
+    const normal = snapshot.fields.get('normal_expression');
+    const [firstSlot, ...restSlots] = normal?.slots ?? [];
+    if (!normal || !firstSlot) throw new Error('normal_expression missing');
+    const withNewTissue = {
+      ...snapshot,
+      release: { version: '27.0', date: '2027-11-01' },
+      fields: new Map([
+        ...snapshot.fields,
+        [
+          'normal_expression',
+          {
+            ...normal,
+            slots: [
+              { ...firstSlot, values: [...(firstSlot.values ?? []), 'Omentum'] },
+              ...restSlots,
+            ],
+          },
+        ],
+      ]),
+    };
+    const parsed = parseAdvancedQuery(withNewTissue, 'normal_expression:Omentum;Mesothelial;High');
+    expect(parsed.clauses[0]?.text).toBe('normal_expression:Omentum;Mesothelial;High');
+    expect(parsed.clauses[0]?.notice).toContain('Dependent search values are from release 26.0');
+    expect(parsed.clauses[0]?.notice).toContain('"Mesothelial"');
+    expect(parsed.unchecked).toEqual([
+      { field: 'normal_expression', value: 'Mesothelial' },
+      { field: 'normal_expression', value: 'High' },
+    ]);
+
+    const mixed = parseAdvancedQuery(
+      withNewTissue,
+      'normal_expression:Liver,Omentum;Mesothelial;High',
+    );
+    expect(mixed.clauses[0]?.text).toBe('normal_expression:Liver,Omentum;Mesothelial;High');
+    expect(mixed.unchecked).toEqual([
+      { field: 'normal_expression', value: 'Mesothelial' },
+      { field: 'normal_expression', value: 'High' },
+    ]);
+  });
+
+  it('accepts Any as Subclass for protein_class entries that have no subclasses while still refusing other values', () => {
+    expect(textsOf('protein_class:Biomarker genes;Any')).toEqual([
+      'protein_class:Biomarker genes;Any',
+    ]);
+    expect(textsOf('protein_class:Predicted membrane proteins;any')).toEqual([
+      'protein_class:Predicted membrane proteins;Any',
+    ]);
+    expect(textsOf('protein_class:Biomarker genes,Enzymes;Any')).toEqual([
+      'protein_class:Biomarker genes,Enzymes;Any',
+    ]);
+    expect(() => textsOf('protein_class:Biomarker genes;Oxidoreductases')).toThrow(
+      refusal('Biomarker genes has no Subclass'),
+    );
+  });
 });

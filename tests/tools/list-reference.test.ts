@@ -47,7 +47,7 @@ describe('a topic', () => {
     ['reliability_labels', 8],
     ['search_fields', 91],
     ['licences', 13],
-    ['bulk_files', 11],
+    ['bulk_files', 13],
   ] as const)('%s has %i entries, the same on both surfaces', async (topic, total) => {
     const answer = await bench.call({ topic, limit: 1000 });
     expect(answer.data).toMatchObject({ topic, total, release: RELEASE_LINE });
@@ -73,7 +73,7 @@ describe('a topic', () => {
       'small intestine',
     ]);
     expect(answer.data.entries[0]?.description).toBe(
-      'Group of colon, duodenum, rectum, and small intestine in tissue_rna; colon, duodenum, ileum, and jejunum in tissue_protein_ms. Accepted there by elevated_in and value_limits of hpa_search_genes; focus takes it in tissue_rna_gtex alone.',
+      'Group of colon, duodenum, rectum, and small intestine in tissue_rna; colon, duodenum, ileum, and jejunum in tissue_protein_ms. Accepted there by focus of hpa_get_expression and by elevated_in and value_limits of hpa_search_genes, with the highest value of its members. tissue_rna_gtex has a value for it as a whole.',
     );
     expect(answer.data.entries[1]).toEqual({
       value: 'colon',
@@ -145,7 +145,7 @@ describe('a page', () => {
     expect(over.data.entries).toHaveLength(1000);
     expect(over.data.next_offset).toBe(1000);
     expect(over.data.notice).toBe(
-      'limit was 1,001; this tool returns at most 1,000 per call. If the answer has a next_offset, pass it to continue. elevated_in of hpa_search_genes takes groups and lines, and focus takes lines alone. A group as filter lists its lines.',
+      'limit was 1,001; this tool returns at most 1,000 per call. If the answer has a next_offset, pass it to continue. cancer of hpa_find_cell_lines takes groups, elevated_in of hpa_search_genes takes groups and lines, and focus takes lines alone. A group as filter lists its lines.',
     );
     expectSameSurfaces(over);
 
@@ -229,6 +229,57 @@ describe('a filter', () => {
       description: 'Chromosome',
     });
     expectSameSurfaces(answer);
+  });
+
+  it('lists dependent search_fields slots as checked with parent context, while keeping free-text fields unchecked', async () => {
+    const fields = await bench.call({ topic: 'search_fields', limit: 100 });
+    const byName = new Map(fields.data.entries.map((entry) => [entry.value, entry]));
+
+    for (const dependentField of [
+      'protein_class',
+      'normal_expression',
+      'ce_enriched',
+      'st_niche_category',
+      'conservation_category',
+      'conservation_overlap',
+      'uniprot_keyword',
+      'multiplex_tissue',
+    ]) {
+      const description = byName.get(dependentField)?.description ?? '';
+      expect(description, dependentField).toContain('depends on');
+      expect(description, dependentField).not.toContain('not checked');
+    }
+
+    for (const freeText of ['all', 'gene_name', 'external_id', 'ihc_patient_id', 'interaction']) {
+      expect(byName.get(freeText)?.description, freeText).toContain('any text, not checked');
+    }
+
+    const conservation = await bench.call({
+      topic: 'search_fields',
+      filter: 'conservation_category',
+    });
+    expect(conservation.data.entries).toContainEqual({
+      value: 'Complete conservation (Region elevated)',
+      group: 'conservation_category',
+      description: 'Category (Brain)',
+    });
+    expectSameSurfaces(conservation);
+
+    const brainOnly = await bench.call({
+      topic: 'search_fields',
+      filter: 'conservation_category Brain',
+    });
+    expect(valuesOf(brainOnly)).toContain('Complete conservation (Region elevated)');
+    expect(valuesOf(brainOnly)).not.toContain('Complete conservation (Tissue elevated)');
+    expectSameSurfaces(brainOnly);
+
+    const ce = await bench.call({ topic: 'search_fields', filter: 'ce_enriched Liver' });
+    expect(ce.data.entries).toContainEqual({
+      value: 'Hepatocytes_1',
+      group: 'ce_enriched',
+      description: 'Cell type (Liver)',
+    });
+    expectSameSurfaces(ce);
   });
 
   it('that finds nothing says where else the name is', async () => {
@@ -383,15 +434,22 @@ describe('data_status', () => {
         used_by: ['hpa_get_expression'],
         state: 'not_loaded',
       })),
-      ...['cancer_data', 'cancer_cptac'].map((file) => ({
-        file,
-        used_by: ['hpa_get_cancer_evidence'],
+      { file: 'cancer_data', used_by: ['hpa_get_cancer_evidence'], state: 'not_loaded' },
+      {
+        file: 'cancer_cptac',
+        used_by: ['hpa_get_cancer_evidence', 'hpa_search_genes'],
         state: 'not_loaded',
-      })),
+      },
       { file: 'interaction_consensus', used_by: ['hpa_get_gene'], state: 'not_loaded' },
       {
         file: 'blood_pea_disease_de',
         used_by: ['hpa_search_disease_proteins', 'hpa_list_reference'],
+        state: 'not_loaded',
+      },
+      { file: 'rna_cell_lines', used_by: ['hpa_find_cell_lines'], state: 'not_loaded' },
+      {
+        file: 'rna_cell_line_tcga_comparison',
+        used_by: ['hpa_find_cell_lines'],
         state: 'not_loaded',
       },
     ]);
@@ -409,7 +467,7 @@ describe('data_status', () => {
   it('has nothing to filter', async () => {
     const answer = await bench.call({ topic: 'data_status', filter: 'cancer' });
     expect(answer.data.notice).toBe('filter does not apply to data_status.');
-    expect(answer.data.status?.files).toHaveLength(7);
+    expect(answer.data.status?.files).toHaveLength(9);
     expectSameSurfaces(answer);
   });
 
@@ -418,7 +476,7 @@ describe('data_status', () => {
     const waiting = bench.start({ topic: 'diseases' });
     await until(() => atlas.urls.includes(DISEASE_FILE_URL));
     const answer = answered(await bench.start({ topic: 'data_status' })) as Answer;
-    const file = answer.data.status?.files.at(-1);
+    const file = answer.data.status?.files.find(({ file }) => file === 'blood_pea_disease_de');
     expect(file).toMatchObject({ file: 'blood_pea_disease_de', state: 'loading' });
     await settle(waiting);
   });
@@ -463,6 +521,13 @@ describe('when HPA moves to another release', () => {
     expect(types.data.release).toBe('27.0, 2027-05-05');
     expect(types.data.notice).toBeUndefined();
     expect(valuesOf(types)).toContain(TEST_SNAPSHOT.names.values.cell_type_rna.entries[0]?.value);
+
+    const searchFields = await bench.call({ topic: 'search_fields', filter: 'protein_class' });
+    expect(searchFields.data.notice).toContain(
+      'Dependent search values are from release 26.0 and HPA now serves 27.0, so some may have changed.',
+    );
+    expectSameSurfaces(searchFields);
+
     const status = await bench.call({ topic: 'data_status' });
     expect(status.data.status).toMatchObject({ release: '27.0', snapshot: 'refreshed' });
   });

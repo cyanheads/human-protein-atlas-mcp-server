@@ -344,6 +344,46 @@ describe('a name HPA lacks', () => {
     },
   );
 
+  it('leads to the parts of the small intestine where a source has only those', () => {
+    expect(miss(values.tissue_protein_ms, 'small intestine')).toMatchObject({
+      nearest: ['duodenum', 'jejunum', 'ileum'],
+      note: 'Of the small intestine, HPA holds duodenum, jejunum, and ileum here.',
+    });
+    expect(read(values.tissue_rna, 'small intestine')).toEqual(['small intestine', 'exact']);
+    expect(read(values.tissue_rna, 'small bowel')).toEqual(['small intestine', 'alias']);
+  });
+
+  it('names every part of the intestine a source has', () => {
+    expect(miss(values.tissue_protein_ms, 'gut').nearest).toEqual([
+      'duodenum',
+      'jejunum',
+      'ileum',
+      'colon',
+    ]);
+  });
+
+  it.each(['large intestine', 'Large bowel'])(
+    'leads from %j to the colon and rectum, not to the small intestine',
+    (name) => {
+      expect(miss(values.tissue_rna, name)).toMatchObject({
+        nearest: ['colon', 'rectum'],
+        note: 'Of the large intestine, HPA holds colon and rectum here.',
+      });
+      expect(miss(values.tissue_protein_ms, name).nearest).toEqual(['colon']);
+    },
+  );
+
+  it.each(['blood', 'whole blood', 'White blood cells', 'leukocytes'])(
+    'leads from %j to the sorted immune cells',
+    (name) => {
+      expect(miss(values.immune_cell_rna, name)).toMatchObject({
+        topic: 'immune_cells',
+        nearest: ['total PBMC'],
+        note: 'HPA measured sorted blood cells and total PBMC, not whole blood. immune_cell_rna holds them.',
+      });
+    },
+  );
+
   it('leads to the brain regions the source has', () => {
     expect(miss(values.tissue_rna, 'brain')).toMatchObject({
       nearest: ['cerebral cortex', 'cerebellum', 'hippocampal formation'],

@@ -569,9 +569,21 @@ describe('a second new release', () => {
     serve(LATER);
     serveTable(sends(geneTableArchive()));
     expect(await call()).toMatchObject({ runs: ['26.1', '27.0'] });
-    // The multiplex names still come from the package.
-    expect(await call(async ({ snapshot }) => snapshot.multiplexRelease)).toMatchObject({
-      answer: BUNDLED,
+    // The multiplex names and bundled dependent options still come from the package.
+    expect(
+      await call(async ({ snapshot }) => ({
+        multiplexRelease: snapshot.multiplexRelease,
+        dependentOptionsRelease: snapshot.dependentOptionsRelease,
+        enzymesSubclasses: snapshot.fields
+          .get('protein_class')
+          ?.slots[1]?.dependent?.byParent.get('Enzymes'),
+      })),
+    ).toMatchObject({
+      answer: {
+        multiplexRelease: BUNDLED,
+        dependentOptionsRelease: BUNDLED,
+        enzymesSubclasses: expect.arrayContaining(['Oxidoreductases']),
+      },
     });
   });
 });

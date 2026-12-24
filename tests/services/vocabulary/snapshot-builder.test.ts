@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { encodeSnapshot } from '@/services/vocabulary/snapshot.js';
-import { buildSnapshot } from '@/services/vocabulary/snapshot-builder.js';
+import { buildSnapshot, extractBundledFieldSlots } from '@/services/vocabulary/snapshot-builder.js';
 import type { SearchField, SnapshotSources } from '@/services/vocabulary/types.js';
 import { SNAPSHOT_JSON } from '../../helpers/fixtures.js';
 import { dataAccessPage, geneTable, homePage } from '../../helpers/release-pages.js';
@@ -52,13 +52,23 @@ describe('a build', () => {
     );
     expect(built.release).toEqual({ version: '27.0', date: '2027-11-01' });
     expect(built.multiplexRelease).toEqual(RELEASE);
+    expect(built.dependentOptionsRelease).toEqual(RELEASE);
     expect(built.origin).toBe('refreshed');
   });
 
-  it('fills the parts the form loads later from the gene table and the multiplex names', () => {
+  it('fills dependent parts keyed by parent from the gene table, multiplex names, and bundled AJAX options', () => {
     const unfilled = { label: 'Part', multiple: true };
-    const fields = [
-      ...Array.from(TEST_SNAPSHOT.fields.values()).filter(({ name }) => name !== 'uniprot_keyword'),
+    const fields: SearchField[] = [
+      ...Array.from(TEST_SNAPSHOT.fields.values()).filter(
+        ({ name }) => name !== 'uniprot_keyword' && name !== 'protein_class',
+      ),
+      {
+        name: 'protein_class',
+        slots: [
+          { label: 'Class', multiple: false, values: ['Biomarker genes', 'Enzymes'] },
+          { label: 'Subclass', multiple: false },
+        ],
+      },
       {
         name: 'uniprot_keyword',
         slots: [
@@ -74,14 +84,25 @@ describe('a build', () => {
         name: 'multiplex_tissue',
         slots: [
           { label: 'Antibody panel', multiple: false, values: ['Any', 'Kidney', 'Pancreas'] },
-          unfilled,
-          unfilled,
+          { label: 'Tissue', multiple: false },
+          { label: 'Main location', multiple: true },
+        ],
+      },
+      {
+        name: 'conservation_category',
+        slots: [
+          { label: 'Data', multiple: false, values: ['Tissue', 'Brain'] },
+          {
+            label: 'Category',
+            multiple: true,
+            values: ['Complete conservation (Tissue elevated)', 'Unassessed'],
+          },
         ],
       },
     ];
     const built = buildSnapshot(
       sources({
-        homeHtml: homePage(RELEASE, fields),
+        homeHtml: homePage({ version: '27.0', date: '2027-11-01' }, fields),
         multiplex: {
           release: RELEASE,
           tissues: [
@@ -89,15 +110,81 @@ describe('a build', () => {
             { panel: 'Pancreas', tissue: 'Pancreas', cellTypes: ['Beta cells', 'Endothelia'] },
           ],
         },
+        dependentOptions: {
+          release: RELEASE,
+          slots: [
+            {
+              field: 'protein_class',
+              slot: 1,
+              dependent: {
+                parents: [0],
+                byParent: new Map([
+                  ['Biomarker genes', []],
+                  ['Enzymes', ['Any', 'Oxidoreductases']],
+                ]),
+              },
+            },
+            {
+              field: 'conservation_category',
+              slot: 1,
+              dependent: {
+                parents: [0],
+                byParent: new Map([
+                  ['Tissue', ['Old v26 tissue option']],
+                  ['Brain', ['Complete conservation (Region elevated)', 'Unassessed']],
+                ]),
+              },
+            },
+          ],
+        },
       }),
     );
-    expect(built.fields.get('uniprot_keyword')?.slots[1]?.values).toEqual(
-      expect.arrayContaining(['Epilepsy', 'Acute phase', 'Actin-binding']),
-    );
-    expect(built.fields.get('multiplex_tissue')?.slots.map(({ values }) => values)).toEqual([
-      ['Any', 'Kidney', 'Pancreas'],
-      ['Any', 'Kidney', 'Pancreas'],
-      ['Any', 'Podocytes', 'Endothelia', 'Beta cells'],
+
+    const kwDep = built.fields.get('uniprot_keyword')?.slots[1]?.dependent;
+    expect(kwDep?.parents).toEqual([0]);
+    expect(kwDep?.byParent.get('Disease')).toContain('Epilepsy');
+    expect(kwDep?.byParent.get('Biological process')).not.toContain('Epilepsy');
+    expect(built.fields.get('uniprot_keyword')?.slots[1]?.fromBundled).toBeUndefined();
+
+    const mxSlots = built.fields.get('multiplex_tissue')?.slots;
+    expect(mxSlots?.[1]?.fromBundled).toBe(true);
+    expect(mxSlots?.[1]?.dependent?.parents).toEqual([0]);
+    expect(mxSlots?.[1]?.dependent?.byParent.get('Any')).toEqual(['Any', 'Kidney', 'Pancreas']);
+    expect(mxSlots?.[1]?.dependent?.byParent.get('Kidney')).toEqual(['Any', 'Kidney']);
+    expect(mxSlots?.[2]?.dependent?.parents).toEqual([0, 1]);
+    expect(mxSlots?.[2]?.dependent?.byParent.get('Kidney;Kidney')).toEqual([
+      'Any',
+      'Podocytes',
+      'Endothelia',
+    ]);
+    expect(mxSlots?.[2]?.dependent?.byParent.get('Any;Pancreas')).toEqual([
+      'Any',
+      'Beta cells',
+      'Endothelia',
+    ]);
+
+    const pcSub = built.fields.get('protein_class')?.slots[1];
+    expect(pcSub?.fromBundled).toBe(true);
+    expect(pcSub?.dependent?.byParent.get('Biomarker genes')).toEqual([]);
+    expect(pcSub?.dependent?.byParent.get('Enzymes')).toEqual(['Any', 'Oxidoreductases']);
+
+    // Live HTML `Tissue` overrides stale bundled `Tissue`, while bundled `Brain` carries over.
+    const ccCat = built.fields.get('conservation_category')?.slots[1];
+    expect(ccCat?.fromBundled).toBe(true);
+    expect(ccCat?.dependent?.byParent.get('Tissue')).toEqual([
+      'Complete conservation (Tissue elevated)',
+      'Unassessed',
+    ]);
+    expect(ccCat?.dependent?.byParent.get('Brain')).toEqual([
+      'Complete conservation (Region elevated)',
+      'Unassessed',
+    ]);
+
+    // `extractBundledFieldSlots` skips `multiplex_tissue` and keeps the AJAX-bundled slots.
+    const extracted = extractBundledFieldSlots(built.fields);
+    expect(extracted.map(({ field, slot }) => `${field}:${slot}`)).toEqual([
+      'protein_class:1',
+      'conservation_category:1',
     ]);
   });
 });

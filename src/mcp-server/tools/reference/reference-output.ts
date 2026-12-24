@@ -36,7 +36,9 @@ const fileSchema = z
     used_by: z.array(z.string()).describe('Tools that read it.'),
     state: z
       .enum(['not_loaded', 'loading', 'ready', 'failed'])
-      .describe('not_loaded: read on first use, which takes a few seconds.'),
+      .describe(
+        'not_loaded: this server has not opened it yet. First use downloads it unless an earlier run kept it, which takes up to 20 seconds.',
+      ),
     rows: z.number().optional().describe('Rows in the file. Only when ready.'),
     file_date: z.string().optional().describe('When HPA last changed the file, YYYY-MM-DD.'),
     bytes_done: z.number().optional().describe('Expanded bytes read so far. Only while loading.'),

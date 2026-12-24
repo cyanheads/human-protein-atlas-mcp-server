@@ -8,7 +8,6 @@ import { everyOne } from '@/utils/word-lists.js';
 import { parseAdvancedQuery } from './advanced-query.js';
 import type { CancerCrosswalkEntry } from './cancer-crosswalk.js';
 import { listCancers, resolveCancer } from './cancers.js';
-import { CLASS_GROUPS } from './class-groups.js';
 import {
   classCategories,
   KEYWORD_CATEGORIES,
@@ -18,7 +17,13 @@ import {
   SECRETOME_LABELS,
 } from './filter-values.js';
 import { createNameList, requireName, resolveName, unknownName } from './name-resolver.js';
-import { describeElsewhere, findPlace, groupMembers, MAX_NAMED_MEMBERS } from './places.js';
+import {
+  describeElsewhere,
+  findGroup,
+  findPlace,
+  groupMembers,
+  MAX_NAMED_MEMBERS,
+} from './places.js';
 import { listedNames } from './snapshot-names.js';
 import { CLASS_FIELDS, type ClassSource, type LimitSource } from './sources.js';
 import {
@@ -70,12 +75,8 @@ export function buildClauses(snapshot: Snapshot, filters: SearchFilters): Clause
  */
 export function resolvePlace(snapshot: Snapshot, source: LimitSource, name: string): Place {
   const values = snapshot.names.values[source];
-  const groups = createNameList(
-    values.topic,
-    (CLASS_GROUPS[source] ?? []).map(({ group }) => ({ value: group })),
-  );
-  const found = values.find(name) ?? groups.find(name);
-  const place = found && findPlace(snapshot, source, found.entry.value);
+  const found = values.find(name)?.entry.value ?? findGroup(source, name)?.group;
+  const place = found === undefined ? undefined : findPlace(snapshot, source, found);
   if (place) return place;
   const match = resolveName(values, name);
   if (match.kind === 'hit') throw new Error(`No column holds ${match.entry.value} in ${source}.`);
@@ -251,14 +252,27 @@ export function describeMultiplexRelease({
   return `Multiplex names are from release ${multiplexRelease.version} and HPA now serves ${release.version}, so this one may have changed.`;
 }
 
+/**
+ * A warning that bundled dependent search-field values can be out of date once
+ * HPA serves a newer release. Undefined while the two agree.
+ */
+export function describeDependentOptionsRelease({
+  release,
+  dependentOptionsRelease,
+}: Snapshot): string | undefined {
+  if (release.version === dependentOptionsRelease.version) return;
+  return `Dependent search values are from release ${dependentOptionsRelease.version} and HPA now serves ${release.version}, so this one may have changed.`;
+}
+
 function prognosticClause({ cancer, direction, validatedOnly }: Filter<'prognostic'>): Clause {
   const { name, tcga } = requireCancer('prognostic', cancer, 'survival results', 'tcga');
-  const labels = tcga.flatMap(({ label, validated }) => (validated || !validatedOnly ? label : []));
-  if (labels.length === 0) {
+  const cancers = tcga.filter(({ validated }) => validated || !validatedOnly);
+  if (cancers.length === 0) {
     throw cancerNotCovered('prognostic', name, 'validation cohorts', (entry) =>
       entry.tcga.some(({ validated }) => validated),
     );
   }
+  const labels = cancers.map(({ label }) => label);
   const directions = direction === 'any' ? (['favorable', 'unfavorable'] as const) : [direction];
   const verdicts = directions.flatMap((way) =>
     validatedOnly
@@ -273,6 +287,7 @@ function prognosticClause({ cancer, direction, validatedOnly }: Filter<'prognost
     filter: 'prognostic',
     text: `prognostic:${labels.join(',')};${verdicts.join(',')}`,
     applied: `prognostic ${quoteAll(labels)} (${details.join(', ')})`,
+    survival: { cancers, direction, validatedOnly },
   };
 }
 
@@ -289,6 +304,7 @@ function tumorProteinClause({ cancer, direction }: Filter<'tumorProtein'>): Clau
     filter: 'tumor_protein',
     text: `cancer_de_ms_cptac:${labels.join(',')};${changes.join(',')}`,
     applied: `tumor_protein ${quoteAll(labels)} (${direction === 'any' ? 'up or down' : direction})`,
+    tumorProtein: { cancers: cptac, direction },
   };
 }
 

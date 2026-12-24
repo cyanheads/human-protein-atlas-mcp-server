@@ -115,6 +115,10 @@ export function classifyFailure(error: unknown, request: FailedRequest): unknown
       return request.kind === 'picture' && fault === 'web_page'
         ? new NoPicture('not_an_image')
         : unavailable(error, request);
+    // HPA turned this server away, which says nothing about the form of its data.
+    case JsonRpcErrorCode.Forbidden:
+    case JsonRpcErrorCode.Unauthorized:
+      return unavailable(error, request);
     default:
       return status === 404
         ? missing(error, request.kind)

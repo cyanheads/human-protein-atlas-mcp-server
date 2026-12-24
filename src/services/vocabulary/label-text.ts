@@ -1,7 +1,7 @@
 /**
  * @fileoverview What HPA's labels mean, whose terms its data carries, and where
- * its own downloads are, in plain words. Checked against HPA's method, licence,
- * and download pages for release 26.0.
+ * its own downloads are, in plain words. The sources are HPA's method, licence, and
+ * download pages, release 26.0.
  * @module services/vocabulary/label-text
  */
 
@@ -190,5 +190,17 @@ export const BULK_FILES: readonly LabelText[] = [
     value: 'blood_pea_disease_de.tsv.zip',
     description: 'Plasma protein changes in 72 diseases, by Olink and SomaScan.',
     url: tsv('blood_pea_disease_de'),
+  },
+  {
+    value: 'rna_cell_lines.tsv.zip',
+    description:
+      'Metadata for 1,206 cell lines: cancer group, subtype, primary/metastasis origin, patient, collection site, and Cellosaurus ID.',
+    url: tsv('rna_cell_lines'),
+  },
+  {
+    value: 'rna_cell_line_tcga_comparison.tsv.zip',
+    description:
+      'Cell line similarity to 26 TCGA primary tumor cohorts: rank, normalized enrichment score, and Spearman correlation.',
+    url: tsv('rna_cell_line_tcga_comparison'),
   },
 ];

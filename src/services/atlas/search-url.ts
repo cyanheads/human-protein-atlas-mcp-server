@@ -7,7 +7,7 @@
 import type { ColumnId } from '@/services/vocabulary/types.js';
 import { ATLAS_ORIGIN } from './http-client.js';
 
-/** HPA answers 414 at 9,708 bytes, and takes no POST. */
+/** HPA refuses an address of 9,700 bytes (HTTP 414), and takes no POST. */
 const MAX_URL_BYTES = 8000;
 
 const MAX_GENES_PER_SEARCH = 400;

@@ -173,7 +173,7 @@ export function describeTopic(snapshot: Snapshot, topic: ListTopic): string[] {
   switch (topic) {
     case 'cell_lines':
       return [
-        'elevated_in of hpa_search_genes takes groups and lines, and focus takes lines alone. A group as filter lists its lines.',
+        'cancer of hpa_find_cell_lines takes groups, elevated_in of hpa_search_genes takes groups and lines, and focus takes lines alone. A group as filter lists its lines.',
       ];
     case 'cancers':
       return [
@@ -187,6 +187,11 @@ export function describeTopic(snapshot: Snapshot, topic: ListTopic): string[] {
     case 'search_fields':
       return [
         "Write field:value in advanced_query, with ; between parts and a comma between values of one part. A field's name as filter lists its values.",
+        ...(snapshot.release.version === snapshot.dependentOptionsRelease.version
+          ? []
+          : [
+              `Dependent search values are from release ${snapshot.dependentOptionsRelease.version} and HPA now serves ${snapshot.release.version}, so some may have changed.`,
+            ]),
       ];
     default:
       return [];

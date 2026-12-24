@@ -147,18 +147,49 @@ export interface SearchField {
   readonly slots: readonly SearchFieldSlot[];
 }
 
+/** Closed values of a slot whose accepted list depends on one or more earlier slots. */
+export interface DependentSlotValues {
+  /**
+   * Accepted values per parent choice. Key is the parent value (or parent values
+   * joined by `;` when `parents.length > 1`). An empty list means that parent has
+   * no value in this slot.
+   */
+  readonly byParent: ReadonlyMap<string, readonly string[]>;
+  /** Earlier slot indices whose chosen values pick the list. */
+  readonly parents: readonly number[];
+}
+
 export interface SearchFieldSlot {
+  /** Closed list that depends on earlier slots' chosen values. */
+  readonly dependent?: DependentSlotValues;
+  /** True when the slot's values come from the package build rather than the release's pages. */
+  readonly fromBundled?: boolean;
   readonly label: string;
   /** Takes several values, joined by commas. */
   readonly multiple: boolean;
-  /** The closed list of accepted values. Absent where HPA takes free text. */
+  /** The closed list of accepted values when independent of earlier slots. Absent for free text or dependent slots. */
   readonly values?: readonly string[];
+}
+
+/** Dependent slot values fetched from `/search_ajax.php` at package build time. */
+export interface BundledFieldSlot {
+  readonly dependent?: DependentSlotValues;
+  readonly field: string;
+  readonly slot: number;
+  readonly values?: readonly string[];
+}
+
+export interface BundledDependentOptions {
+  readonly release: ReleaseId;
+  readonly slots: readonly BundledFieldSlot[];
 }
 
 /** Everything needed to check a call's inputs offline, for one release. */
 export interface Snapshot {
   /** Headers behind each specifier, trimmed, in HPA's order. */
   readonly columns: ReadonlyMap<ColumnId, readonly string[]>;
+  /** Release the bundled dependent search-field options were read from. */
+  readonly dependentOptionsRelease: ReleaseId;
   readonly fields: ReadonlyMap<string, SearchField>;
   readonly genes: ReadonlyMap<string, GeneEntry>;
   /** Release the multiplex names were read from: they are only refreshed when the package is built. */
@@ -189,6 +220,8 @@ export interface SnapshotNames {
 export interface SnapshotSources {
   /** `/about/help/dataaccess`: the column list. */
   readonly dataAccessHtml: string;
+  /** Dependent search-field options from a package build, or carried over from the bundled snapshot. */
+  readonly dependentOptions?: BundledDependentOptions;
   /** `proteinatlas.tsv`, unzipped. */
   readonly geneTable: string;
   /** `/`: the release and the search form. */
@@ -311,12 +344,12 @@ export interface SearchFilters {
   readonly keyword?: { type: KeywordType; value: string } | undefined;
   readonly location?: { mainOnly: boolean; name: string } | undefined;
   readonly prognostic?:
-    | { cancer: string; direction: 'any' | 'favorable' | 'unfavorable'; validatedOnly: boolean }
+    | { cancer: string; direction: SurvivalDirection; validatedOnly: boolean }
     | undefined;
   readonly proteinClasses?: readonly string[] | undefined;
   readonly secretedTo?: SecretedTo | undefined;
   readonly stainedCellType?: { cellType: string; tissue: string } | undefined;
-  readonly tumorProtein?: { cancer: string; direction: 'any' | 'down' | 'up' } | undefined;
+  readonly tumorProtein?: { cancer: string; direction: ChangeDirection } | undefined;
 }
 
 /** The input a clause came from. `advanced_query` decides how HPA's refusal is reported. */
@@ -341,8 +374,32 @@ export interface Clause {
   readonly notice?: string;
   /** Where the filter looks, when it names a place a value can be shown for. */
   readonly place?: Place;
+  /** `prognostic` only. */
+  readonly survival?: SurvivalSought;
   /** As HPA takes it, not percent-encoded. */
   readonly text: string;
+  /** `tumor_protein` only. */
+  readonly tumorProtein?: TumorChangeSought;
+  /** True when the clause matched a bundled dependent option whose list can lag HPA's release. */
+  readonly usesBundledOptions?: true;
+}
+
+export type SurvivalDirection = 'any' | 'favorable' | 'unfavorable';
+
+/** The survival results a filter matches. */
+export interface SurvivalSought {
+  readonly cancers: readonly TcgaLabel[];
+  readonly direction: SurvivalDirection;
+  readonly validatedOnly: boolean;
+}
+
+/** Of protein in tumor against normal tissue. */
+export type ChangeDirection = 'any' | 'down' | 'up';
+
+/** The changes between tumor and normal tissue a filter matches. */
+export interface TumorChangeSought {
+  readonly cancers: readonly CptacLabel[];
+  readonly direction: ChangeDirection;
 }
 
 /** One name in one source, with the columns its value is read from: several for a group of tissues. */

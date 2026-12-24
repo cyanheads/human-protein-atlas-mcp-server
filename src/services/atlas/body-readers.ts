@@ -128,10 +128,11 @@ async function readRecord(response: Response, maxBytes: number): Promise<ReadBod
   throw badBody(text.slice(0, 1000).includes('<proteinAtlas') ? 'cut_off' : 'web_page');
 }
 
-/** An empty list fails too: every choice the form offers leads to at least one more. */
+/** An empty body is valid: some choices (such as a protein class without subclasses) have no further options. */
 async function readOptionList(response: Response, maxBytes: number): Promise<ReadBody<'options'>> {
   const { text, bytes } = await readText(response, maxBytes);
   const list = text.trim();
+  if (list === '') return { body: '', bytes };
   if (!list.startsWith('<option')) throw badBody(looksLikeMarkup(list) ? 'web_page' : 'cut_off');
   if (!list.endsWith('</option>')) throw badBody('cut_off');
   return { body: list, bytes };

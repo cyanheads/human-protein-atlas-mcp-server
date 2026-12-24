@@ -336,6 +336,11 @@ describe('prognostic', () => {
         filter: 'prognostic',
         text: 'prognostic:Skin Cutaneous Melanoma;Unfavorable - potential prognostic,Unfavorable - validated prognostic',
         applied: 'prognostic "Skin Cutaneous Melanoma" (unfavorable)',
+        survival: {
+          cancers: [{ label: 'Skin Cutaneous Melanoma', validated: false }],
+          direction: 'unfavorable',
+          validatedOnly: false,
+        },
       },
     ]);
     expect(prognostic('melanoma', 'any')[0]?.text).toBe(
@@ -355,6 +360,12 @@ describe('prognostic', () => {
         filter: 'prognostic',
         text: 'prognostic:Kidney Renal Clear Cell Carcinoma;Favorable - validated prognostic,Unfavorable - validated prognostic',
         applied: 'prognostic "Kidney Renal Clear Cell Carcinoma" (any direction, validated only)',
+        // The two kidney cancers without a second cohort are left out.
+        survival: {
+          cancers: [{ label: 'Kidney Renal Clear Cell Carcinoma', validated: true }],
+          direction: 'any',
+          validatedOnly: true,
+        },
       },
     ]);
   });
@@ -397,6 +408,10 @@ describe('tumor_protein', () => {
         filter: 'tumor_protein',
         text: 'cancer_de_ms_cptac:Pancreatic ductal adenocarcinoma;Upregulated',
         applied: 'tumor_protein "Pancreatic ductal adenocarcinoma" (up)',
+        tumorProtein: {
+          cancers: [{ label: 'Pancreatic ductal adenocarcinoma', file: 'Pancreatic DAC' }],
+          direction: 'up',
+        },
       },
     ]);
     expect(tumorProtein('endometrial cancer', 'any')).toEqual([
@@ -405,6 +420,13 @@ describe('tumor_protein', () => {
         text: 'cancer_de_ms_cptac:Uterine Corpus Endometrial Carcinoma,Endometrioid adenocarcinoma;Upregulated,Downregulated',
         applied:
           'tumor_protein "Uterine Corpus Endometrial Carcinoma", "Endometrioid adenocarcinoma" (up or down)',
+        tumorProtein: {
+          cancers: [
+            { label: 'Uterine Corpus Endometrial Carcinoma', file: 'Uterine CEC' },
+            { label: 'Endometrioid adenocarcinoma', file: 'Endometrioid AC' },
+          ],
+          direction: 'any',
+        },
       },
     ]);
     expect(tumorProtein('Lung SQCC', 'down')[0]?.text).toBe(

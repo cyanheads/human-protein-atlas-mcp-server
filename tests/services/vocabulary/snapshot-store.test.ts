@@ -30,9 +30,18 @@ beforeEach(async () => {
 });
 
 /** The small snapshot as if it were of another release. */
-const storedAs = (release: ReleaseId, multiplex: ReleaseId = BUNDLED): string => {
+const storedAs = (
+  release: ReleaseId,
+  multiplex: ReleaseId = BUNDLED,
+  dependentOptionsRelease: ReleaseId = BUNDLED,
+): string => {
   const file = JSON.parse(SNAPSHOT_JSON);
-  return JSON.stringify({ ...file, release, multiplex: { ...file.multiplex, release: multiplex } });
+  return JSON.stringify({
+    ...file,
+    release,
+    multiplex: { ...file.multiplex, release: multiplex },
+    dependentOptionsRelease,
+  });
 };
 
 /** Puts a file where a saved snapshot of the release belongs. */
@@ -79,11 +88,16 @@ describe('the snapshot a server starts with', () => {
     ['is no archive', Buffer.from('<html></html>')],
     ['holds no snapshot', gzipSync('{}')],
     ['holds half a snapshot', gzipSync(storedAs(LATER).slice(0, 4000))],
-    ['has another format', gzipSync(storedAs(LATER).replace('"format":1', '"format":2'))],
+    ['has an older format', gzipSync(storedAs(LATER).replace('"format":2', '"format":1'))],
+    ['has a newer format', gzipSync(storedAs(LATER).replace('"format":2', '"format":3'))],
     ['is of another release than its folder', gzipSync(storedAs(NEXT))],
     [
       'has multiplex names older than the package',
       gzipSync(storedAs(LATER, { version: '25.0', date: '2025-06-01' })),
+    ],
+    [
+      'has dependent search options older than the package',
+      gzipSync(storedAs(LATER, BUNDLED, { version: '25.0', date: '2025-06-01' })),
     ],
     [
       'lacks a value that a filter sends',
@@ -141,7 +155,8 @@ describe('the stored form', () => {
     const REFUSED = 'The text is not a snapshot in the form this version stores.';
     const file = JSON.parse(SNAPSHOT_JSON);
     for (const change of [
-      { format: 2 },
+      { format: 1 },
+      { format: 3 },
       { release: { version: '26.0/..', date: '2026-11-11' } },
       { release: { version: '26.0', date: '2026-13-41' } },
       { genes: [['ENSG00000163631', 'ALB']] },

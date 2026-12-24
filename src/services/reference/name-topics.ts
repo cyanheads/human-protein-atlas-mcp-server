@@ -26,7 +26,7 @@ interface MergedName {
   readonly classedAlone: Set<Source>;
   /** The group it is classed under, by source. */
   readonly groups: Map<Source, string>;
-  /** Sources that hold a value under it, which is what focus takes. */
+  /** Sources that hold a value under it. */
   readonly measured: Set<Source>;
   /** For a class group: the names inside it, by source. */
   readonly members: Map<Source, readonly string[]>;
@@ -138,11 +138,9 @@ function describeGroup({ measured, members }: MergedName): string {
     const own = hasOwnClasses(source) ? ', each also classed on its own among neurons alone' : '';
     return `${everyOne.format(names)} in ${source}${own}`;
   });
-  const focus =
-    measured.size > 0
-      ? `focus takes it in ${everyOne.format(measured)} alone`
-      : 'focus does not take it';
-  return `Group of ${inSources.join('; ')}. Accepted there by elevated_in and value_limits of hpa_search_genes; ${focus}.`;
+  const whole =
+    measured.size > 0 ? ` ${everyOne.format(measured)} has a value for it as a whole.` : '';
+  return `Group of ${inSources.join('; ')}. Accepted there by focus of hpa_get_expression and by elevated_in and value_limits of hpa_search_genes, with the highest value of its members.${whole}`;
 }
 
 const hasOwnClasses = (source: Source): boolean =>

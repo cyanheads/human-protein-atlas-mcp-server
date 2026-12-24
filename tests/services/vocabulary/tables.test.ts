@@ -400,6 +400,7 @@ describe('the cancers', () => {
     ['bladder cancer', 'urothelial cancer'],
     ['testicular cancer', 'testis cancer'],
     ['CRC', 'colorectal cancer'],
+    ['bowel cancer', 'colorectal cancer'],
     [' Lung  Cancer ', 'lung cancer'],
   ])('are known by an everyday name: %j is %s', (name, plain) => {
     expect(labelsOf(name)).toEqual(labelsOf(plain));

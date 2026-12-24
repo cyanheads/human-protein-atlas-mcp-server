@@ -33,8 +33,14 @@ export async function openSnapshot(context: RequestContext): Promise<Snapshot> {
   const bundled = await readSnapshot(BUNDLED_FILE, 'bundled');
   for (const release of await listSavedReleases(bundled.release, context)) {
     const saved = await readSaved(release, context);
-    // One built before the package was updated has the older package's multiplex names.
-    if (saved && byNewest(saved.multiplexRelease, bundled.multiplexRelease) <= 0) return saved;
+    // One built before the package was updated has the older package's multiplex or dependent options.
+    if (
+      saved &&
+      byNewest(saved.multiplexRelease, bundled.multiplexRelease) <= 0 &&
+      byNewest(saved.dependentOptionsRelease, bundled.dependentOptionsRelease) <= 0
+    ) {
+      return saved;
+    }
   }
   return bundled;
 }

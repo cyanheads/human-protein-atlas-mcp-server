@@ -101,6 +101,11 @@ describe('an answer HPA gives', () => {
     await expect(settle(get('count'))).resolves.toMatchObject({ body: 0 });
   });
 
+  it('reads an empty option list as no options', async () => {
+    answer('options', sends(''));
+    await expect(settle(get('options'))).resolves.toEqual({ body: '', bytes: 0 });
+  });
+
   it('passes on what tells one version of a file from the next', async () => {
     const lastModified = 'Wed, 11 Nov 2026 08:00:00 GMT';
     answer('file', sends(ZIP, { headers: { etag: '"17c"', 'last-modified': lastModified } }));
@@ -164,7 +169,7 @@ describe('an answer that is worth another try', () => {
     ],
     ['a page that is cut off', 'page', sends(PAGE.replace('</html>', '')), CUT_OFF],
     ['a web page in place of options', 'options', sends(NOT_FOUND_PAGE), WEB_PAGE],
-    ['no options', 'options', sends(''), CUT_OFF],
+    ['options that are plain text', 'options', sends('not options'), CUT_OFF],
     ['options that are cut off', 'options', sends('<option>Testis</opt'), CUT_OFF],
     ['a file that is cut off', 'file', sends(ZIP.slice(0, 12)), CUT_OFF],
     ['a picture that is cut off', 'picture', cutPicture, CUT_OFF],
@@ -232,7 +237,6 @@ describe('an answer that would be the same again', () => {
   it.each<[status: number, RequestKind]>([
     [400, 'search'],
     [400, 'count'],
-    [403, 'search'],
     [404, 'search'],
     [404, 'xml'],
     [404, 'file'],
@@ -243,6 +247,17 @@ describe('an answer that would be the same again', () => {
       code: JsonRpcErrorCode.SerializationError,
       message: expect.stringContaining(`HTTP ${status}`),
       data: { reason: 'upstream_changed', status },
+    });
+    expect(atlas.requests).toHaveLength(1);
+  });
+
+  // It says who may ask, not that the data has another form: no newer version of this server would help.
+  it.each([401, 403])('takes HTTP %i as HPA not answering this server', async (status) => {
+    answer('search', fails(status));
+    await expect(settleError(get('search'))).resolves.toMatchObject({
+      code: JsonRpcErrorCode.ServiceUnavailable,
+      message: expect.stringContaining(`after 1 attempt: HTTP ${status}.`),
+      data: { reason: 'upstream_unavailable', status, attempts: 1 },
     });
     expect(atlas.requests).toHaveLength(1);
   });

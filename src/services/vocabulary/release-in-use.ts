@@ -15,7 +15,7 @@ import { startBudget } from '@/services/atlas/call-budget.js';
 import { shuttingDown } from '@/services/atlas/failures.js';
 import { readRelease, releaseKey, sameRelease } from './release-id.js';
 import { decodeSnapshot, encodeSnapshot } from './snapshot.js';
-import { buildSnapshot } from './snapshot-builder.js';
+import { buildSnapshot, extractBundledFieldSlots } from './snapshot-builder.js';
 import { fetchHomePage, fetchTables } from './snapshot-sources.js';
 import { saveSnapshot } from './snapshot-store.js';
 import type { ReleaseId, Snapshot } from './types.js';
@@ -147,10 +147,23 @@ export class ReleaseInUse {
 
   async #build(homeHtml: string, context: RequestContext): Promise<Snapshot> {
     using budget = startBudget(this.#closing.signal, BUILD_BUDGET_MS);
-    const { multiplexRelease: release, multiplexTissues: tissues } = this.#snapshot;
+    const {
+      dependentOptionsRelease,
+      fields,
+      multiplexRelease: release,
+      multiplexTissues: tissues,
+    } = this.#snapshot;
     const tables = await fetchTables(budget, context);
     budget.signal.throwIfAborted();
-    const built = buildSnapshot({ homeHtml, ...tables, multiplex: { release, tissues } });
+    const built = buildSnapshot({
+      homeHtml,
+      ...tables,
+      multiplex: { release, tissues },
+      dependentOptions: {
+        release: dependentOptionsRelease,
+        slots: extractBundledFieldSlots(fields),
+      },
+    });
     const stored = encodeSnapshot(built);
     // The names in `built` are slices of the 45 MB table and would keep all of it.
     const snapshot = await decodeSnapshot(stored, 'refreshed');

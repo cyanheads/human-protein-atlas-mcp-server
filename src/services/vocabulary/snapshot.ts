@@ -25,6 +25,7 @@ import { readValueColumns } from './value-columns.js';
 /** What a snapshot is made of: only what HPA published. */
 export interface SnapshotFacts {
   readonly columns: ReadonlyMap<ColumnId, readonly string[]>;
+  readonly dependentOptionsRelease: ReleaseId;
   readonly fields: ReadonlyMap<string, SearchField>;
   readonly genes: ReadonlyMap<string, GeneEntry>;
   readonly keywords: Readonly<Record<KeywordType, readonly string[]>>;
@@ -41,7 +42,7 @@ export interface SnapshotFacts {
  * @throws {Error} when the release lacks a value the filters send.
  */
 export function assembleSnapshot(facts: SnapshotFacts, origin: Snapshot['origin']): Snapshot {
-  const { columns, fields, genes, keywords, multiplex, release } = facts;
+  const { columns, dependentOptionsRelease, fields, genes, keywords, multiplex, release } = facts;
   checkFilterValues(fields);
   const valueColumns = readValueColumns(
     columns,
@@ -57,15 +58,21 @@ export function assembleSnapshot(facts: SnapshotFacts, origin: Snapshot['origin'
     names: buildNames({ fields, keywords, multiplexTissues: multiplex.tissues, valueColumns }),
     multiplexTissues: multiplex.tissues,
     multiplexRelease: multiplex.release,
+    dependentOptionsRelease,
   };
 }
 
 // ── Stored form ─────────────────────────────────────────────────────────
 
 /** Raised when the stored form changes, so that a file written by another version is ignored. */
-const FORMAT = 1;
+const FORMAT = 2;
 
 const texts = z.array(z.string());
+
+const DependentSlotSchema = z.object({
+  parents: z.array(z.number().int().nonnegative()).min(1),
+  byParent: z.array(z.tuple([z.string(), texts])),
+});
 
 const SnapshotFileSchema = z.object({
   format: z.literal(FORMAT),
@@ -74,11 +81,18 @@ const SnapshotFileSchema = z.object({
     release: ReleaseIdSchema,
     tissues: z.array(z.object({ panel: z.string(), tissue: z.string(), cellTypes: texts })),
   }),
+  dependentOptionsRelease: ReleaseIdSchema,
   fields: z.array(
     z.object({
       name: z.string(),
       slots: z.array(
-        z.object({ label: z.string(), multiple: z.boolean(), values: texts.exactOptional() }),
+        z.object({
+          label: z.string(),
+          multiple: z.boolean(),
+          values: texts.exactOptional(),
+          dependent: DependentSlotSchema.exactOptional(),
+          fromBundled: z.literal(true).exactOptional(),
+        }),
       ),
     }),
   ),
@@ -91,7 +105,16 @@ type SnapshotFile = z.input<typeof SnapshotFileSchema>;
 
 /** The same snapshot gives the same text. */
 export function encodeSnapshot(snapshot: Snapshot): string {
-  const { release, columns, fields, genes, names, multiplexRelease, multiplexTissues } = snapshot;
+  const {
+    release,
+    columns,
+    dependentOptionsRelease,
+    fields,
+    genes,
+    names,
+    multiplexRelease,
+    multiplexTissues,
+  } = snapshot;
   const valuesOf = (type: KeywordType) => names.keywords[type].entries.map(({ value }) => value);
   return JSON.stringify({
     format: FORMAT,
@@ -104,12 +127,23 @@ export function encodeSnapshot(snapshot: Snapshot): string {
         cellTypes: [...cellTypes],
       })),
     },
+    dependentOptionsRelease: {
+      version: dependentOptionsRelease.version,
+      date: dependentOptionsRelease.date,
+    },
     fields: Array.from(fields.values(), ({ name, slots }) => ({
       name,
-      slots: slots.map(({ label, multiple, values }) => ({
+      slots: slots.map(({ dependent, fromBundled, label, multiple, values }) => ({
         label,
         multiple,
         ...(values && { values: [...values] }),
+        ...(dependent && {
+          dependent: {
+            parents: [...dependent.parents],
+            byParent: Array.from(dependent.byParent, ([parent, list]) => [parent, [...list]]),
+          },
+        }),
+        ...(fromBundled && { fromBundled: true as const }),
       })),
     })),
     keywords: {
@@ -153,7 +187,27 @@ export async function decodeSnapshot(json: string, origin: Snapshot['origin']): 
     {
       release: file.release,
       multiplex: file.multiplex,
-      fields: new Map(file.fields.map((field) => [field.name, field])),
+      dependentOptionsRelease: file.dependentOptionsRelease,
+      fields: new Map(
+        file.fields.map(({ name, slots }) => [
+          name,
+          {
+            name,
+            slots: slots.map(({ dependent, fromBundled, label, multiple, values }) => ({
+              label,
+              multiple,
+              ...(values && { values }),
+              ...(dependent && {
+                dependent: {
+                  parents: dependent.parents,
+                  byParent: new Map(dependent.byParent),
+                },
+              }),
+              ...(fromBundled && { fromBundled }),
+            })),
+          },
+        ]),
+      ),
       keywords: file.keywords,
       columns: new Map(file.columns),
       genes,

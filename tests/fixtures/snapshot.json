@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "release": {
     "version": "26.0",
     "date": "2026-11-11"
@@ -134,6 +134,10 @@
       }
     ]
   },
+  "dependentOptionsRelease": {
+    "version": "26.0",
+    "date": "2026-11-11"
+  },
   "fields": [
     {
       "name": "gene_name",
@@ -202,25 +206,43 @@
         {
           "label": "Keyword",
           "multiple": true,
-          "values": [
-            "Alzheimer disease",
-            "Diabetes mellitus",
-            "Disease variant",
-            "Epilepsy",
-            "Parkinson disease",
-            "Activation of host autophagy by virus",
-            "Acute phase",
-            "Adaptive immunity",
-            "Amino-acid biosynthesis",
-            "Amino-acid transport",
-            "Ammonia transport",
-            "Actin capping",
-            "Actin-binding",
-            "Activator",
-            "Acyltransferase",
-            "Allosteric enzyme",
-            "Aminoacyl-tRNA synthetase"
-          ]
+          "dependent": {
+            "parents": [0],
+            "byParent": [
+              [
+                "Biological process",
+                [
+                  "Activation of host autophagy by virus",
+                  "Acute phase",
+                  "Adaptive immunity",
+                  "Amino-acid biosynthesis",
+                  "Amino-acid transport",
+                  "Ammonia transport"
+                ]
+              ],
+              [
+                "Molecular function",
+                [
+                  "Actin capping",
+                  "Actin-binding",
+                  "Activator",
+                  "Acyltransferase",
+                  "Allosteric enzyme",
+                  "Aminoacyl-tRNA synthetase"
+                ]
+              ],
+              [
+                "Disease",
+                [
+                  "Alzheimer disease",
+                  "Diabetes mellitus",
+                  "Disease variant",
+                  "Epilepsy",
+                  "Parkinson disease"
+                ]
+              ]
+            ]
+          }
         }
       ]
     },

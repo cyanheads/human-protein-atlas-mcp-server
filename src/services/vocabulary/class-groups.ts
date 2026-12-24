@@ -20,9 +20,9 @@ export interface ClassGroup {
 }
 
 /**
- * A group's value is the highest of its members. The brain cell type groups were
- * read off that rule in release 26.0: a group's published value is that of a single
- * neuron type for 1,670 genes, and each neuron type turned up under one group only.
+ * A group's value is the highest of its members, and a name is in one group of a
+ * source at most. That rule gives the members of the brain cell type groups: a
+ * neuron type belongs to the group whose published value equals its own.
  */
 export const CLASS_GROUPS: Readonly<Partial<Record<Source, readonly ClassGroup[]>>> = {
   tissue_rna: [

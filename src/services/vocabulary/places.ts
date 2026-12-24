@@ -5,7 +5,9 @@
  */
 
 import { everyOne } from '@/utils/word-lists.js';
-import { CLASS_GROUPS } from './class-groups.js';
+import { CLASS_GROUPS, type ClassGroup } from './class-groups.js';
+import { withAliases } from './name-aliases.js';
+import { createNameList } from './name-resolver.js';
 import {
   CLASS_SOURCES,
   type ClassSource,
@@ -13,7 +15,15 @@ import {
   type LimitSource,
   type Source,
 } from './sources.js';
-import type { NameList, NameMiss, Place, ReferenceTopic, Snapshot, ValueColumn } from './types.js';
+import type {
+  FoundName,
+  NameList,
+  NameMiss,
+  Place,
+  ReferenceTopic,
+  Snapshot,
+  ValueColumn,
+} from './types.js';
 import { readTissueLevels } from './value-columns.js';
 
 /** Value columns of a source. Staining has one level per tissue here, and three class sources have none. */
@@ -43,6 +53,20 @@ export function findPlace(
   const members = groupMembers(snapshot, source, name);
   const columns = all.filter((column) => members.includes(column.name));
   return columns.length > 0 ? { source, name, columns } : undefined;
+}
+
+/**
+ * The class group a name means in a source whose values its members have, such as
+ * Brain in `tissue_rna`. Groups of cell lines aren't among them.
+ */
+export function findGroup(
+  source: Source,
+  name: string,
+): (ClassGroup & Pick<FoundName, 'how'>) | undefined {
+  const groups = CLASS_GROUPS[source] ?? [];
+  const found = createNameList('tissues', withAliases(groups.map(({ group }) => group))).find(name);
+  const group = groups.find((entry) => entry.group === found?.entry.value);
+  return found && group && { ...group, how: found.how };
 }
 
 /** The names inside a class group. Empty for a name that is no group. */
@@ -125,7 +149,9 @@ export function missClassed(snapshot: Snapshot, name: string): NameMiss | undefi
       ? "hpa_get_gene shows a gene's class there, and elevated_in of hpa_search_genes finds the genes elevated in it."
       : named.length > 0
         ? `To read values, pass its members: ${everyOne.format(named)}.`
-        : `To read values, pass some of its ${members.length} members: hpa_list_reference with topic ${topic} and filter ${value} lists them.`;
+        : source === 'cell_line_rna'
+          ? `Use hpa_find_cell_lines with cancer "${value}" to read all ${members.length} lines, or pass some of them here: hpa_list_reference with topic ${topic} and filter ${value} lists them.`
+          : `To read values, pass some of its ${members.length} members: hpa_list_reference with topic ${topic} and filter ${value} lists them.`;
   return {
     kind: 'miss',
     value: name,

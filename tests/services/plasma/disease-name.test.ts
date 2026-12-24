@@ -51,6 +51,8 @@ describe('a disease HPA profiled', () => {
     ['sjogrens syndrome', 'Sjögrens syndrome'],
     ['E. coli pyelonephritis', 'E.coli pyelonephritis'],
     ['ovarian cancers', 'Ovarian cancer'],
+    ['bowel cancer', 'Colorectal cancer'],
+    ['flu', 'Influenza'],
     ['NAFLD', 'MASLD'],
     ['non-alcoholic fatty liver disease', 'MASLD'],
     ['MASH', 'Nonalcoholic steatohepatitis'],
@@ -138,6 +140,21 @@ describe('a disease HPA did not profile', () => {
       'non\u2013small cell lung cancer',
       ['Lung cancer'],
       'HPA does not split lung cancer by type here. Lung cancer is the nearest, and is broader.',
+    ],
+    [
+      'heart attack',
+      ['Acute coronary syndrome'],
+      'HPA does not hold heart attacks apart here. Acute coronary syndrome is the nearest, and is broader.',
+    ],
+    [
+      'Myocardial infarction',
+      ['Acute coronary syndrome'],
+      'HPA does not hold heart attacks apart here. Acute coronary syndrome is the nearest, and is broader.',
+    ],
+    [
+      'brain cancer',
+      ['Glioma', 'Meningioma'],
+      'HPA names brain tumors by type here, such as Glioma and Meningioma.',
     ],
   ])('is told what HPA holds in its place: %s', (typed, nearest, note) => {
     const miss = missOf(typed);

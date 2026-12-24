@@ -9,7 +9,10 @@ import { reasonOf } from '@/services/atlas/failures.js';
 import { countMatches } from '@/services/atlas/search-api.js';
 import { compareNames } from '@/services/expression/ranking.js';
 import { splitWords } from '@/services/vocabulary/fold.js';
-import { describeMultiplexRelease } from '@/services/vocabulary/query-clauses.js';
+import {
+  describeDependentOptionsRelease,
+  describeMultiplexRelease,
+} from '@/services/vocabulary/query-clauses.js';
 import type { ClassLevel, Clause, RequestScope } from '@/services/vocabulary/types.js';
 import { everyOne } from '@/utils/word-lists.js';
 import type { Candidate, FoundGenes } from './find-genes.js';
@@ -59,14 +62,19 @@ export async function explainNoMatches(
     };
   }
   const counted = await countFilters(scope, search, found);
-  const release = search.clauses.some(({ filter }) => filter === 'stained_cell_type')
-    ? describeMultiplexRelease(scope.snapshot)
-    : undefined;
+  const releases = [
+    ...(search.clauses.some(({ filter }) => filter === 'stained_cell_type')
+      ? [describeMultiplexRelease(scope.snapshot)]
+      : []),
+    ...(search.clauses.some(({ usesBundledOptions }) => usesBundledOptions)
+      ? [describeDependentOptionsRelease(scope.snapshot)]
+      : []),
+  ].filter((note): note is string => note !== undefined);
   return {
     filterCounts: counted.flatMap(({ applied, count }) =>
       count === undefined ? [] : { filter: applied, count },
     ),
-    notices: [...describeCounts(counted, search), ...(release ? [release] : [])],
+    notices: [...describeCounts(counted, search), ...releases],
   };
 }
 

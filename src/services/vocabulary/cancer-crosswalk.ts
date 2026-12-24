@@ -30,7 +30,7 @@ export const CANCERS: readonly CancerCrosswalkEntry[] = [
   },
   {
     plain: 'colorectal cancer',
-    aliases: ['CRC'],
+    aliases: ['CRC', 'bowel cancer'],
     tcga: [validated('Colon Adenocarcinoma'), validated('Rectum Adenocarcinoma')],
     cptac: [cptac('Colon adenocarcinoma', 'Colon AC')],
   },
