@@ -343,6 +343,7 @@ When you complete a skill's checklist, check the boxes and add a completion time
 |:--------|:--------|
 | `bun run build` | Compile TypeScript |
 | `bun run rebuild` | Clean + build |
+| `bun run build:snapshot` | Write `assets/snapshot.json.gz` and `assets/NOTICE.md` from the release the Human Protein Atlas serves now (about 25 requests, one a second) |
 | `bun run clean` | Remove build artifacts |
 | `bun run devcheck` | Lint + format + typecheck + security + changelog sync |
 | `bun run audit:fix` | `bun audit fix` — upgrade vulnerable packages to the lowest safe version within existing ranges (`--dry-run` previews, `--latest` rewrites ranges). First response when `devcheck` flags a transitive advisory; then `bun update <name>`, then `bun dedupe` |
