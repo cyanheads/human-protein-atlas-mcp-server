@@ -74,6 +74,24 @@ const tumorVsNormalSchema = z
   })
   .describe('Protein in tumor against normal tissue. Absent when not read.');
 
+const antibodyReliabilityField = z
+  .string()
+  .optional()
+  .describe("HPA's verdict on the antibody in tissue staining, from enhanced to uncertain.");
+
+const tumorCountsField = z.array(
+  z
+    .object({
+      cancer: z.string().describe('Cancer.'),
+      high: z.number().describe('Patients with high staining.'),
+      medium: z.number().describe('Patients with medium staining.'),
+      low: z.number().describe('Patients with low staining.'),
+      not_detected: z.number().describe('Patients without staining.'),
+      patients: z.number().describe('Patients in all.'),
+    })
+    .describe('One cancer.'),
+);
+
 const stainingSchema = z
   .object({
     assessed: z
@@ -81,20 +99,30 @@ const stainingSchema = z
       .describe(
         'False when HPA has no staining of this gene in the cancers read, which is not a negative result.',
       ),
-    results: z
+    antibody_id: z
+      .string()
+      .optional()
+      .describe(
+        'The antibody results are from. Pass it as antibody to hpa_get_images to see these tumors. Absent when it is not known.',
+      ),
+    reliability: antibodyReliabilityField,
+    results: tumorCountsField.describe(
+      'Patients at each level, by cancer: the counts HPA publishes for the gene, which are from one antibody.',
+    ),
+    other_antibodies: z
       .array(
         z
           .object({
-            cancer: z.string().describe('Cancer.'),
-            high: z.number().describe('Patients with high staining.'),
-            medium: z.number().describe('Patients with medium staining.'),
-            low: z.number().describe('Patients with low staining.'),
-            not_detected: z.number().describe('Patients without staining.'),
-            patients: z.number().describe('Patients in all.'),
+            antibody_id: z.string().describe('HPA antibody ID.'),
+            reliability: antibodyReliabilityField,
+            results: tumorCountsField.describe('Patients at each level, by cancer.'),
           })
-          .describe('One cancer.'),
+          .describe('One antibody.'),
       )
-      .describe('Patients at each level, by cancer.'),
+      .optional()
+      .describe(
+        "What the gene's other antibodies showed in the same cancers, which can be very different. Absent when they could not be read.",
+      ),
   })
   .describe('Antibody staining of tumors. Absent when not read.');
 
@@ -162,7 +190,7 @@ export const evidenceOutput = z.object({
         })
         .describe('One kind of evidence.'),
     )
-    .describe('Evidence HPA has for other cancers and not for the one asked for.'),
+    .describe('Evidence whose data covers other cancers and not the one asked for.'),
   evidence_unavailable: z
     .array(
       z

@@ -5,7 +5,7 @@
 
 import { humanCellAssays, readCellLines } from './cell-pictures.js';
 import { readPictures } from './record-pictures.js';
-import { type SpellCellType, verdictOf } from './record-readings.js';
+import { plainTissueName, type SpellCellType, verdictOf } from './record-readings.js';
 import {
   given,
   openRecord,
@@ -15,6 +15,7 @@ import {
 } from './record-xml.js';
 import type {
   AntibodyRecord,
+  CancerStaining,
   GeneRecord,
   OrthologRecord,
   TranscriptRecord,
@@ -60,7 +61,7 @@ function readStainingSummary(
   const expression = entry.first('tissueExpression');
   if (!expression) return;
   // HPA sums up tumors per antibody, never for the gene.
-  const cancerSummary = entry
+  const tumors = entry
     .all('antibody')
     .find((antibody) => antibody.attribute('id') === antibodyId)
     ?.all('tissueExpression')
@@ -70,7 +71,7 @@ function readStainingSummary(
     summary: expression.textOf('summary'),
     reliability: verdictOf(expression),
     reliabilityBasis: expression.first('verification')?.attribute('description'),
-    cancerSummary,
+    cancerSummary: antibodyId && tumors ? { antibodyId, text: tumors } : undefined,
   });
 }
 
@@ -97,6 +98,7 @@ function readAntibody(antibody: RecordElement): AntibodyRecord[] {
     {
       id,
       cellLines: humanCellAssays(antibody).flatMap(readCellLines),
+      tumorStaining: readTumorStaining(antibody),
       validation: readValidation(antibody),
       ...given({
         clonality: antibody.attribute('clonality'),
@@ -106,6 +108,40 @@ function readAntibody(antibody: RecordElement): AntibodyRecord[] {
     },
   ];
 }
+
+const TUMOR_LEVELS: ReadonlyMap<
+  string | undefined,
+  Exclude<keyof CancerStaining, 'cancer'>
+> = new Map([
+  ['high', 'high'],
+  ['medium', 'medium'],
+  ['low', 'low'],
+  ['not detected', 'notDetected'],
+]);
+
+/** Patients at each level, by cancer. A cancer whose levels aren't all known is left out. */
+const readTumorStaining = (antibody: RecordElement): CancerStaining[] =>
+  antibody
+    .all('tissueExpression')
+    .filter((assay) => assay.attribute('assayType') === 'cancer')
+    .flatMap((assay) => assay.all('data'))
+    .flatMap((data) => {
+      const name = data.textOf('tissue');
+      const levels = data
+        .all('tissueCell')
+        .flatMap((cell) => cell.all('level'))
+        .map((level) => ({
+          level: TUMOR_LEVELS.get(level.text?.toLowerCase()),
+          patients: readNumber(level.attribute('count')),
+        }));
+      // HPA leaves out a level that no patient had.
+      const counts = { high: 0, medium: 0, low: 0, notDetected: 0 };
+      for (const { level, patients } of levels) {
+        if (level === undefined || patients === undefined) return [];
+        counts[level] = patients;
+      }
+      return name && levels.length > 0 ? [{ cancer: plainTissueName(name), ...counts }] : [];
+    });
 
 /** HPA's verdict on the antibody in each assay it was tested in. */
 function readValidation(antibody: RecordElement): AntibodyRecord['validation'] {

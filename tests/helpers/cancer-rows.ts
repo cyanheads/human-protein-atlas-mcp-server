@@ -1,7 +1,8 @@
 /**
  * @fileoverview What HPA holds on ALB, CEACAM5, and OR4F5 in cancer, whole: survival
  * in all 31 cohorts, protein in the 11 CPTAC cancers, and staining in the 20 of the
- * tissue atlas. The values are HPA's, release 26.0. It has no result at all for OR4F5.
+ * tissue atlas with each antibody. The values are HPA's, release 26.0. It has no
+ * result at all for OR4F5.
  *
  * Human Protein Atlas (v26.proteinatlas.org), CC BY 4.0.
  *
@@ -157,36 +158,101 @@ export const CPTAC_TSV = lines(
   ),
 );
 
-/** Patients with high, medium, low, and no staining, by cancer, for CEACAM5 and for ALB. */
-const STAINING = [
-  ['breast cancer', [0, 0, 0, 11], [0, 6, 4, 0]],
-  ['carcinoid', [0, 0, 0, 4], [1, 2, 0, 1]],
-  ['cervical cancer', [3, 3, 4, 1], [0, 6, 0, 5]],
-  ['colorectal cancer', [6, 4, 0, 0], [0, 8, 3, 1]],
-  ['endometrial cancer', [1, 1, 3, 4], [0, 7, 2, 1]],
-  ['glioma', [0, 0, 0, 12], [0, 2, 0, 9]],
-  ['head and neck cancer', [1, 0, 2, 1], [0, 2, 1, 0]],
-  ['liver cancer', [1, 0, 1, 5], [0, 9, 3, 0]],
-  ['lung cancer', [5, 2, 3, 1], [0, 8, 3, 1]],
-  ['lymphoma', [0, 0, 0, 12], [0, 0, 2, 10]],
-  ['melanoma', [0, 0, 0, 12], [0, 9, 3, 0]],
-  ['ovarian cancer', [1, 0, 2, 7], [0, 4, 7, 1]],
-  ['pancreatic cancer', [4, 3, 3, 1], [0, 7, 1, 2]],
-  ['prostate cancer', [0, 0, 0, 11], [0, 9, 0, 2]],
-  ['renal cancer', [0, 0, 0, 10], [1, 8, 1, 0]],
-  ['skin cancer', [0, 0, 3, 8], [0, 6, 3, 0]],
-  ['stomach cancer', [6, 2, 2, 1], [0, 1, 4, 6]],
-  ['testis cancer', [0, 0, 0, 12], [0, 9, 2, 0]],
-  ['thyroid cancer', [0, 0, 0, 4], [0, 2, 0, 1]],
-  ['urothelial cancer', [4, 0, 4, 4], [0, 7, 3, 2]],
+const CANCERS = [
+  'breast cancer',
+  'carcinoid',
+  'cervical cancer',
+  'colorectal cancer',
+  'endometrial cancer',
+  'glioma',
+  'head and neck cancer',
+  'liver cancer',
+  'lung cancer',
+  'lymphoma',
+  'melanoma',
+  'ovarian cancer',
+  'pancreatic cancer',
+  'prostate cancer',
+  'renal cancer',
+  'skin cancer',
+  'stomach cancer',
+  'testis cancer',
+  'thyroid cancer',
+  'urothelial cancer',
 ] as const;
+
+/**
+ * What each antibody showed in tumors: patients with high, medium, low, and no
+ * staining, in the order of `CANCERS`.
+ */
+const TUMORS_BY_ANTIBODY = {
+  CEACAM5: {
+    CAB000021:
+      '0/0/0/11 0/0/0/4 3/3/4/1 6/4/0/0 1/1/3/4 0/0/0/12 1/0/2/1 1/0/1/5 5/2/3/1 0/0/0/12 0/0/0/12 1/0/2/7 4/3/3/1 0/0/0/11 0/0/0/10 0/0/3/8 6/2/2/1 0/0/0/12 0/0/0/4 4/0/4/4',
+    CAB000022:
+      '6/4/2/0 0/1/2/1 5/4/2/1 11/1/0/0 0/7/0/5 0/0/0/12 1/1/0/2 4/4/2/1 7/0/0/2 0/1/0/11 0/2/3/7 5/1/2/4 7/1/2/0 0/2/6/2 0/0/0/12 0/2/0/9 8/1/2/1 0/1/1/10 0/2/0/2 1/3/3/5',
+    HPA011041:
+      '0/2/1/9 0/0/0/4 0/0/1/11 0/3/0/9 0/0/0/11 0/0/0/12 0/0/0/4 0/1/1/9 2/1/3/6 0/0/0/12 0/0/0/11 0/1/1/9 0/0/8/4 0/0/0/12 0/0/0/12 0/0/0/12 0/0/5/6 0/0/0/12 0/0/0/3 0/0/0/10',
+    HPA019758:
+      '1/0/4/7 1/0/1/2 4/2/0/6 11/0/0/0 0/1/1/10 0/0/0/12 0/1/0/3 1/1/0/9 3/2/2/2 0/0/0/12 0/0/0/10 4/0/1/7 4/1/2/3 0/0/0/12 0/0/0/12 0/1/2/8 7/1/1/3 0/0/0/11 0/0/0/4 0/4/0/8',
+  },
+  ALB: {
+    CAB006262:
+      '2/5/3/1 0/1/3/0 0/3/6/2 0/1/5/4 0/9/1/1 0/3/3/4 0/1/1/1 0/2/7/3 0/1/4/6 0/1/6/4 0/1/2/7 0/4/3/3 0/3/4/4 1/4/6/1 1/8/2/0 0/3/1/8 0/3/3/5 0/7/2/2 0/4/0/0 0/5/6/1',
+    HPA031024:
+      '0/6/4/0 1/2/0/1 0/6/0/5 0/8/3/1 0/7/2/1 0/2/0/9 0/2/1/0 0/9/3/0 0/8/3/1 0/0/2/10 0/9/3/0 0/4/7/1 0/7/1/2 0/9/0/2 1/8/1/0 0/6/3/0 0/1/4/6 0/9/2/0 0/2/0/1 0/7/3/2',
+    HPA031025:
+      '2/5/0/3 0/2/1/1 1/2/1/7 1/7/3/1 1/2/6/1 0/2/2/7 0/1/2/1 0/8/2/2 0/5/6/1 0/1/1/10 0/3/4/5 0/4/4/4 0/8/2/0 1/3/4/2 3/4/2/1 0/2/4/4 0/2/1/7 2/7/0/3 0/0/3/1 1/3/6/2',
+  },
+} as const;
+type StainedGene = keyof typeof TUMORS_BY_ANTIBODY;
+
+/** The antibody whose counts HPA publishes for the gene. The file doesn't name it. */
+const PUBLISHED: Readonly<Record<StainedGene, string>> = {
+  CEACAM5: 'CAB000021',
+  ALB: 'HPA031024',
+};
+
+const tumorsOf = (gene: StainedGene): [antibody: string, patients: (readonly string[])[]][] =>
+  Object.entries(TUMORS_BY_ANTIBODY[gene]).map(([antibody, patients]) => [
+    antibody,
+    patients.split(' ').map((levels) => levels.split('/')),
+  ]);
+
+/** HPA's verdicts on the staining. It calls the other five `enhanced`. */
+const SUPPORTED = ['HPA011041', 'CAB006262'];
+
+/** The gene's XML record, cut down to its tumor counts. HPA leaves out a level without patients. */
+export const tumorRecordXml = (gene: StainedGene): string => {
+  const levels = (counts: readonly string[]) =>
+    ['high', 'medium', 'low', 'not detected']
+      .map((level, index) => [level, counts[index]])
+      .filter(([, count]) => count !== '0')
+      .map(([level, count]) => `<level type="staining" count="${count}">${level}</level>`)
+      .join('');
+  const antibodies = tumorsOf(gene).map(
+    ([id, patients]) => `<antibody id="${id}">
+<tissueExpression assayType="tissue"><verification type="validation">${SUPPORTED.includes(id) ? 'supported' : 'enhanced'}</verification></tissueExpression>
+<tissueExpression assayType="cancer">${patients
+      .map(
+        (counts, index) =>
+          `<data><tissue>${CANCERS[index]?.replace(/^./, (first) => first.toUpperCase())}</tissue><tissueCell><cellType>Tumor cells</cellType>${levels(counts)}</tissueCell></data>`,
+      )
+      .join('\n')}</tissueExpression></antibody>`,
+  );
+  return `<proteinAtlas><entry version="26"><name>${gene}</name><identifier id="${GENE_IDS[gene]}" db="Ensembl"/>${antibodies.join('\n')}</entry></proteinAtlas>`;
+};
 
 /** The file `cancer_data`. */
 export const STAINING_TSV = lines(
   'Gene\tGene name\tCancer\tHigh\tMedium\tLow\tNot detected',
-  (['CEACAM5', 'ALB'] as const).flatMap((gene, column) =>
-    STAINING.map(([cancer, ...patients]) =>
-      [GENE_IDS[gene], gene, cancer, ...(patients[column] ?? [])].join('\t'),
-    ),
+  (['CEACAM5', 'ALB'] as const).flatMap((gene) =>
+    tumorsOf(gene)
+      .filter(([antibody]) => antibody === PUBLISHED[gene])
+      .flatMap(([, patients]) =>
+        patients.map((counts, index) =>
+          [GENE_IDS[gene], gene, CANCERS[index], ...counts].join('\t'),
+        ),
+      ),
   ),
 );

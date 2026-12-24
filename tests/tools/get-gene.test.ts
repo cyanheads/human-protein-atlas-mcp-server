@@ -352,7 +352,8 @@ describe('sections', () => {
       reliability: 'enhanced',
       reliability_basis:
         'Medium consistency between antibody staining and RNA expression data. At least one protein variant secreted, tissue location of RNA and protein might differ and correlation is complex.',
-      // Of HPA018530, the antibody HPA chose for the pictures of normal tissue.
+      // The antibody HPA chose for the pictures of normal tissue.
+      cancer_summary_antibody_id: 'HPA018530',
       cancer_summary:
         'Most cancer tissues showed weak to moderate cytoplasmic immunoreactivity. Gliomas displayed moderate to strong positivity. A majority of cases in lymphomas, breast, prostate and ovarian cancers were negative.',
     });

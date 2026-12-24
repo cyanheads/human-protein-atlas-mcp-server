@@ -38,7 +38,7 @@ export function renderEvidence(result: EvidenceOutput): string {
     ),
     titled(
       2,
-      'Evidence HPA does not have for this cancer',
+      'Evidence that does not cover this cancer',
       table(
         ['Cancer', 'Evidence'],
         result.not_covered.map(({ cancer, evidence }) => [cancer, evidence]),
@@ -133,24 +133,50 @@ const changeTables = (genes: readonly GeneEvidence[], label: Label): string =>
     ),
   );
 
+type StainingRows = Pick<
+  NonNullable<GeneEvidence['staining']>,
+  'antibody_id' | 'reliability' | 'results'
+>;
+
 const stainingTables = (genes: readonly GeneEvidence[], label: Label): string => {
   const genesWhere = (assessed: boolean) =>
     genes.filter((gene) => gene.staining?.assessed === assessed).map(label);
+  const patientsTable = (rowsOf: (gene: GeneEvidence) => readonly (StainingRows | undefined)[]) =>
+    table(
+      [
+        'Gene',
+        'Antibody',
+        'Reliability',
+        'Cancer',
+        'High',
+        'Medium',
+        'Low',
+        'Not detected',
+        'Patients',
+      ],
+      genes.flatMap((gene) =>
+        rowsOf(gene).flatMap((staining) =>
+          (staining?.results ?? []).map((result) => [
+            label(gene),
+            staining?.antibody_id,
+            staining?.reliability,
+            result.cancer,
+            result.high,
+            result.medium,
+            result.low,
+            result.not_detected,
+            result.patients,
+          ]),
+        ),
+      ),
+    );
   return sections(
     facts(['Assessed', genesWhere(true)], ['Not assessed', genesWhere(false)]),
-    table(
-      ['Gene', 'Cancer', 'High', 'Medium', 'Low', 'Not detected', 'Patients'],
-      genes.flatMap((gene) =>
-        (gene.staining?.results ?? []).map((result) => [
-          label(gene),
-          result.cancer,
-          result.high,
-          result.medium,
-          result.low,
-          result.not_detected,
-          result.patients,
-        ]),
-      ),
+    patientsTable((gene) => [gene.staining]),
+    titled(
+      3,
+      'The same cancers with other antibodies',
+      patientsTable((gene) => gene.staining?.other_antibodies ?? []),
     ),
   );
 };

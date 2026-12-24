@@ -118,7 +118,10 @@ const renderStaining = (staining: GeneProfile['staining']) =>
     'Staining',
     facts(['Summary', staining.summary]),
     facts(['Reliability', staining.reliability], ['Basis', staining.reliability_basis]),
-    facts(['In tumors', staining.cancer_summary]),
+    facts(
+      ['In tumors', staining.cancer_summary],
+      ['Antibody', staining.cancer_summary_antibody_id],
+    ),
   );
 
 const renderSubcellular = (subcellular: GeneProfile['subcellular']) =>

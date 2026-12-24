@@ -75,8 +75,9 @@ const stainingSchema = z
     reliability: optionalText("HPA's score for the staining, from enhanced to uncertain."),
     reliability_basis: optionalText('What the score rests on.'),
     cancer_summary: optionalText(
-      "HPA's sentence on staining in tumors, for the antibody shown first in normal tissue.",
+      "HPA's sentence on staining in tumors with one antibody. Others can differ: hpa_get_cancer_evidence has the counts of each.",
     ),
+    cancer_summary_antibody_id: optionalText('The antibody cancer_summary is about.'),
   })
   .describe('Antibody staining of tissue. Empty when HPA reports none for the gene.');
 

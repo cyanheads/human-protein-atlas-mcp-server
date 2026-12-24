@@ -60,9 +60,16 @@ describe('a cancer by its plain name', () => {
     const { notCovered, notices } = plan('breast cancer');
     expect(notCovered).toEqual([{ cancer: 'breast cancer', evidence: 'tumor_vs_normal' }]);
     expect(notices).toEqual([
-      'HPA has no tumor_vs_normal data for breast cancer, which survival, staining, and rna cover.',
+      'tumor_vs_normal does not cover breast cancer, which survival, staining, and rna cover.',
+      "The cancer page of a gene at HPA also compares tumors with adjacent tissue in ProteinTalks DB data, whose terms don't let this server pass it on.",
     ]);
   });
+});
+
+it('data that this server leaves out is named only beside the kind it would add to', () => {
+  expect(plan('carcinoid', ['survival', 'rna', 'staining']).notices).toEqual([
+    'survival and rna do not cover carcinoid, which staining covers.',
+  ]);
 });
 
 describe("a dataset's own label", () => {
@@ -80,6 +87,7 @@ describe("a dataset's own label", () => {
     ['Endometrioid AC', 'survival, staining, and rna under endometrial cancer', 'them'],
     ['Thyroid Carcinoma', 'staining under thyroid cancer', 'it'],
     ['RCC', 'survival, staining, and rna under renal cancer', 'them'],
+    ['ccRCC', 'tumor_vs_normal and staining under renal cancer', 'them'],
     // CPTAC has colon tumors under this name, and no rectal ones.
     ['rectal cancer', 'staining under colorectal cancer', 'it'],
   ])('gives the plain name the rest is filed under: %s', (cancer, filed, what) => {

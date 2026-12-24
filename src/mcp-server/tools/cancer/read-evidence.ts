@@ -1,13 +1,15 @@
 /**
  * @fileoverview Reads each kind of cancer evidence for a list of genes. Survival and
  * RNA share one search, the other two have a data file each, and a kind that can't be
- * read doesn't stop the others.
+ * read doesn't stop the others. The staining also takes the record of each gene, which
+ * has the antibodies.
  * @module mcp-server/tools/cancer/read-evidence
  */
 
 import { classColumns, type GeneClass, readClass } from '@/mcp-server/shared/gene-classes.js';
-import { type PartFailure, settleParts } from '@/mcp-server/shared/settle-parts.js';
+import { type PartFailure, settleDetails, settleParts } from '@/mcp-server/shared/settle-parts.js';
 import { upstreamChanged } from '@/services/atlas/failures.js';
+import { readGeneRecord } from '@/services/atlas/gene-record.js';
 import { readGenes } from '@/services/atlas/search-api.js';
 import type { SearchRow } from '@/services/atlas/types.js';
 import type { Evidence, EvidencePlan } from '@/services/cancer/evidence-plan.js';
@@ -18,15 +20,15 @@ import {
   type Survival,
   survivalCohorts,
   type TumorChanges,
+  type TumorStaining,
 } from '@/services/cancer/gene-evidence.js';
 import { useFile } from '@/services/index/index-store.js';
-import type { CancerStaining } from '@/services/index/types.js';
 import type { ColumnId, RequestScope } from '@/services/vocabulary/types.js';
 
 /** What was read, by Ensembl ID. A kind that wasn't read is absent. */
 export interface EvidenceByGene {
   readonly rna?: ReadonlyMap<string, GeneClass>;
-  readonly staining?: ReadonlyMap<string, readonly CancerStaining[]>;
+  readonly staining?: ReadonlyMap<string, TumorStaining>;
   readonly survival?: ReadonlyMap<string, Survival>;
   readonly tumor_vs_normal?: ReadonlyMap<string, TumorChanges>;
 }
@@ -36,6 +38,8 @@ export interface EvidenceReading {
   readonly dropped: ReadonlySet<string>;
   readonly evidence: EvidenceByGene;
   readonly failed: readonly PartFailure<Evidence>[];
+  /** Genes, by Ensembl ID, with staining whose antibodies could not be read. */
+  readonly withoutAntibodies: readonly PartFailure<string>[];
 }
 
 /** @throws {McpError} the first failure when no kind of evidence could be read. */
@@ -44,7 +48,9 @@ export async function readEvidence(
   ensemblIds: readonly string[],
   plan: EvidencePlan,
 ): Promise<EvidenceReading> {
-  if (ensemblIds.length === 0) return { evidence: {}, failed: [], dropped: new Set() };
+  if (ensemblIds.length === 0) {
+    return { evidence: {}, failed: [], dropped: new Set(), withoutAntibodies: [] };
+  }
 
   const cohorts = plan.evidence.includes('survival') ? survivalCohorts(plan.tcga) : [];
   const survivalColumns = cohorts.map(({ column }) => column);
@@ -69,6 +75,7 @@ export async function readEvidence(
   const readEach = <T>(read: (id: string) => T): ReadonlyMap<string, T> =>
     new Map(ensemblIds.map((id) => [id, read(id)]));
 
+  let withoutAntibodies: EvidenceReading['withoutAntibodies'] = [];
   const readers: Record<Evidence, () => Promise<EvidenceByGene>> = {
     survival: async () => ({
       survival: mapRows(await readRows(survivalColumns), (row) => readSurvival(row, cohorts)),
@@ -82,7 +89,16 @@ export async function readEvidence(
     },
     staining: async () => {
       const file = await useFile(scope, 'cancer_data');
-      return { staining: readEach((id) => readTumorStaining(file.staining(id), plan.staining)) };
+      const stained = ensemblIds.filter((id) =>
+        file.staining(id).some(({ cancer }) => plan.staining.includes(cancer)),
+      );
+      const records = await settleDetails(scope, stained, (id) => readGeneRecord(scope, id));
+      withoutAntibodies = records.failed;
+      return {
+        staining: readEach((id) =>
+          readTumorStaining(file.staining(id), plan.staining, records.done.get(id)?.antibodies),
+        ),
+      };
     },
   };
   const { done, failed } = await settleParts(scope, plan.evidence, (part) => readers[part]());
@@ -92,6 +108,7 @@ export async function readEvidence(
     evidence: Object.assign({}, ...done.values()) as EvidenceByGene,
     failed,
     dropped: new Set(rows && ensemblIds.filter((id) => !rows.has(id))),
+    withoutAntibodies,
   };
 }
 

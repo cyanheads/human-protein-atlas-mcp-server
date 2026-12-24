@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { joinRows } from '@/services/atlas/search-rows.js';
-import type { ColumnValue } from '@/services/atlas/types.js';
+import type { AntibodyRecord, CancerStaining, ColumnValue } from '@/services/atlas/types.js';
 import {
   readSurvival,
   readTumorChanges,
@@ -100,12 +100,48 @@ it('a fold change of zero is a value, and a cancer without one is not measured',
   });
 });
 
-it('staining stands in the order asked, without a cancer the gene was not stained in', () => {
-  const patients = { high: 0, medium: 0, low: 0, notDetected: 12 };
-  const glioma = { cancer: 'glioma', ...patients };
-  const lymphoma = { cancer: 'lymphoma', ...patients };
-  expect(readTumorStaining([glioma, lymphoma], ['lymphoma', 'carcinoid', 'glioma'])).toEqual([
-    lymphoma,
-    glioma,
-  ]);
+describe('tumor staining', () => {
+  const counts = (cancer: string, high: number, notDetected: number): CancerStaining => ({
+    cancer,
+    high,
+    medium: 0,
+    low: 0,
+    notDetected,
+  });
+  const antibody = (id: string, ...tumorStaining: CancerStaining[]): AntibodyRecord => ({
+    id,
+    cellLines: [],
+    tumorStaining,
+    validation: [],
+  });
+
+  it('stands in the order asked, without a cancer the gene was not stained in', () => {
+    const [glioma, lymphoma] = [counts('glioma', 0, 12), counts('lymphoma', 0, 12)];
+    expect(readTumorStaining([glioma, lymphoma], ['lymphoma', 'carcinoid', 'glioma'])).toEqual({
+      results: [lymphoma, glioma],
+    });
+  });
+
+  it('is from the antibody with the same counts in every cancer, asked for or not', () => {
+    const published = [counts('glioma', 0, 12), counts('lymphoma', 5, 7)];
+    const alikeInOne = antibody('A', counts('glioma', 0, 12), counts('lymphoma', 0, 12));
+    const alikeInAll = antibody('B', counts('lymphoma', 5, 7), counts('glioma', 0, 12));
+    const notUsedOnIt = antibody('C', counts('lymphoma', 5, 7));
+    const notUsed = antibody('D');
+    expect(
+      readTumorStaining(published, ['glioma'], [alikeInOne, alikeInAll, notUsedOnIt, notUsed]),
+    ).toEqual({
+      antibody: alikeInAll,
+      results: [counts('glioma', 0, 12)],
+      others: [{ antibody: alikeInOne, results: [counts('glioma', 0, 12)] }],
+    });
+  });
+
+  it('has no antibody when none has the same counts, and lists them all', () => {
+    const other = antibody('A', counts('glioma', 1, 11));
+    expect(readTumorStaining([counts('glioma', 0, 12)], ['glioma'], [other])).toEqual({
+      results: [counts('glioma', 0, 12)],
+      others: [{ antibody: other, results: other.tumorStaining }],
+    });
+  });
 });

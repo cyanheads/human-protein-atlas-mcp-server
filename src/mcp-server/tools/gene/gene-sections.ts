@@ -28,7 +28,8 @@ export function describeRecord(
         summary,
         reliability,
         reliability_basis: reliabilityBasis,
-        cancer_summary: cancerSummary,
+        cancer_summary: cancerSummary?.text,
+        cancer_summary_antibody_id: cancerSummary?.antibodyId,
       });
     },
     subcellular: () => ({

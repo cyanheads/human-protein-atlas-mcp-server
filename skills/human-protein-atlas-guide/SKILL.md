@@ -16,7 +16,7 @@ The tools cover human protein-coding genes: RNA and protein across tissues, cell
 | ID | Comes from | Goes to |
 |:---|:-----------|:--------|
 | Ensembl gene ID | every gene row, `candidates` included | every `genes` input, and `gene` in `hpa_get_images` |
-| Antibody ID, such as HPA076165 | `hpa_get_gene`, `hpa_get_images` | `antibody` in `hpa_get_images` |
+| Antibody ID, such as HPA076165 | `hpa_get_gene`, `hpa_get_images`, tumor staining in `hpa_get_cancer_evidence` | `antibody` in `hpa_get_images` |
 | Names of tissues, cell types, cancers, diseases | `hpa_list_reference` | filters and `focus` |
 
 - Some names fit several genes: synonyms such as PSA and p21, and a few symbols that have two or three Ensembl records (MATR3, PRODH, TBCE). They come back under `candidates` with nothing chosen. Pick by description, and repeat with the Ensembl ID.
@@ -43,7 +43,7 @@ The tools cover human protein-coding genes: RNA and protein across tissues, cell
 
 **Before quoting survival,** give the cohort and the limit in `methods`: the cutoff between the patient groups was chosen to give the smallest p-value. Call a result validated only when `strength` says so. It is an association, not a treatment guide.
 
-**Report tumor staining as counts of patients,** never as percentages: at most 12 were read for each cancer.
+**Report tumor staining as counts of patients with a named antibody,** never as percentages: at most 12 were read for each cancer. The counts HPA publishes for a gene are from one antibody, and `other_antibodies` can disagree completely. If they do, say so. To show those tumors, pass the same `antibody_id` to `hpa_get_images`, which can default to another antibody.
 
 **With every plasma fold change, name the comparison and the platform.** The same protein can differ between healthy controls and all other diseases. A disease outside the list, or a protein no assay covers, is unknown, not unchanged.
 

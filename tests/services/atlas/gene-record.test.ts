@@ -426,8 +426,10 @@ describe('the rest of a record', () => {
       majorVersion: '26',
       staining: {
         summary: 'Strong cytoplasmic expression in Islets of Langerhans.',
-        cancerSummary:
-          'Moderate cytoplasmic positivity was observed in a single case of carcinoid. Remaining cancer tissues were negative.',
+        cancerSummary: {
+          antibodyId: 'HPA076165',
+          text: 'Moderate cytoplasmic positivity was observed in a single case of carcinoid. Remaining cancer tissues were negative.',
+        },
         reliability: 'enhanced',
         reliabilityBasis: 'High consistency between antibody staining and RNA expression data.',
       },
@@ -455,6 +457,7 @@ describe('the rest of a record', () => {
           { name: 'HEL', locations: [] },
           { name: 'U2OS', locations: ['vesicles'] },
         ],
+        tumorStaining: [],
         validation: [
           { assay: 'immunofluorescence', verdict: 'supported' },
           { assay: 'protein_array', verdict: 'supported', basis: arrayBasis },
@@ -466,6 +469,11 @@ describe('the rest of a record', () => {
         firstRelease: '18.0',
         rrid: 'AB_2732304',
         cellLines: [],
+        // The record leaves out the levels no patient had.
+        tumorStaining: [
+          { cancer: 'carcinoid', high: 0, medium: 1, low: 0, notDetected: 3 },
+          { cancer: 'pancreatic cancer', high: 0, medium: 0, low: 0, notDetected: 8 },
+        ],
         validation: [
           {
             assay: 'staining',
@@ -477,6 +485,16 @@ describe('the rest of a record', () => {
         ],
       },
     ]);
+  });
+
+  it.each([
+    ['a level HPA did not have before', 'count="1">medium<', 'count="1">moderate<'],
+    ['a count that is no number', 'count="1">medium<', 'count="some">medium<'],
+  ])('leaves out the counts of a cancer with %s', async (_, known, changed) => {
+    const xml = geneRecordXml('SLC30A8');
+    expect(xml).toContain(known);
+    const { antibodies } = await read('SLC30A8', xml.replace(known, changed));
+    expect(antibodies[1]?.tumorStaining.map(({ cancer }) => cancer)).toEqual(['pancreatic cancer']);
   });
 
   it('gives a verdict that repeats once, and a knockdown its own', async () => {

@@ -17,7 +17,11 @@ import {
 } from '@/mcp-server/shared/schemas.js';
 import { describeUnavailable } from '@/mcp-server/shared/settle-parts.js';
 import { evidenceOutput } from '@/mcp-server/tools/cancer/evidence-output.js';
-import { describeEvidence, describeMethods } from '@/mcp-server/tools/cancer/evidence-rows.js';
+import {
+  describeEvidence,
+  describeMethods,
+  describeWithoutAntibodies,
+} from '@/mcp-server/tools/cancer/evidence-rows.js';
 import { renderEvidence } from '@/mcp-server/tools/cancer/evidence-text.js';
 import { readEvidence } from '@/mcp-server/tools/cancer/read-evidence.js';
 import { given } from '@/services/atlas/record-xml.js';
@@ -137,6 +141,10 @@ export const getCancerEvidenceTool = tool('hpa_get_cancer_evidence', {
         ...describeUnresolved(resolution),
         ...plan.notices,
         ...describeUnavailable(reading.failed, 'evidence'),
+        ...describeWithoutAntibodies(
+          reading.withoutAntibodies,
+          resolution.genes.map(({ gene }) => gene),
+        ),
       );
       finishAnswer(
         scope,

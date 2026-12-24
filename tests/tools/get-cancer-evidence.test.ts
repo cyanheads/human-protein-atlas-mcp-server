@@ -17,6 +17,7 @@ import {
   prognostic,
   STAINING_TSV,
   survivalHeader,
+  tumorRecordXml,
 } from '../helpers/cancer-rows.js';
 import { flush, settle, until } from '../helpers/clock.js';
 import { downloadOf } from '../helpers/data-files.js';
@@ -39,7 +40,8 @@ const load = async () =>
     .getCancerEvidenceTool;
 type Answer = ToolAnswer<Awaited<ReturnType<typeof load>>>;
 
-const { CEACAM5, OR4F5 } = GENE_IDS;
+const { ALB, CEACAM5, OR4F5 } = GENE_IDS;
+const recordUrl = (ensemblId: string) => `https://www.proteinatlas.org/${ensemblId}.xml`;
 const CPTAC_URL = 'https://www.proteinatlas.org/download/tsv/cancer_cptac.tsv.zip';
 const STAINING_URL = 'https://www.proteinatlas.org/download/tsv/cancer_data.tsv.zip';
 
@@ -47,13 +49,15 @@ const TCGA_CREDIT =
   'Cancer RNA and survival: Uhlen M et al., Science 2017, doi:10.1126/science.aan2507. Based on TCGA data.';
 const CPTAC_CREDIT = 'Tumor against normal tissue: CPTAC, CC BY 4.0.';
 
+const LEFT_OUT =
+  "The cancer page of a gene at HPA also compares tumors with adjacent tissue in ProteinTalks DB data, whose terms don't let this server pass it on.";
+
 const METHODS = {
   survival:
     'HPA splits patients at the RNA level that gives the lowest log-rank p between the 20th and 80th percentiles and calls p below 0.001 prognostic, which overstates significance. Validated means the same direction in TCGA and an independent cohort, which exists for 10 of 21 cancers. An association is not a cause or a treatment guide.',
-  tumor_vs_normal:
-    'CPTAC mass spectrometry, tumor against normal tissue. HPA publishes the fold change and adjusted p, not the sample counts. Not comparable with plasma fold changes.',
+  tumor_vs_normal: `CPTAC mass spectrometry, tumor against normal tissue. HPA publishes the fold change and adjusted p, not the sample counts. Not comparable with plasma fold changes. ${LEFT_OUT}`,
   staining:
-    'Patients per staining level, up to 12 per cancer, read by eye. Small numbers: report counts, not percentages.',
+    "Patients per staining level, up to 12 per cancer, read by eye. Small numbers: report counts, not percentages. HPA publishes one antibody's counts for a gene, and its other antibodies can give very different ones, so name the antibody. To see these tumors, pass it as antibody to hpa_get_images, which can default to another.",
   rna: 'Specificity among 21 cancers in TCGA. HPA publishes values only for the cancers where the gene is elevated.',
 };
 
@@ -65,11 +69,28 @@ const { atlas } = bench;
 
 const loadFiles = () => bench.readFiles(['cancer_cptac', CPTAC_TSV], ['cancer_data', STAINING_TSV]);
 
+const sendsRecord = (gene: Parameters<typeof tumorRecordXml>[0]) =>
+  sends(tumorRecordXml(gene), { headers: { 'content-type': 'application/xml' } });
+
+const answerRecords = () =>
+  atlas.on(recordUrl(CEACAM5), sendsRecord('CEACAM5')).on(recordUrl(ALB), sendsRecord('ALB'));
+
 const only = ({ data }: Answer) => {
   const [gene, ...others] = data.genes;
   if (!gene || others.length > 0) throw new Error('The answer does not hold one gene.');
   return gene;
 };
+
+/** The text says on each row what the result says once for an antibody. */
+const stainingRows = ({
+  antibody_id,
+  other_antibodies = [],
+  reliability,
+  results,
+}: NonNullable<Answer['data']['genes'][number]['staining']>) =>
+  [{ antibody_id, reliability, results }, ...other_antibodies].flatMap(
+    ({ results: rows, ...antibody }) => rows.map((row) => ({ ...antibody, ...row })),
+  );
 
 /** The text groups untested cohorts, and lists genes where the result has `assessed`. */
 const asShown = ({ data, text }: Answer): ToolSurfaces => ({
@@ -78,7 +99,7 @@ const asShown = ({ data, text }: Answer): ToolSurfaces => ({
     ...data,
     genes: data.genes.map(({ staining, survival, ...gene }) => ({
       ...gene,
-      ...(staining && { staining: { assessed: gene.symbol, results: staining.results } }),
+      ...(staining && { staining: { ...stainingRows(staining), assessed: gene.symbol } }),
       ...(survival && {
         survival: {
           results: survival.results,
@@ -110,7 +131,19 @@ const runWithDownload = async (input: object, url: string) => {
 // ── The evidence ────────────────────────────────────────────────────────
 
 describe('with both files loaded', () => {
-  beforeEach(loadFiles);
+  beforeEach(async () => {
+    await loadFiles();
+    answerRecords();
+  });
+
+  const pancreatic = (high: number, medium: number, low: number, not_detected: number) => ({
+    cancer: 'pancreatic cancer',
+    high,
+    medium,
+    low,
+    not_detected,
+    patients: high + medium + low + not_detected,
+  });
 
   it('one cancer is read from each dataset under its own label', async () => {
     atlas.answerSearches(CANCER_TABLE);
@@ -155,14 +188,24 @@ describe('with both files loaded', () => {
           },
           staining: {
             assessed: true,
-            results: [
+            antibody_id: 'CAB000021',
+            reliability: 'enhanced',
+            results: [pancreatic(4, 3, 3, 1)],
+            other_antibodies: [
               {
-                cancer: 'pancreatic cancer',
-                high: 4,
-                medium: 3,
-                low: 3,
-                not_detected: 1,
-                patients: 11,
+                antibody_id: 'CAB000022',
+                reliability: 'enhanced',
+                results: [pancreatic(7, 1, 2, 0)],
+              },
+              {
+                antibody_id: 'HPA011041',
+                reliability: 'supported',
+                results: [pancreatic(0, 0, 8, 4)],
+              },
+              {
+                antibody_id: 'HPA019758',
+                reliability: 'enhanced',
+                results: [pancreatic(4, 1, 2, 3)],
               },
             ],
           },
@@ -185,8 +228,8 @@ describe('with both files loaded', () => {
       release: RELEASE_LINE,
       credit: `${HPA_CREDIT} ${TCGA_CREDIT} ${CPTAC_CREDIT}`,
     });
-    // One request, for the two cohorts and the four columns of the class.
-    expect(atlas.requests).toHaveLength(1);
+    // One search, for the two cohorts and the four columns of the class, and the gene's record.
+    expect(atlas.urls.slice(1)).toEqual([recordUrl(CEACAM5)]);
     expect(readSearch(atlas.urls[0] ?? '')).toMatchObject({ genes: [CEACAM5] });
     expect(readSearch(atlas.urls[0] ?? '').columns).toHaveLength(7);
     expect(answer.text).toContain('**Assessed:** CEACAM5');
@@ -240,7 +283,11 @@ describe('with both files loaded', () => {
     });
     expect(answer.data.notice).toBeUndefined();
     expect(answer.text).toContain('**Assessed:** CEACAM5 · **Not assessed:** OR4F5');
-    expect(answer.text).toContain('| CEACAM5 | lymphoma | 0 | 0 | 0 | 12 | 12 |');
+    expect(answer.text).toContain(
+      '| CEACAM5 | CAB000021 | enhanced | lymphoma | 0 | 0 | 0 | 12 | 12 |',
+    );
+    // A gene without tumors has no antibody to look for.
+    expect(atlas.urls).not.toContain(recordUrl(OR4F5));
     expectSameSurfaces(asShown(answer));
   });
 
@@ -293,6 +340,57 @@ describe('with both files loaded', () => {
     expect(text).toContain('**Not assessed:** MATR3 (ENSG00000015479); MATR3 (ENSG00000280987)');
   });
 
+  // ── The antibody behind the staining ──────────────────────────────────
+
+  describe('the staining names its antibody', () => {
+    const readStaining = (...genes: string[]) =>
+      bench.call({ genes, cancer: 'pancreatic cancer', evidence: ['staining'] });
+
+    it('the one whose counts HPA published, wherever the record lists it', async () => {
+      const answer = await readStaining('ALB');
+      expect(only(answer).staining).toEqual({
+        assessed: true,
+        antibody_id: 'HPA031024',
+        reliability: 'enhanced',
+        results: [pancreatic(0, 7, 1, 2)],
+        other_antibodies: [
+          {
+            antibody_id: 'CAB006262',
+            reliability: 'supported',
+            results: [pancreatic(0, 3, 4, 4)],
+          },
+          { antibody_id: 'HPA031025', reliability: 'enhanced', results: [pancreatic(0, 8, 2, 0)] },
+        ],
+      });
+      expect(answer.text).toContain(
+        '| ALB | CAB006262 | supported | pancreatic cancer | 0 | 3 | 4 | 4 | 11 |',
+      );
+      expectSameSurfaces(asShown(answer));
+    });
+
+    it.each([
+      [
+        'HPA does not answer',
+        fails(503),
+        'The antibody behind the tumor staining of ALB could not be read. Other antibodies of a gene can give very different counts. Repeat the call in a minute to get it.',
+      ],
+      [
+        'the record has another form',
+        sends('<other/></proteinAtlas>', { headers: { 'content-type': 'application/xml' } }),
+        'The antibody behind the tumor staining of ALB could not be read. Other antibodies of a gene can give very different counts.',
+      ],
+    ])('or says that it is missing, and keeps the counts, when %s', async (_, reply, notice) => {
+      atlas.on(recordUrl(ALB), reply);
+      const answer = await readStaining('ALB', 'CEACAM5');
+      const [alb, ceacam5] = answer.data.genes;
+      expect(alb?.staining).toEqual({ assessed: true, results: [pancreatic(0, 7, 1, 2)] });
+      expect(ceacam5?.staining?.antibody_id).toBe('CAB000021');
+      expect(answer.data.notice).toBe(notice);
+      expect(answer.data.evidence_unavailable).toEqual([]);
+      expectSameSurfaces(asShown(answer));
+    });
+  });
+
   // ── Evidence HPA doesn't have ─────────────────────────────────────────
 
   it('a cancer the datasets lack is not covered, and the notice says which one has it', async () => {
@@ -310,10 +408,9 @@ describe('with both files loaded', () => {
       ],
       evidence_unavailable: [],
       credit: HPA_CREDIT,
-      notice:
-        'HPA has no survival, tumor_vs_normal, or rna data for lymphoma, which staining covers.',
+      notice: `survival, tumor_vs_normal, and rna do not cover lymphoma, which staining covers. ${LEFT_OUT}`,
     });
-    expect(atlas.requests).toEqual([]);
+    expect(atlas.urls).toEqual([recordUrl(CEACAM5)]);
     expectSameSurfaces(asShown(answer));
   });
 
@@ -325,7 +422,7 @@ describe('with both files loaded', () => {
     });
     expect(answer.data.methods).toEqual({});
     expect(answer.data.notice).toBe(
-      'HPA has no survival or rna data for carcinoid, which staining covers. Repeat the call with evidence staining.',
+      'survival and rna do not cover carcinoid, which staining covers. Repeat the call with evidence staining.',
     );
     expectSameSurfaces(asShown(answer));
   });
@@ -338,7 +435,7 @@ describe('with both files loaded', () => {
       not_tested: [{ cancer: 'Kidney Chromophobe', cohort: 'tcga' }],
     });
     expect(answer.data.notice).toBe(
-      'HPA has no tumor_vs_normal or staining data for Kidney Chromophobe, which survival and rna cover. HPA files tumor_vs_normal and staining under renal cancer: pass that as cancer to read them.',
+      `tumor_vs_normal and staining do not cover Kidney Chromophobe, which survival and rna cover. ${LEFT_OUT} HPA files tumor_vs_normal and staining under renal cancer: pass that as cancer to read them.`,
     );
     expectSameSurfaces(asShown(answer));
   });
@@ -347,7 +444,7 @@ describe('with both files loaded', () => {
     atlas.answerSearches(CANCER_TABLE);
     const { data } = await bench.call({ genes: ['CEACAM5'], cancer: 'rectal cancer' });
     expect(data.notice).toBe(
-      'HPA has no tumor_vs_normal or staining data for Rectum Adenocarcinoma, which survival and rna cover. HPA files staining under colorectal cancer: pass that as cancer to read it.',
+      `tumor_vs_normal and staining do not cover Rectum Adenocarcinoma, which survival and rna cover. ${LEFT_OUT} HPA files staining under colorectal cancer: pass that as cancer to read it.`,
     );
   });
 
@@ -622,6 +719,7 @@ describe('a file that fails costs only its own evidence', () => {
     ],
   ] as const)('%s', async (evidence, loaded, url, reply, failure) => {
     await bench.readFiles(loaded);
+    answerRecords();
     atlas.answerSearches(CANCER_TABLE).on(url, reply);
     const answer: Answer = answered(await runWithDownload(input, url));
     expect(only(answer)).not.toHaveProperty(evidence);
@@ -637,6 +735,7 @@ describe('a file that fails costs only its own evidence', () => {
 
 it('is read again, files included, when HPA moves to another release during the call', async () => {
   await loadFiles();
+  answerRecords();
   const next = '27.0_2027-05-05';
   // The later file has CEACAM5 alone, and one patient more.
   const later = STAINING_TSV.split('\n')

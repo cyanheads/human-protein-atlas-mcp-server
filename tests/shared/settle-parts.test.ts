@@ -12,7 +12,11 @@ import {
 } from '@cyanheads/mcp-ts-core/errors';
 import type { MockContextLogger } from '@cyanheads/mcp-ts-core/testing';
 import { describe, expect, it } from 'vitest';
-import { describeUnavailable, settleParts } from '@/mcp-server/shared/settle-parts.js';
+import {
+  describeUnavailable,
+  settleDetails,
+  settleParts,
+} from '@/mcp-server/shared/settle-parts.js';
 import { ReleaseChanged } from '@/services/vocabulary/release.js';
 import { createScope } from '../helpers/request-scope.js';
 
@@ -72,6 +76,17 @@ describe('the parts of an answer', () => {
   it('end the call with the first failure when none was read', async () => {
     const reads = reading({ tissue_rna: BUSY, cell_type_rna: DOWN, cancer_rna: DOWN });
     await expect(settleParts(createScope(), PARTS, reads)).rejects.toBe(BUSY);
+  });
+
+  it('do not end the call as details of an answer, even when none was read', async () => {
+    const reads = reading({ tissue_rna: BUSY, cell_type_rna: DOWN, cancer_rna: DOWN });
+    const { done, failed } = await settleDetails(createScope(), PARTS, reads);
+    expect(done.size).toBe(0);
+    expect(failed.map(({ part }) => part)).toEqual(PARTS);
+
+    const bug = new TypeError('x is undefined');
+    const buggy = reading({ tissue_rna: 1, cell_type_rna: bug, cancer_rna: 3 });
+    await expect(settleDetails(createScope(), PARTS, buggy)).rejects.toBe(bug);
   });
 
   it.each([

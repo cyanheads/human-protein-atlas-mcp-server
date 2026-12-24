@@ -107,8 +107,8 @@ export interface GeneRecord {
    */
   readonly pictures: readonly PictureRef[];
   readonly staining?: {
-    /** From the antibody of the first tissue picture. */
-    readonly cancerSummary?: string;
+    /** HPA writes one for each antibody. This is of the antibody of the first tissue picture. */
+    readonly cancerSummary?: { readonly antibodyId: string; readonly text: string };
     readonly reliability?: string;
     readonly reliabilityBasis?: string;
     readonly summary?: string;
@@ -129,6 +129,16 @@ export const VALIDATION_ASSAYS = [
 ] as const;
 export type ValidationAssay = (typeof VALIDATION_ASSAYS)[number];
 
+/** Tumor staining of one cancer, in patients. */
+export interface CancerStaining {
+  /** Plain name, such as breast cancer. */
+  readonly cancer: string;
+  readonly high: number;
+  readonly low: number;
+  readonly medium: number;
+  readonly notDetected: number;
+}
+
 export interface AntibodyRecord {
   readonly cellLines: readonly { locations: readonly string[]; name: string }[];
   readonly clonality?: string;
@@ -136,6 +146,8 @@ export interface AntibodyRecord {
   readonly firstRelease?: string;
   readonly id: string;
   readonly rrid?: string;
+  /** In the record's order. Empty for an antibody that wasn't used on tumors. */
+  readonly tumorStaining: readonly CancerStaining[];
   readonly validation: readonly { assay: ValidationAssay; basis?: string; verdict: string }[];
 }
 

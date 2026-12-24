@@ -4,6 +4,8 @@
  * @module services/index/types
  */
 
+import type { CancerStaining } from '@/services/atlas/types.js';
+
 export const INDEX_FILES = [
   'rna_tissue_hpa',
   'rna_tissue_gtex',
@@ -19,6 +21,7 @@ export type IndexFile = (typeof INDEX_FILES)[number];
 export interface IndexReaders {
   blood_pea_disease_de: DiseaseReader;
   cancer_cptac: { changes(ensemblId: string): readonly CptacChange[] };
+  /** Counts of one of the gene's antibodies. The file doesn't say which. */
   cancer_data: { staining(ensemblId: string): readonly CancerStaining[] };
   interaction_consensus: { partners(ensemblId: string): readonly InteractionPartner[] };
   rna_tissue_fantom: TissueValueReader;
@@ -32,16 +35,6 @@ export interface TissueValueReader {
   readonly tissues: readonly string[];
   /** Normalized values by tissue, measured ones only. Undefined when the file lacks the gene. */
   values(ensemblId: string): ReadonlyMap<string, number> | undefined;
-}
-
-/** Tumor staining of one cancer, in patients. */
-export interface CancerStaining {
-  /** Plain name, such as breast cancer. */
-  readonly cancer: string;
-  readonly high: number;
-  readonly low: number;
-  readonly medium: number;
-  readonly notDetected: number;
 }
 
 /** Protein in tumor against normal tissue. */

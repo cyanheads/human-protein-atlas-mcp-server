@@ -70,8 +70,11 @@ const coverageOf = ({ cptac, staining, tcga }: Coverage): Evidence[] => {
   return EVIDENCE.filter((evidence) => covers[evidence]);
 };
 
+/** What HPA shows and this server can't serve. Without it, a gap would read as HPA's own. */
+export const LEFT_OUT_COMPARISON =
+  "The cancer page of a gene at HPA also compares tumors with adjacent tissue in ProteinTalks DB data, whose terms don't let this server pass it on.";
+
 const everyOne = new Intl.ListFormat('en', { type: 'conjunction' });
-const anyOne = new Intl.ListFormat('en', { type: 'disjunction' });
 
 const verb = (subjects: readonly unknown[], one: string, several: string) =>
   subjects.length === 1 ? one : several;
@@ -84,8 +87,9 @@ function describeNotCovered(
 ): string[] {
   if (missing.length === 0) return [];
   const sentences = [
-    `HPA has no ${anyOne.format(missing)} data for ${name}, which ${everyOne.format(covering)} ${verb(covering, 'covers', 'cover')}.`,
+    `${everyOne.format(missing)} ${verb(missing, 'does', 'do')} not cover ${name}, which ${everyOne.format(covering)} ${verb(covering, 'covers', 'cover')}.`,
   ];
+  if (missing.includes('tumor_vs_normal')) sentences.push(LEFT_OUT_COMPARISON);
   const unasked = covering.filter((evidence) => !wanted.includes(evidence));
   if (unasked.length === covering.length) {
     sentences.push(`Repeat the call with evidence ${everyOne.format(unasked)}.`);

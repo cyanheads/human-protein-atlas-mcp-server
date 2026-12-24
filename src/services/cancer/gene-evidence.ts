@@ -7,8 +7,14 @@
 
 import { numberOf, textOf } from '@/services/atlas/column-values.js';
 import { upstreamChanged } from '@/services/atlas/failures.js';
-import type { ColumnValue, PrognosticValue, SearchRow } from '@/services/atlas/types.js';
-import type { CancerStaining, CptacChange } from '@/services/index/types.js';
+import type {
+  AntibodyRecord,
+  CancerStaining,
+  ColumnValue,
+  PrognosticValue,
+  SearchRow,
+} from '@/services/atlas/types.js';
+import type { CptacChange } from '@/services/index/types.js';
 import { survivalColumn } from '@/services/vocabulary/cancers.js';
 import type { ColumnId, CptacLabel, TcgaLabel } from '@/services/vocabulary/types.js';
 
@@ -128,9 +134,54 @@ export function readTumorChanges(
 
 // ── Tumor staining ──────────────────────────────────────────────────────
 
-/** In the order of `cancers`. A cancer the gene wasn't stained in is left out. */
-export const readTumorStaining = (
-  staining: readonly CancerStaining[],
+export interface AntibodyStaining {
+  readonly antibody: AntibodyRecord;
+  readonly results: readonly CancerStaining[];
+}
+
+export interface TumorStaining {
+  /** The antibody `results` are from. Undefined when no antibody has the same counts. */
+  readonly antibody?: AntibodyRecord;
+  /** What the gene's other antibodies showed. Undefined when they weren't read. */
+  readonly others?: readonly AntibodyStaining[];
+  /** The counts HPA publishes for the gene. */
+  readonly results: readonly CancerStaining[];
+}
+
+/**
+ * HPA publishes the counts of one antibody for a gene without naming it. It is the one
+ * with the same counts in every cancer.
+ *
+ * @param published All of the gene's. A cancer it wasn't stained in is left out.
+ * @param cancers The ones to keep, in this order.
+ * @param antibodies All of the gene's, when its record could be read.
+ */
+export function readTumorStaining(
+  published: readonly CancerStaining[],
   cancers: readonly string[],
-): CancerStaining[] =>
-  cancers.flatMap((cancer) => staining.find((entry) => entry.cancer === cancer) ?? []);
+  antibodies?: readonly AntibodyRecord[],
+): TumorStaining {
+  const pick = (staining: readonly CancerStaining[]) =>
+    cancers.flatMap((cancer) => staining.find((entry) => entry.cancer === cancer) ?? []);
+  const results = pick(published);
+  if (!antibodies) return { results };
+
+  const source = antibodies.find(({ tumorStaining }) =>
+    published.every((counts) => tumorStaining.some((own) => isSame(own, counts))),
+  );
+  return {
+    results,
+    ...(source && { antibody: source }),
+    others: antibodies
+      .filter((antibody) => antibody !== source)
+      .map((antibody) => ({ antibody, results: pick(antibody.tumorStaining) }))
+      .filter((other) => other.results.length > 0),
+  };
+}
+
+const isSame = (one: CancerStaining, other: CancerStaining): boolean =>
+  one.cancer === other.cancer &&
+  one.high === other.high &&
+  one.medium === other.medium &&
+  one.low === other.low &&
+  one.notDetected === other.notDetected;

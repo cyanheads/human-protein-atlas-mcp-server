@@ -28,10 +28,33 @@ export interface SettledParts<K, T> {
  *   the caller's to fix, as it came; and the first failure when no part worked.
  */
 export async function settleParts<K, T>(
-  { ctx }: RequestScope,
+  scope: RequestScope,
   parts: readonly K[],
   read: (part: K) => Promise<T>,
 ): Promise<SettledParts<K, T>> {
+  const { done, failed, first } = await settle(scope, parts, read);
+  if (failed.length > 0 && done.size === 0) throw first;
+  noteFailures(scope, failed);
+  return { done, failed };
+}
+
+/** As `settleParts`, for details of an answer that stands without any of them. */
+export async function settleDetails<K, T>(
+  scope: RequestScope,
+  parts: readonly K[],
+  read: (part: K) => Promise<T>,
+): Promise<SettledParts<K, T>> {
+  const { done, failed } = await settle(scope, parts, read);
+  noteFailures(scope, failed);
+  return { done, failed };
+}
+
+/** @returns also `first`, the first failure as it was thrown. */
+async function settle<K, T>(
+  { ctx }: RequestScope,
+  parts: readonly K[],
+  read: (part: K) => Promise<T>,
+): Promise<SettledParts<K, T> & { first: unknown }> {
   const outcomes = await Promise.all(
     parts.map(async (part) => {
       const [outcome] = await Promise.allSettled([read(part)]);
@@ -51,11 +74,13 @@ export async function settleParts<K, T>(
     failed.push(describe(part, outcome.reason));
     first ??= outcome.reason;
   }
-  if (failed.length > 0 && done.size === 0) throw first;
+  return { done, failed, first };
+}
+
+function noteFailures({ ctx }: RequestScope, failed: readonly PartFailure<unknown>[]): void {
   for (const { reason } of failed) {
     ctx.log.warning('A part of the answer could not be read.', { reason });
   }
-  return { done, failed };
 }
 
 const everyOne = new Intl.ListFormat('en', { type: 'conjunction' });
