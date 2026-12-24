@@ -297,6 +297,14 @@ describe('a value of a field that takes any text', () => {
   });
 });
 
+describe('a text with half a character', () => {
+  it.each(['gene_name:\uD83D', 'all:a\uDC00b AND chromosome:7'])('is refused: %j', (text) => {
+    expect(() => parseAdvancedQuery(snapshot, text)).toThrow(
+      refusal('advanced_query holds half of a two-part character, such as a cut emoji. Remove it.'),
+    );
+  });
+});
+
 describe('a blank value or part', () => {
   it.each([
     ['chromosome:7;', 'chromosome:7'],

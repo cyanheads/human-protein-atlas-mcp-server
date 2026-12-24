@@ -38,7 +38,15 @@ export const limitInput = (fallback: number, description: string, minimum: 0 | 1
 
 export const offsetInput = (
   description = 'Rows to skip. Pass next_offset from the last response, with every other input unchanged.',
-) => z.preprocess(readNumber, wholeNumber(0).default(0)).describe(description);
+) =>
+  z
+    .preprocess(
+      readNumber,
+      wholeNumber(0)
+        .refine((offset) => offset <= Number.MAX_SAFE_INTEGER, 'Larger than any list.')
+        .default(0),
+    )
+    .describe(description);
 
 /** A number a form client may send as text or leave blank. */
 export const numberInput = <T extends z.ZodType>(schema: T) => z.preprocess(readNumber, schema);

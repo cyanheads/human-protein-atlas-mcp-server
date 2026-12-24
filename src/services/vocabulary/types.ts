@@ -215,11 +215,13 @@ export interface GeneCandidate {
   readonly matches: readonly GeneEntry[];
 }
 
-/** An input HPA has no gene for. */
+/** An input that leads to no gene. */
 export interface GeneMiss {
   readonly input: string;
   /** Up to three symbols within two edits. */
   readonly nearest: readonly string[];
+  /** How many genes the name fits, when they are too many to list as candidates. */
+  readonly sharedBy?: number;
 }
 
 export interface GeneResolution {

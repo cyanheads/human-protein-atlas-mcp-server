@@ -179,6 +179,25 @@ describe('an input HPA has no gene for', () => {
     expect(resolve(input).notFound).toEqual([{ input, nearest: [] }]);
   });
 
+  it('can be a description that more than 20 genes share', () => {
+    // HPA describes 267 genes so, two of them with a second space.
+    expect(resolve('novel protein')).toEqual({
+      genes: [],
+      candidates: [],
+      notFound: [{ input: 'novel protein', nearest: [], sharedBy: 267 }],
+    });
+  });
+
+  it('comes with close symbols for the first 100 names', () => {
+    const asked = Array.from(
+      { length: 101 },
+      (_, index) => `EGFR${'ABCDEFGHIJK'[Math.floor(index / 10)]}${index % 10}`,
+    );
+    const { notFound } = resolveGenes(snapshot, ['ENSG00000229807', ...asked]);
+    const compared = notFound.filter(({ nearest }) => nearest.length > 0);
+    expect(compared.map(({ input }) => input)).toEqual(asked.slice(0, 100));
+  });
+
   it.each(['', '   ', '\u2014', '\u201c\u201d'])('can be blank: %j', (input) => {
     expect(resolve(input)).toEqual({
       genes: [],
@@ -296,6 +315,25 @@ describe('the sentences about what did not resolve', () => {
     );
   });
 
+  it('say that a name fits too many genes to list them', () => {
+    expect(describeInputs('novel protein')).toEqual([
+      '"novel protein" fits 267 genes, too many to list.',
+      SEARCH,
+    ]);
+    expect(describeInputs('novel protein', 'XIST', 'Novel Protein')).toEqual([
+      '"novel protein" and "Novel Protein" each fit more than 20 genes, too many to list.',
+      `${NO_RECORD} "XIST".`,
+      SEARCH,
+    ]);
+  });
+
+  it('say when only the first 100 names were compared with symbols', () => {
+    const missing = Array.from({ length: 101 }, (_, index) => `NOGENE${index}`);
+    const limit = 'Similar symbols are looked up for the first 100 names only.';
+    expect(describeInputs(...missing)).toContain(limit);
+    expect(describeInputs(...missing.slice(1))).not.toContain(limit);
+  });
+
   it('come for both kinds, the candidates first', () => {
     expect(describeInputs('XIST', 'p21')).toEqual([
       '"p21" names 3 genes; pass one of the Ensembl IDs in candidates.',
@@ -338,13 +376,11 @@ describe('the one gene a tool needs', () => {
     );
   });
 
-  it('is an error that lists 20 matches and carries all of them', () => {
-    // HPA describes 267 genes so, two of them with a second space.
-    const error = catchError(() => requireGene(snapshot, 'novel protein'));
-    expect(error.message.match(/\(ENSG\d{11}\)/g)).toHaveLength(20);
-    expect(error.message).toMatch(/^"novel protein" names 267 genes: /);
-    expect(error.message).toMatch(/, and 247 more in data\.matches\.$/);
-    expect(error.data?.matches).toHaveLength(267);
+  it('is an error when the name fits too many genes to list them', () => {
+    expect(catchError(() => requireGene(snapshot, 'novel protein'))).toMatchObject({
+      message: '"novel protein" fits 267 genes, too many to list.',
+      data: { reason: 'gene_not_found', input: 'novel protein', nearest: [] },
+    });
   });
 
   it('is an error with the closest symbols when nothing fits', () => {

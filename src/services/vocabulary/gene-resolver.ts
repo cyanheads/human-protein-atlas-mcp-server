@@ -16,6 +16,12 @@ import type {
   Snapshot,
 } from './types.js';
 
+/** Genes listed for one name. A name that fits more says nothing about which is meant. */
+const MAX_MATCHES = 20;
+
+/** Names of one list that are compared with every symbol, to suggest close ones. */
+const MAX_COMPARED = 100;
+
 /**
  * Finds the genes a list of names means. A name that fits several genes is a
  * candidate: none is chosen.
@@ -25,13 +31,16 @@ export function resolveGenes(snapshot: Snapshot, inputs: readonly string[]): Gen
   const genes = new Map<string, { gene: GeneEntry; inputs: string[] }>();
   const candidates: GeneCandidate[] = [];
   const notFound: GeneMiss[] = [];
+  let compared = 0;
 
   for (const input of new Set(inputs)) {
     const match = matchGene(snapshot, index, input);
     const [gene, ...others] = match?.matches ?? [];
     if (!match || !gene) {
-      const nearest = ENSEMBL_LIKE.test(input.trim()) ? [] : index.nearestSymbols(input);
-      notFound.push({ input, nearest });
+      const isCompared = !ENSEMBL_LIKE.test(input.trim()) && ++compared <= MAX_COMPARED;
+      notFound.push({ input, nearest: isCompared ? index.nearestSymbols(input) : [] });
+    } else if (match.matches.length > MAX_MATCHES) {
+      notFound.push({ input, nearest: [], sharedBy: match.matches.length });
     } else if (others.length > 0 && match.matchedBy !== 'ensembl') {
       candidates.push({ input, matchedBy: match.matchedBy, matches: match.matches });
     } else {
@@ -177,13 +186,28 @@ export function describeUnresolved({
         : `${names} each name several genes; pass one of the Ensembl IDs in candidates for each.`,
     );
   }
-  if (notFound.length > 0) {
-    const names = quote(notFound, oneOf);
+  const shared = notFound.filter(({ sharedBy }) => sharedBy !== undefined);
+  if (shared.length > 0) sentences.push(describeShared(shared));
+  const unknown = notFound.filter(({ sharedBy }) => sharedBy === undefined);
+  if (unknown.length > 0) {
+    const names = quote(unknown, oneOf);
     sentences.push(`HPA holds protein-coding genes only and has no record of ${names}.`);
-    // An Ensembl ID isn't part of any name or description.
-    if (notFound.some(({ input }) => !ENSEMBL_LIKE.test(input.trim()))) {
-      sentences.push('To search gene names and descriptions, use hpa_search_genes with query.');
-    }
+  }
+  // An Ensembl ID isn't part of any name or description.
+  const words = notFound.filter(({ input }) => !ENSEMBL_LIKE.test(input.trim()));
+  if (words.length - shared.length > MAX_COMPARED) {
+    sentences.push(`Similar symbols are looked up for the first ${MAX_COMPARED} names only.`);
+  }
+  if (words.length > 0) {
+    sentences.push('To search gene names and descriptions, use hpa_search_genes with query.');
   }
   return sentences;
+}
+
+/** @param misses Names that fit too many genes, at least one. */
+export function describeShared(misses: readonly GeneMiss[]): string {
+  const names = quote(misses, everyOne);
+  return misses.length === 1
+    ? `${names} fits ${misses[0]?.sharedBy} genes, too many to list.`
+    : `${names} each fit more than ${MAX_MATCHES} genes, too many to list.`;
 }

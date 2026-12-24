@@ -380,6 +380,21 @@ describe('hpa_search_genes', () => {
       expectSameSurfaces(answer);
     });
 
+    it('that more than 20 genes share is a miss in every spelling, with a way to find them', async () => {
+      answersWith(finding());
+      const answer = await bench.call({ genes: ['ALB', 'novel protein', 'Novel Protein'] });
+      expect(answer.data).toMatchObject({
+        candidates: [],
+        not_found: [
+          { input: 'novel protein', nearest: [] },
+          { input: 'Novel Protein', nearest: [] },
+        ],
+        notice:
+          '"novel protein" and "Novel Protein" each fit more than 20 genes, too many to list. To search gene names and descriptions, use hpa_search_genes with query.',
+      });
+      expectSameSurfaces(answer);
+    });
+
     it('that leads to no gene matches nothing, whatever else is asked', async () => {
       const answer = await bench.call({
         genes: ['XIST'],

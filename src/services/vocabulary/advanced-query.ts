@@ -27,6 +27,12 @@ const LOWER_CASE_JOINER = /\s(and|or|not)\s+([a-z_]+):/;
  * @throws {McpError} `bad_query` for an unknown field or value, or OR between fields.
  */
 export function parseAdvancedQuery(snapshot: Snapshot, text: string): ParsedQuery {
+  // An address can't hold one.
+  if (!text.isWellFormed()) {
+    throw badQuery(
+      'advanced_query holds half of a two-part character, such as a cut emoji. Remove it.',
+    );
+  }
   const clauses: Clause[] = [];
   const unchecked: { field: string; value: string }[] = [];
   for (const { negated, term } of splitTerms(snapshot, text)) {

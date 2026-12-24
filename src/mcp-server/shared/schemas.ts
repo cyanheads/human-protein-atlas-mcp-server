@@ -219,7 +219,9 @@ export const unresolvedFields = {
         })
         .describe('One name without a gene.'),
     )
-    .describe('Requested names HPA has no protein-coding gene for.'),
+    .describe(
+      'Requested names HPA has no protein-coding gene for, or that fit too many genes to list. The notice says which.',
+    ),
 };
 
 export interface UnresolvedGenes {

@@ -106,6 +106,17 @@ describe('the next offset', () => {
   });
 });
 
+describe('an offset no list can reach', () => {
+  it.each([1e300, Number.MAX_SAFE_INTEGER + 1])('is refused: %d', (offset) => {
+    const { error } = limits.offsetInput().safeParse(offset);
+    expect(error?.issues.map(({ message }) => message)).toEqual(['Larger than any list.']);
+  });
+
+  it('is told from the largest one that can be counted', () => {
+    expect(limits.offsetInput().parse(Number.MAX_SAFE_INTEGER)).toBe(Number.MAX_SAFE_INTEGER);
+  });
+});
+
 describe('an offset past the end', () => {
   it.each([
     [25, 25, ['offset 25 is past the end: the total is 25.']],
