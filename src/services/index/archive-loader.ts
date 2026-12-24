@@ -12,7 +12,7 @@ import { isRepeatedKey } from './sqlite.js';
 import { expandZipMember, readZipMember } from './zip-reader.js';
 
 /** The largest data file expands to 66 MB. */
-const MAX_EXPANDED_BYTES = 400_000_000;
+const MAX_EXPANDED_BYTES = 150_000_000;
 
 export interface LoadOptions {
   /** Facts about the file, stored beside its tables. `rows` and what the reader needs are added. */

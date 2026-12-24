@@ -5,6 +5,7 @@
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { CallBudget } from '@/services/atlas/call-budget.js';
 import type { CacheOptions } from '@/services/atlas/response-cache.js';
 import type { RequestScope } from '@/services/vocabulary/types.js';
 import { settle, settleError } from '../../helpers/clock.js';
@@ -120,12 +121,12 @@ describe('what is dropped first', () => {
     expect(await isLoaded('value 1', 1, records)).toBe(true);
   });
 
-  it('is as many of the oldest as it takes to stay within 64 MB', async () => {
+  it('is as many of the oldest as it takes to stay within 80 MB', async () => {
     await isLoaded('a', 20_000_000);
     await isLoaded('b', 20_000_000);
-    await isLoaded('c', 24_000_000);
+    await isLoaded('c', 40_000_000);
     expect(await isLoaded('a', 20_000_000)).toBe(false);
-    // 64 MB are full. 30 MB more take the place of b and c.
+    // 80 MB are full. 30 MB more take the place of b and c.
     expect(await isLoaded('d', 30_000_000)).toBe(true);
     expect(await isLoaded('a', 20_000_000)).toBe(false);
     expect(await isLoaded('d', 30_000_000)).toBe(false);
@@ -214,6 +215,31 @@ describe('a request everyone has left', () => {
     expect(atlas.requests).toHaveLength(1);
   });
 
+  it('is stopped when another lasting one already goes on without a caller', async () => {
+    const signals = new Map<string, AbortSignal>();
+    const read = (key: string, totalMs: number) =>
+      settleError(
+        cached(
+          createScope({ totalMs }),
+          key,
+          ({ signal }) => {
+            signals.set(key, signal);
+            return new Promise<never>((_resolve, reject) => {
+              signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+            });
+          },
+          { lasting: true },
+        ),
+      );
+    const waiting = Promise.all([read('first', 1000), read('second', 2000), read('third', 9000)]);
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(signals.get('first')?.aborted).toBe(false);
+    expect(signals.get('second')?.aborted).toBe(true);
+    expect(signals.get('third')?.aborted).toBe(false);
+    await waiting;
+    expect(signals.get('third')?.aborted).toBe(true);
+  });
+
   it('can be joined again while it is under way', async () => {
     atlas.on(PAGE_URL, delayed(9000, sends(PAGE)));
     const lasting = { lasting: true };
@@ -241,6 +267,25 @@ describe('a request everyone has left', () => {
     expect(load.mock.calls[0]?.[0].signal.aborted).toBe(true);
     await read(1000);
     expect(load).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('a caller that joins a request late', () => {
+  it('has it sent again when its time ends before the time of the caller', async () => {
+    const startedAt: number[] = [];
+    const load = ({ signal }: CallBudget) => {
+      startedAt.push(performance.now());
+      return startedAt.length === 1
+        ? new Promise<never>((_resolve, reject) => {
+            signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+          })
+        : Promise.resolve({ value: PAGE, bytes: PAGE.length });
+    };
+    const first = settleError(cached(createScope(), 'page', load));
+    await vi.advanceTimersByTimeAsync(45_000);
+    await expect(settle(cached(createScope(), 'page', load))).resolves.toBe(PAGE);
+    await expect(first).resolves.toMatchObject({ data: { reason: 'deadline_exceeded' } });
+    expect(startedAt).toEqual([0, 50_000]);
   });
 });
 

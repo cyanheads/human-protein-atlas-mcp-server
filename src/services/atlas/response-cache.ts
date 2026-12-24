@@ -52,8 +52,8 @@ class ResultStore {
 const STORES = {
   /** Parsed records, a fraction of the size of their XML, so only their number is limited. */
   gene_records: new ResultStore(20, Number.POSITIVE_INFINITY),
-  /** Search rows and counts, sized by their body text. */
-  responses: new ResultStore(200, 64_000_000),
+  /** Search rows and counts, sized by their body text. Holds the largest answer accepted. */
+  responses: new ResultStore(200, 80_000_000),
 };
 
 export interface CacheOptions {

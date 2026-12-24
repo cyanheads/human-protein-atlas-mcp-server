@@ -102,7 +102,7 @@ describe('an archive with a fault is refused', () => {
     expect(await refusal(zip(LONG_TEXT, { statedBytes }))).toBe(DAMAGED);
   });
 
-  it('that states a small size and expands past it, before all of it is read', async () => {
+  it('that holds more than the size it states', async () => {
     const pieces: Uint8Array[] = [];
     const archive = zip(LONG_TEXT, { statedBytes: 10 });
     const reading = async () => {

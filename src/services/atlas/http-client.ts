@@ -36,14 +36,19 @@ const KIND_RULES: Readonly<Record<RequestKind, KindRules>> = {
   page: { timeoutMs: 10_000, maxBytes: 4 * MB },
   options: { timeoutMs: 10_000, maxBytes: 4 * MB },
   search: { timeoutMs: 25_000, maxBytes: 64 * MB },
-  genome: { timeoutMs: 40_000, maxBytes: 64 * MB },
-  xml: { timeoutMs: 20_000, maxBytes: 32 * MB },
+  genome: { timeoutMs: 40_000, maxBytes: 80 * MB },
+  xml: { timeoutMs: 20_000, maxBytes: 16 * MB },
   picture: { timeoutMs: 15_000, maxBytes: 4 * MB },
   file: { timeoutMs: 45_000, maxBytes: 64 * MB },
 };
 
+const REDIRECT_STATUSES = [301, 302, 303, 307, 308];
+
 /** Statuses that are an ordinary answer: a gene, a medium copy, or a query HPA doesn't have. */
-const EXPECTED_STATUSES = [400, 404];
+const EXPECTED_STATUSES = [400, 404, ...REDIRECT_STATUSES];
+
+/** The versioned host redirects once. */
+const MAX_REDIRECTS = 5;
 
 /** Kept back from the wait for a slot, so that a request that gets one has time to run. */
 const SLOT_RESERVE_MS = 3000;
@@ -118,25 +123,49 @@ async function attempt<K extends RequestKind>(
   signal: AbortSignal,
   context: RequestContext,
 ): Promise<AtlasResponse<K>> {
-  const { timeoutMs, maxBytes } = KIND_RULES[kind];
-  const response = await fetchWithTimeout(url, timeoutMs, context, {
-    method: kind === 'count' ? 'HEAD' : 'GET',
-    signal,
-    expectedStatuses: EXPECTED_STATUSES,
-  });
-  if (!isAtlasAddress(response.url || url)) {
-    await response.body?.cancel();
-    throw upstreamChanged('The Human Protein Atlas sent a request on to another site.');
-  }
-  const { body, bytes } = await BODY_READERS[kind](response, maxBytes);
+  const response = await fetchInside(url, kind, signal, context);
+  const { body, bytes } = await BODY_READERS[kind](response, KIND_RULES[kind].maxBytes);
   const etag = response.headers.get('etag');
   const lastModified = response.headers.get('last-modified');
   return { body, bytes, ...(etag && { etag }), ...(lastModified && { lastModified }) };
 }
 
-function isAtlasAddress(address: string): boolean {
-  const { protocol, hostname } = new URL(address);
-  return protocol === 'https:' && /(?:^|\.)proteinatlas\.org$/.test(hostname);
+/** Fetches an address, and follows redirects as long as they stay on HPA's own site. */
+async function fetchInside(
+  url: string,
+  kind: RequestKind,
+  signal: AbortSignal,
+  context: RequestContext,
+): Promise<Response> {
+  let address = url;
+  for (let redirects = 0; redirects <= MAX_REDIRECTS; redirects++) {
+    try {
+      return await fetchWithTimeout(address, KIND_RULES[kind].timeoutMs, context, {
+        method: kind === 'count' ? 'HEAD' : 'GET',
+        signal,
+        expectedStatuses: EXPECTED_STATUSES,
+        redirect: 'manual',
+        errorHeaders: ['location'],
+      });
+    } catch (error) {
+      const target = redirectTarget(error, address);
+      if (!target) throw error;
+      if (target.protocol !== 'https:' || !/(?:^|\.)proteinatlas\.org$/.test(target.hostname)) {
+        throw upstreamChanged('The Human Protein Atlas sent a request on to another site.');
+      }
+      address = target.href;
+    }
+  }
+  throw upstreamChanged('The Human Protein Atlas sent a request on too many times.');
+}
+
+/** Where a redirect leads. Undefined for any other failure. */
+function redirectTarget(error: unknown, from: string): URL | undefined {
+  if (!(error instanceof McpError) || !REDIRECT_STATUSES.includes(Number(error.data?.status))) {
+    return;
+  }
+  const { location } = (error.data?.headers ?? {}) as { location?: string };
+  return location === undefined ? undefined : (URL.parse(location, from) ?? undefined);
 }
 
 /**

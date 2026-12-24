@@ -296,9 +296,9 @@ describe('an answer that would be the same again', () => {
     ['page', 4],
     ['options', 4],
     ['picture', 4],
-    ['xml', 32],
+    ['xml', 16],
     ['search', 64],
-    ['genome', 64],
+    ['genome', 80],
     ['file', 64],
   ])('stops the download of a %s over %i MB', async (kind, limitMb) => {
     const megabyte = new Uint8Array(1_000_000).fill(0x20);
@@ -365,13 +365,13 @@ describe('redirects', () => {
     'https://proteinatlas.org.example.org/ENSG00000186092.xml',
     'https://notproteinatlas.org/ENSG00000186092.xml',
     'http://www.proteinatlas.org/moved/ENSG00000186092.xml',
-  ])('refuses the answer of %s', async (location) => {
+  ])('sends nothing to %s', async (location) => {
     atlas.on(URL_OF.xml, redirectsTo(location)).on(location, GOOD.xml);
     await expect(settleError(get('xml'))).resolves.toMatchObject({
       code: JsonRpcErrorCode.SerializationError,
       data: { reason: 'upstream_changed' },
     });
-    expect(atlas.requests).toHaveLength(2);
+    expect(atlas.requests).toHaveLength(1);
   });
 
   it('gives up on an address that leads to itself', async () => {
