@@ -227,8 +227,8 @@ export const searchGenesTool = tool(TOOL_NAME, {
     {
       reason: 'query_refused',
       code: JsonRpcErrorCode.ValidationError,
-      when: 'HPA answered 400.',
-      recovery: 'Remove advanced_query or add a filter that narrows it, then repeat the call.',
+      when: 'HPA answered 400, or the filters make a longer search than it accepts.',
+      recovery: 'Shorten or remove advanced_query, or remove filters, then repeat the call.',
       thrownBy: 'service',
     },
     {

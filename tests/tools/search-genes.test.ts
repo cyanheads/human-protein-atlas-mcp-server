@@ -1288,7 +1288,7 @@ describe('hpa_search_genes', () => {
       expect(failure).toMatchObject({
         code: JsonRpcErrorCode.ValidationError,
         reason: 'query_refused',
-        recovery: 'Remove advanced_query or add a filter that narrows it, then repeat the call.',
+        recovery: 'Shorten or remove advanced_query, or remove filters, then repeat the call.',
       });
       expect(failure.message).toContain('HTTP 400');
     });
