@@ -8,6 +8,7 @@ import { tool, z } from '@cyanheads/mcp-ts-core';
 import { JsonRpcErrorCode } from '@cyanheads/mcp-ts-core/errors';
 import type { CreditKey } from '@/mcp-server/shared/credits.js';
 import { baseEnrichment, baseTrailer, finishAnswer } from '@/mcp-server/shared/enrichment.js';
+import { applyGeneCap, MAX_GENE_INPUT } from '@/mcp-server/shared/limits.js';
 import { geneListInput, optionalChoiceList, unresolvedGenes } from '@/mcp-server/shared/schemas.js';
 import { describeDeferred, describeMissing } from '@/mcp-server/tools/gene/gene-notices.js';
 import {
@@ -30,25 +31,35 @@ import {
 } from '@/services/vocabulary/gene-resolver.js';
 import { withRelease } from '@/services/vocabulary/release.js';
 
-export const getGeneTool = tool('hpa_get_gene', {
+const TOOL_NAME = 'hpa_get_gene';
+const MAX_GENES = 20;
+
+export const getGeneTool = tool(TOOL_NAME, {
   title: 'Get gene',
   description:
-    'Profile up to 20 human genes: what each one is, its protein classes, how the Human Protein Atlas classifies its expression in every resource, where the protein sits in the cell, its published level in blood, and how reliable the antibody evidence is. Optional sections add antibody validation, staining summaries, isoforms, orthologs, and interaction partners. For values in each tissue or cell type, use hpa_get_expression.',
+    'Profile human genes (up to 20 per call; extra genes are listed in deferred): what each one is, its protein classes, how the Human Protein Atlas classifies its expression in every resource, where the protein sits in the cell, its published level in blood, and how reliable the antibody evidence is. Optional sections add antibody validation, staining summaries, isoforms, orthologs, and interaction partners. For values in each tissue or cell type, use hpa_get_expression.',
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: true },
   input: z.object({
     genes: geneListInput(
-      20,
-      'Symbol, synonym, Ensembl gene ID, or UniProt accession. For a protein name from a paper, pass the symbol: CDH1 for E-cadherin.',
+      MAX_GENE_INPUT,
+      'Symbol, synonym, Ensembl gene ID, or UniProt accession. Up to 20 resolved genes are read per call; the rest are listed in deferred. For a protein name from a paper, pass the symbol: CDH1 for E-cadherin.',
     ),
     sections: optionalChoiceList(
       GENE_SECTIONS,
-      'More to read for each gene. The first five genes get sections; the rest are listed in deferred.',
+      "More to read for each gene. staining and subcellular: HPA's summaries and what they rest on. antibodies: each one's validation, stained cell lines, and other targets. isoforms: transcripts with their tissue class. orthologs: counterparts in other species. interactions: protein partners. The first five genes get sections; the rest are listed in deferred.",
     ),
   }),
   output: geneOutput,
   enrichment: baseEnrichment,
   enrichmentTrailer: baseTrailer,
   errors: [
+    {
+      reason: 'too_many_genes',
+      code: JsonRpcErrorCode.ValidationError,
+      when: 'More than 20 resolved genes were given and clamping is off.',
+      recovery: 'Split genes into batches of at most 20 per call and repeat.',
+      thrownBy: 'service',
+    },
     {
       reason: 'upstream_unavailable',
       code: JsonRpcErrorCode.ServiceUnavailable,
@@ -91,7 +102,13 @@ export const getGeneTool = tool('hpa_get_gene', {
       const { notices, snapshot } = scope;
       const sections = input.sections ?? [];
       const asked = resolveGenes(snapshot, input.genes);
-      const entries = asked.genes.map(({ gene }) => gene);
+      const { read: capped, deferred: unreadDeferred } = applyGeneCap(
+        scope,
+        TOOL_NAME,
+        asked.genes,
+        MAX_GENES,
+      );
+      const entries = capped.map(({ gene }) => gene);
       const detailed = sections.length > 0 ? entries.slice(0, MAX_GENES_WITH_SECTIONS) : [];
 
       const { failures, partners, records, rows } = await readGeneParts(
@@ -101,13 +118,17 @@ export const getGeneTool = tool('hpa_get_gene', {
         sections,
       );
       const resolution = dropGenes(
-        asked,
+        { ...asked, genes: capped },
         new Set(entries.flatMap(({ ensemblId }) => (rows.has(ensemblId) ? [] : ensemblId))),
       );
-      const deferred =
+      const sectionDeferred =
         sections.length > 0
-          ? entries.slice(MAX_GENES_WITH_SECTIONS).filter(({ ensemblId }) => rows.has(ensemblId))
+          ? entries
+              .slice(MAX_GENES_WITH_SECTIONS)
+              .filter(({ ensemblId }) => rows.has(ensemblId))
+              .map(({ ensemblId }) => ensemblId)
           : [];
+      const deferred = [...sectionDeferred, ...unreadDeferred];
 
       const recordSections = sections.filter(isRecordSection);
       const genes = resolution.genes.flatMap((resolved): GeneProfile[] => {
@@ -129,13 +150,13 @@ export const getGeneTool = tool('hpa_get_gene', {
 
       notices.push(
         ...describeUnresolved(resolution),
-        ...describeDeferred(deferred),
+        ...describeDeferred(sectionDeferred.length, unreadDeferred.length, MAX_GENES),
         ...describeMissing(failures, entries),
       );
       finishAnswer(scope, creditsFor(genes));
       return {
         genes,
-        deferred: deferred.map(({ ensemblId }) => ensemblId),
+        deferred,
         sections_unavailable: [...failures],
         ...unresolvedGenes(resolution),
       };

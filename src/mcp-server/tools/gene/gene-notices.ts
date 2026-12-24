@@ -3,6 +3,7 @@
  * @module mcp-server/tools/gene/gene-notices
  */
 
+import { describeGeneCapDeferred } from '@/mcp-server/shared/limits.js';
 import { whenToAskAgain } from '@/mcp-server/shared/settle-parts.js';
 import type { GeneEntry } from '@/services/vocabulary/types.js';
 import { everyOne } from '@/utils/word-lists.js';
@@ -12,12 +13,22 @@ import { MAX_GENES_WITH_SECTIONS } from './read-genes.js';
 /** Asking again gives the same. */
 const LASTING: ReadonlySet<string> = new Set(['gene_not_found', 'upstream_changed']);
 
-export const describeDeferred = (deferred: readonly GeneEntry[]): string[] =>
-  deferred.length > 0
-    ? [
-        `Sections are read for at most ${MAX_GENES_WITH_SECTIONS} genes per call. Repeat the call with the Ensembl IDs in deferred for the rest.`,
-      ]
-    : [];
+export function describeDeferred(
+  sectionDeferredCount: number,
+  unreadDeferredCount: number,
+  maxGenes: number,
+): string[] {
+  if (sectionDeferredCount === 0 && unreadDeferredCount === 0) return [];
+  if (unreadDeferredCount === 0) {
+    return [
+      `Sections are read for at most ${MAX_GENES_WITH_SECTIONS} genes per call. Repeat the call with the Ensembl IDs in deferred for the rest.`,
+    ];
+  }
+  if (sectionDeferredCount === 0) return [describeGeneCapDeferred(maxGenes)];
+  return [
+    `This tool reads at most ${maxGenes} genes per call and sections for at most ${MAX_GENES_WITH_SECTIONS}; the first ${maxGenes} profiles were read with sections for the first ${MAX_GENES_WITH_SECTIONS}. Repeat the call with the Ensembl IDs in deferred for the remaining sections and unread genes.`,
+  ];
+}
 
 /** One sentence for the genes that lack the same sections for the same reason. */
 export function describeMissing(

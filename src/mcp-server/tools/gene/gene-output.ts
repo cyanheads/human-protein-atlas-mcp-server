@@ -196,8 +196,12 @@ const geneSchema = z
     secretome_function: optionalText('What the protein does there, by HPA.'),
     blood_concentration: z
       .object({
-        immunoassay_pg_per_l: optionalNumber('By immunoassay, in picograms per liter.'),
-        mass_spec_pg_per_l: optionalNumber('By mass spectrometry, in picograms per liter.'),
+        immunoassay_amount: optionalText('By immunoassay, in a readable unit, such as 42.5 g/L.'),
+        immunoassay_pg_per_l: optionalNumber('The same in picograms per liter.'),
+        mass_spec_amount: optionalText(
+          'By mass spectrometry, in a readable unit, such as 72 ng/L. It can differ from the immunoassay many times over.',
+        ),
+        mass_spec_pg_per_l: optionalNumber('The same in picograms per liter.'),
       })
       .optional()
       .describe('Published level in blood. Absent when HPA lists none.'),
@@ -253,7 +257,7 @@ const geneSchema = z
 export const geneOutput = z.object({
   genes: z.array(geneSchema).describe('The genes in the order asked.'),
   deferred: names(
-    'Ensembl IDs of the genes past the first five, whose sections were not read. Pass them in genes for theirs.',
+    'Ensembl IDs of genes past the first five whose sections were not read, and any resolved genes past the 20-gene per-call cap that were not read. Pass them in genes to continue.',
   ),
   sections_unavailable: z
     .array(

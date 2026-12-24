@@ -30,7 +30,7 @@ export function renderGenes(result: GeneOutput): string {
         ]),
       ),
     ),
-    facts(['Deferred, without sections', result.deferred]),
+    facts(['Deferred', result.deferred]),
     unresolvedTables(result),
   );
 }
@@ -60,8 +60,12 @@ const renderGene = (gene: GeneProfile, label: string): string =>
     facts(
       ['Secretome location', gene.secretome_location],
       ['Secretome function', gene.secretome_function],
-      ['Blood, immunoassay, pg/L', gene.blood_concentration?.immunoassay_pg_per_l],
-      ['Blood, mass spectrometry, pg/L', gene.blood_concentration?.mass_spec_pg_per_l],
+    ),
+    facts(
+      ['Blood, immunoassay', gene.blood_concentration?.immunoassay_amount],
+      ['In pg/L', gene.blood_concentration?.immunoassay_pg_per_l],
+      ['Blood, mass spectrometry', gene.blood_concentration?.mass_spec_amount],
+      ['In pg/L', gene.blood_concentration?.mass_spec_pg_per_l],
     ),
     facts(
       ['Main locations', gene.main_locations],

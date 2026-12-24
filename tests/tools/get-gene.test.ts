@@ -207,7 +207,12 @@ describe('a profile', () => {
     expect(egfr).toMatchObject({
       secretome_location: 'Secreted to blood',
       secretome_function: 'Receptor',
-      blood_concentration: { immunoassay_pg_per_l: 4740000, mass_spec_pg_per_l: 19000000 },
+      blood_concentration: {
+        immunoassay_amount: '4.74 µg/L',
+        immunoassay_pg_per_l: 4740000,
+        mass_spec_amount: '19 µg/L',
+        mass_spec_pg_per_l: 19000000,
+      },
       // HPA also lists Cancer-related genes and FDA approved drug targets, which are classes.
       disease_involvement: ['Disease variant', 'Proto-oncogene'],
       partner_count: 1540,
@@ -222,8 +227,31 @@ describe('a profile', () => {
       elevated: [{ name: 'CGE derived Interneurons', value: 303.8, unit: 'nCPM' }],
     });
     // Sent as a number here, and as text above.
-    expect(alb?.blood_concentration).toEqual({ immunoassay_pg_per_l: 42500000000000 });
+    expect(alb?.blood_concentration).toEqual({
+      immunoassay_amount: '42.5 g/L',
+      immunoassay_pg_per_l: 42500000000000,
+    });
+    expect(answer.text).toContain('**Blood, immunoassay:** 42.5 g/L · **In pg/L:** 42500000000000');
     expectSameSurfaces(answer);
+  });
+
+  it.each([
+    ['1000000000000', '1 g/L'],
+    ['999999999999', '999.999999999 mg/L'],
+    ['3300000000', '3.3 mg/L'],
+    ['1000000', '1 µg/L'],
+    ['72000', '72 ng/L'],
+    ['1100', '1.1 ng/L'],
+    ['999', '999 pg/L'],
+    ['0.7', '0.7 pg/L'],
+  ])('gives %s pg/L in blood as %s', async (published, amount) => {
+    const row = atlasRow('ALB', { 'Blood concentration - Conc. blood IM [pg/L]': published });
+    atlas.answerSearches({ ...ATLAS_TABLE, rows: [row] });
+    const answer = await bench.call({ genes: ['ALB'] });
+    expect(only(answer).blood_concentration).toEqual({
+      immunoassay_amount: amount,
+      immunoassay_pg_per_l: Number(published),
+    });
   });
 
   it('of a gene with almost nothing leaves out what HPA does not say', async () => {
@@ -600,16 +628,18 @@ describe('a failure of the whole call', () => {
 });
 
 describe('the input', () => {
-  it('takes 20 genes in one request, and no more', async () => {
+  it('takes 20 genes in one request and defers the 21st', async () => {
     const ids = [...BUNDLED_SNAPSHOT.genes.keys()].slice(0, 20);
-    atlas.answerSearches({ ...ATLAS_TABLE, rows: copiesOf('CYP3A4', ids) });
+    atlas.answerSearches({ ...ATLAS_TABLE, rows: copiesOf('CYP3A4', [...ids, ALB]) });
     const answer = await bench.call({ genes: ids });
     expect(answer.data.genes.map(({ ensembl_id }) => ensembl_id)).toEqual(ids);
+    expect(answer.data.deferred).toEqual([]);
     expect(atlas.requests).toHaveLength(1);
     expectSameSurfaces(answer, EMPTY);
 
-    const refused = await bench.fail({ genes: [...ids, 'ALB'] });
-    expect(refused.code).toBe(JsonRpcErrorCode.InvalidParams);
+    const over = await bench.call({ genes: [...ids, 'ALB'] });
+    expect(over.data.genes.map(({ ensembl_id }) => ensembl_id)).toEqual(ids);
+    expect(over.data.deferred).toEqual([ALB]);
   });
 
   it('counts two names of one gene as one', async () => {
@@ -711,5 +741,120 @@ describe('what a section holds', () => {
       'TP53',
     ]);
     expect(partners[2]).not.toHaveProperty('symbol');
+  });
+});
+
+// ── Gene caps (#7) ──────────────────────────────────────────────────────
+
+describe('over-cap gene lists', () => {
+  const pool = [...BUNDLED_SNAPSHOT.genes.keys()].filter(
+    (id) => id !== SLC30A8 && id !== ALB && id !== EGFR,
+  );
+
+  it('reads 20 profiles and defers genes 21–25 with Markdown label Deferred, keeping unresolved inputs', async () => {
+    const ids = pool.slice(0, 25);
+    atlas.answerSearches({ ...ATLAS_TABLE, rows: copiesOf('CYP3A4', ids) });
+
+    const answer = await bench.call({ genes: ['p21', 'XIST', ...ids] });
+    expect(answer.data.genes.map(({ ensembl_id }) => ensembl_id)).toEqual(ids.slice(0, 20));
+    expect(answer.data.deferred).toEqual(ids.slice(20));
+    expect(answer.data.candidates).toMatchObject([{ input: 'p21' }]);
+    expect(answer.data.not_found).toMatchObject([{ input: 'XIST' }]);
+    expect(answer.data.notice).toContain('at most 20 genes per call');
+    expect(answer.text).toContain('**Deferred:**');
+    expect(answer.text).not.toContain('Deferred, without sections');
+    expect(atlas.requests).toHaveLength(1);
+    expectSameSurfaces(answer, EMPTY);
+
+    const rest = await bench.call({ genes: answer.data.deferred });
+    expect(rest.data.genes.map(({ ensembl_id }) => ensembl_id)).toEqual(ids.slice(20));
+    expect(rest.data.deferred).toEqual([]);
+    expect(rest.data.notice).toBeUndefined();
+    expectSameSurfaces(rest, EMPTY);
+  });
+
+  it('combines section-deferred (6–20 minus dropped) and unread (21–25) in order with sections', async () => {
+    await bench.readFiles('interaction_consensus');
+    const ids = pool.slice(0, 25);
+    const droppedId = ids[10] ?? '';
+    expect(droppedId).not.toBe('');
+    atlas.answerSearches({
+      ...ATLAS_TABLE,
+      rows: copiesOf('CYP3A4', ids),
+      withoutGenes: [droppedId],
+    });
+
+    const answer = await bench.call({ genes: ids, sections: ['interactions'] });
+    expect(answer.data.genes).toHaveLength(19);
+    expect(answer.data.genes.slice(0, 5).every((gene) => gene.interactions !== undefined)).toBe(
+      true,
+    );
+    expect(answer.data.genes.slice(5).every((gene) => gene.interactions === undefined)).toBe(true);
+    expect(answer.data.deferred).toEqual([...ids.slice(5, 10), ...ids.slice(11, 25)]);
+    expect(answer.data.not_found).toEqual([{ input: droppedId, nearest: [] }]);
+    expect(answer.data.notice).toContain('20');
+    expect(answer.data.notice).toContain('5');
+    expect(answer.text).toContain('**Deferred:**');
+    expectSameSurfaces(answer, EMPTY);
+  });
+
+  it('counts aliases of one gene once before applying the 20-gene cap and rejects > 1,000 raw inputs', async () => {
+    const ids = [SLC30A8, ALB, ...pool.slice(0, 18)];
+    atlas.answerSearches({ ...ATLAS_TABLE, rows: copiesOf('CYP3A4', ids) });
+    const raw = [
+      'znt-8',
+      'SLC30A8',
+      'Q8IWU4',
+      'slc30a8',
+      'ALB',
+      'P02768',
+      'ENSG00000163631.18',
+      ...pool.slice(0, 18),
+    ];
+    expect(raw).toHaveLength(25);
+    const answer = await bench.call({ genes: raw });
+    expect(answer.data.genes).toHaveLength(20);
+    expect(answer.data.deferred).toEqual([]);
+    expect(answer.data.notice).toBeUndefined();
+
+    const tooManyRaw = [...BUNDLED_SNAPSHOT.genes.keys()].slice(0, 1001);
+    const failure = await bench.fail({ genes: tooManyRaw });
+    expect(failure.code).toBe(JsonRpcErrorCode.InvalidParams);
+  });
+});
+
+describe('with HPA_CLAMP_LIMITS=false', () => {
+  const strict = useTool(load, { env: { HPA_CLAMP_LIMITS: 'false' } });
+  const pool = [...BUNDLED_SNAPSHOT.genes.keys()].filter((id) => id !== SLC30A8 && id !== ALB);
+
+  it('refuses > 20 resolved genes as too_many_genes before any upstream call', async () => {
+    const ids = pool.slice(0, 21);
+    const failure = await strict.fail({ genes: ids });
+    expect(failure).toMatchObject({
+      code: JsonRpcErrorCode.ValidationError,
+      reason: 'too_many_genes',
+      message: '21 genes were given, and this tool reads at most 20 per call.',
+      data: { requested: 21, cap: 20 },
+    });
+    expect(String(failure.recovery)).toContain('20');
+    expect(strict.atlas.requests).toEqual([]);
+  });
+
+  it('accepts > 20 raw inputs that resolve to <= 20 distinct genes', async () => {
+    const ids = [SLC30A8, ALB, ...pool.slice(0, 18)];
+    strict.atlas.answerSearches({ ...ATLAS_TABLE, rows: copiesOf('CYP3A4', ids) });
+    const raw = [
+      'znt-8',
+      'SLC30A8',
+      'Q8IWU4',
+      'slc30a8',
+      'ALB',
+      'P02768',
+      'ENSG00000163631.18',
+      ...pool.slice(0, 18),
+    ];
+    const answer = await strict.call({ genes: raw });
+    expect(answer.data.genes).toHaveLength(20);
+    expect(answer.data.deferred).toEqual([]);
   });
 });

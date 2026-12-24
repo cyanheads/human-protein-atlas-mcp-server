@@ -59,6 +59,24 @@ export const PROFILE_COLUMNS: readonly ColumnId[] = [
   ...CLASS_LISTS.flatMap(({ amongNeurons, source }) => classColumns(source, amongNeurons)),
 ];
 
+/** What makes up more than a picogram per liter, largest first. */
+const CONCENTRATION_UNITS = [
+  { unit: 'g/L', size: 1e12 },
+  { unit: 'mg/L', size: 1e9 },
+  { unit: 'µg/L', size: 1e6 },
+  { unit: 'ng/L', size: 1e3 },
+] as const;
+
+/** 42500000000000 pg/L as 42.5 g/L, which is hard to misread by a power of ten. */
+function readableAmount(pgPerL: number): string {
+  const { unit, size } = CONCENTRATION_UNITS.find((entry) => pgPerL >= entry.size) ?? {
+    unit: 'pg/L',
+    size: 1,
+  };
+  // Leaves out the digits that dividing adds, and none that HPA publishes.
+  return `${Number((pgPerL / size).toPrecision(12))} ${unit}`;
+}
+
 /** @param row Has {@link PROFILE_COLUMNS}. */
 export function describeProfile(
   { release, snapshot }: Pick<RequestScope, 'release' | 'snapshot'>,
@@ -69,10 +87,18 @@ export function describeProfile(
   const list = (column: ColumnId) => [...listOf(row.get(column))];
   const secretome = readSecretome(snapshot, row);
   const proteinClasses = list(COLUMN.proteinClasses);
-  const blood = given({
-    immunoassay_pg_per_l: numberOf(row.get(COLUMN.immunoassay)),
-    mass_spec_pg_per_l: numberOf(row.get(COLUMN.massSpec)),
-  });
+  const immunoassay = numberOf(row.get(COLUMN.immunoassay));
+  const massSpec = numberOf(row.get(COLUMN.massSpec));
+  const blood = {
+    ...(immunoassay !== undefined && {
+      immunoassay_amount: readableAmount(immunoassay),
+      immunoassay_pg_per_l: immunoassay,
+    }),
+    ...(massSpec !== undefined && {
+      mass_spec_amount: readableAmount(massSpec),
+      mass_spec_pg_per_l: massSpec,
+    }),
+  };
   return {
     ...geneIdentity(resolved),
     synonyms: [...gene.synonyms],
