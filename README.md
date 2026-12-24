@@ -144,6 +144,7 @@ Agent-friendly output:
 
 - Every response states the HPA release and a credit line for the data in it, and gene results link the release's page
 - A missing value is left out and never returned as zero: not measured, not tested, and not detected stay distinct
+- Each gene comes with its description, and `also_synonym_of` names other genes that go by the same symbol, as `TTF1` does for the lung marker TTF-1 (`NKX2-1`)
 - Unknown filter names fail with the nearest accepted values; ambiguous genes come back under `candidates`, unknown ones under `not_found`
 - A part that fails is reported beside the parts that worked (`sources_unavailable`, `evidence_unavailable`, `sections_unavailable`, `unavailable`)
 - A `limit` over a tool's cap is lowered with a notice
