@@ -29,10 +29,15 @@ const without = (pattern: RegExp): Promise<DiseaseReader> =>
 const genes = (...ids: readonly string[]): GeneEntry[] =>
   ids.flatMap((id) => BUNDLED_SNAPSHOT.genes.get(id) ?? []);
 
-function explain(reader: DiseaseReader, request: Partial<PlasmaRequest>): string[] {
+function explain(
+  reader: DiseaseReader,
+  request: Partial<PlasmaRequest>,
+  paging: { limit?: number; offset?: number } = {},
+): string[] {
   const question = settleControl(reader, { direction: 'any', maxAdjustedP: 0.05, ...request });
-  const page = findChanges(reader, question, { limit: 25, offset: 0 });
-  return explainAnswer(reader, BUNDLED_SNAPSHOT, question, page, 0);
+  const offset = paging.offset ?? 0;
+  const page = findChanges(reader, question, { limit: paging.limit ?? 25, offset });
+  return explainAnswer(reader, BUNDLED_SNAPSHOT, question, page, offset);
 }
 
 describe('two genes of one symbol', () => {
@@ -94,5 +99,53 @@ describe('a control settled here', () => {
         );
       }
     }
+  });
+});
+
+describe('later groups on a page', () => {
+  it('names both Explore HT (with offset) and SomaScan (with platform) when ending inside Explore 1536', async () => {
+    const reader = await without(/^$/);
+    const request = { disease: 'Ovarian cancer', control: 'all_other' as const };
+    expect(explain(reader, request, { limit: 2, offset: 0 })).toEqual([
+      'Later groups follow: 3 Olink Explore HT rows (pass offset 4) and 3 SomaScan rows (pass platform somascan).',
+    ]);
+    expect(explain(reader, request, { limit: 4, offset: 0 })).toEqual([
+      'Later groups follow: 3 Olink Explore HT rows (pass offset 4) and 3 SomaScan rows (pass platform somascan).',
+    ]);
+  });
+
+  it('names only SomaScan once the page reaches Explore HT, and nothing once it reaches SomaScan', async () => {
+    const reader = await without(/^$/);
+    const request = { disease: 'Ovarian cancer', control: 'all_other' as const };
+    expect(explain(reader, request, { limit: 2, offset: 4 })).toEqual([
+      '3 SomaScan rows follow. Pass platform somascan to start there.',
+    ]);
+    expect(explain(reader, request, { limit: 3, offset: 2 })).toEqual([
+      '3 SomaScan rows follow. Pass platform somascan to start there.',
+    ]);
+    expect(explain(reader, request, { limit: 2, offset: 6 })).toEqual([]);
+  });
+
+  it('names Explore HT with offset when platform is olink', async () => {
+    const reader = await without(/^$/);
+    expect(
+      explain(
+        reader,
+        { disease: 'Ovarian cancer', control: 'all_other', platform: 'olink' },
+        { limit: 2, offset: 0 },
+      ),
+    ).toEqual(['3 Olink Explore HT rows follow. Pass offset 4 to start there.']);
+  });
+
+  it('handles an unknown OID group between Explore HT and SomaScan', async () => {
+    const extra = `GFAP\tENSG00000131095\tOID90001\tOvarian cancer\tCancer\tAll other diseases\t0.5\t1.00E-5\t\t\t\t\t\n`;
+    const reader = await readerOf('blood_pea_disease_de', `${PLASMA_TSV}${extra}`);
+    const request = { disease: 'Ovarian cancer', control: 'all_other' as const };
+    expect(explain(reader, request, { limit: 2, offset: 0 })).toEqual([
+      'Later groups follow: 3 Olink Explore HT rows (pass offset 4), 1 Olink row (pass offset 7), and 3 SomaScan rows (pass platform somascan).',
+    ]);
+    expect(explain(reader, request, { limit: 2, offset: 4 })).toEqual([
+      'Later groups follow: 1 Olink row (pass offset 7) and 3 SomaScan rows (pass platform somascan).',
+    ]);
   });
 });

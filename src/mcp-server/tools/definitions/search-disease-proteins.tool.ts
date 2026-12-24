@@ -8,8 +8,11 @@ import { tool, z } from '@cyanheads/mcp-ts-core';
 import { JsonRpcErrorCode } from '@cyanheads/mcp-ts-core/errors';
 import { finishAnswer, searchEnrichment, searchTrailer } from '@/mcp-server/shared/enrichment.js';
 import {
+  applyGeneCap,
   applyLimit,
+  describeGeneCapDeferred,
   limitInput,
+  MAX_GENE_INPUT,
   nextOffset,
   noteOffsetPastEnd,
   numberInput,
@@ -36,20 +39,21 @@ import { given } from '@/utils/given.js';
 const TOOL_NAME = 'hpa_search_disease_proteins';
 
 const DEFAULT_LIMIT = 25;
+const MAX_GENES = 100;
 const MAX_LIMIT = 1000;
 
 export const searchDiseaseProteinsTool = tool(TOOL_NAME, {
   title: 'Search disease proteins',
   description:
-    'Find proteins whose level in blood plasma changes in a disease, or the diseases in which given proteins change, from the Human Protein Atlas disease profiles of 72 conditions. Each row is one assay with its fold change, adjusted p, and comparison group. Rank inside one platform: Olink and SomaScan fold changes are on different scales.',
+    'Find proteins whose level in blood plasma changes in a disease, or the diseases in which given proteins change, from the Human Protein Atlas disease profiles of 72 conditions. Each row is one assay with its log2 fold change, adjusted p, comparison group, and Olink panel when applicable. Rank inside one platform and Olink panel: Olink Explore 1536, Olink Explore HT, and SomaScan fold changes come from separate cohorts and scales.',
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: true },
   input: z.object({
     disease: optionalText(
       'A condition HPA profiled, such as Ovarian cancer; hpa_list_reference with topic diseases lists them. Give disease, genes, or both.',
     ),
     genes: optionalGeneListInput(
-      100,
-      'Symbol, synonym, Ensembl gene ID, or UniProt accession. For a protein name from a paper, pass the symbol: CDH1 for E-cadherin. Without disease, every disease is searched for them.',
+      MAX_GENE_INPUT,
+      'Symbol, synonym, Ensembl gene ID, or UniProt accession. Up to 100 resolved genes are read per call; the rest are listed in deferred. For a protein name from a paper, pass the symbol: CDH1 for E-cadherin. Without disease, every disease is searched for them.',
     ),
     control: optionalChoice(
       DISEASE_CONTROLS,
@@ -58,7 +62,7 @@ export const searchDiseaseProteinsTool = tool(TOOL_NAME, {
     platform: choice(
       ['any', 'olink', 'somascan'],
       'any',
-      'Keep one platform. SomaScan covers more proteins, for 30 of the 72 conditions.',
+      'Keep one platform (olink covers both Explore 1536 and Explore HT). SomaScan covers more proteins, for 30 of the 72 conditions.',
     ),
     direction: choice(
       ['any', 'up', 'down'],
@@ -91,6 +95,13 @@ export const searchDiseaseProteinsTool = tool(TOOL_NAME, {
       when: 'The disease is not one that HPA profiled.',
       recovery:
         'Call hpa_list_reference with the topic named in this error, pass one of its values, and repeat the call.',
+      thrownBy: 'service',
+    },
+    {
+      reason: 'too_many_genes',
+      code: JsonRpcErrorCode.ValidationError,
+      when: 'More than 100 resolved genes were given and clamping is off.',
+      recovery: 'Split genes into batches of at most 100 per call and repeat.',
       thrownBy: 'service',
     },
     {
@@ -137,12 +148,14 @@ export const searchDiseaseProteinsTool = tool(TOOL_NAME, {
     return await withRelease(ctx, async (scope) => {
       const { notices, snapshot } = scope;
       const { offset } = input;
-      const limit = applyLimit(scope, TOOL_NAME, input.limit, DEFAULT_LIMIT, MAX_LIMIT);
       const asked = resolveGenes(snapshot, input.genes ?? []);
+      const { read: capped, deferred } = applyGeneCap(scope, TOOL_NAME, asked.genes, MAX_GENES);
+      const limit = applyLimit(scope, TOOL_NAME, input.limit, DEFAULT_LIMIT, MAX_LIMIT);
       const profiles = await useFile(scope, 'blood_pea_disease_de');
+      const readResolution = { ...asked, genes: capped };
       const question = settleControl(profiles, {
         disease: input.disease === undefined ? undefined : requireDisease(profiles, input.disease),
-        genes: input.genes && asked.genes.map(({ gene }) => gene),
+        genes: input.genes && capped.map(({ gene }) => gene),
         control: input.control,
         platform: input.platform === 'any' ? undefined : input.platform,
         direction: input.direction,
@@ -152,6 +165,9 @@ export const searchDiseaseProteinsTool = tool(TOOL_NAME, {
 
       notices.push(
         ...describeUnresolved(asked),
+        ...(deferred.length > 0
+          ? [describeGeneCapDeferred(MAX_GENES, ` and control set to ${question.control}`)]
+          : []),
         ...explainAnswer(profiles, snapshot, question, page, offset),
       );
       noteOffsetPastEnd(scope, offset, page.total);
@@ -159,16 +175,17 @@ export const searchDiseaseProteinsTool = tool(TOOL_NAME, {
         ctx.enrich({
           applied_filters: describeQuestion(question),
           sorted_by:
-            'platform, Olink first, then absolute log2 fold change, largest first, then adjusted p',
+            'platform and panel (Olink Explore 1536, Olink Explore HT, other Olink, SomaScan), then absolute log2 fold change, largest first, then adjusted p',
         }),
       );
       finishAnswer(scope, ['plasma']);
       return {
-        rows: page.rows.map((row) => describeRow(snapshot, asked, row)),
+        rows: page.rows.map((row) => describeRow(snapshot, readResolution, row)),
         groups: page.groups.map((group) => ({ control: question.control, ...group })),
         total: page.total,
         ...given({ next_offset: nextOffset(offset, page.rows.length, page.total) }),
         applied_control: question.control,
+        deferred: [...deferred],
         ...unresolvedGenes(asked),
       };
     });

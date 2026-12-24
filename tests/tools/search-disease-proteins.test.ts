@@ -35,7 +35,7 @@ const [PINX1_A, PINX1_B] = PLASMA_GENES.PINX1;
 
 const PLASMA_CREDIT = `${HPA_CREDIT} Plasma disease profiles: Álvez MB et al., Science 2025, doi:10.1126/science.adx2678.`;
 const SORTED_BY =
-  'platform, Olink first, then absolute log2 fold change, largest first, then adjusted p';
+  'platform and panel (Olink Explore 1536, Olink Explore HT, other Olink, SomaScan), then absolute log2 fold change, largest first, then adjusted p';
 
 /** Each row as its gene, assay, and fold change. */
 const brief = ({ data }: Answer) =>
@@ -43,12 +43,12 @@ const brief = ({ data }: Answer) =>
 
 const OVARIAN_OTHERS = [
   'PAEP OID20925 3.082',
-  'MUC16 OID43999 2.453',
-  'PAEP OID44067 1.909',
   'MUC16 OID21378 1.901',
   'HAGH OID21459 0.98',
-  'HAGH OID43789 -0.425',
   'GFAP OID21247 -0.237',
+  'MUC16 OID43999 2.453',
+  'PAEP OID44067 1.909',
+  'HAGH OID43789 -0.425',
   'GAA seq.9385.4 1.677',
   'IDH1 seq.18338.26 1.603',
   'MUC16 seq.15565.102 1.469',
@@ -72,12 +72,14 @@ describe('with the profiles loaded', () => {
             disease_class: 'Cancer',
             control: 'healthy',
             platform: 'olink',
+            panel: 'Explore 1536',
             assay_id: 'OID20925',
             log2_fold_change: 4.024,
             adjusted_p: 2.63e-53,
             adjusted_p_text: '2.63E-53',
             model_importance: 12,
             model_selected_in: 63,
+            model_runs: 100,
             page_url: 'https://v26.proteinatlas.org/ENSG00000122133-PAEP/blood',
           },
           {
@@ -89,19 +91,22 @@ describe('with the profiles loaded', () => {
             disease_class: 'Cancer',
             control: 'healthy',
             platform: 'olink',
+            panel: 'Explore 1536',
             assay_id: 'OID21378',
             log2_fold_change: 3.085,
             adjusted_p: 3.93e-31,
             adjusted_p_text: '3.93E-31',
             model_importance: 10.2,
             model_selected_in: 55,
+            model_runs: 100,
             page_url: 'https://v26.proteinatlas.org/ENSG00000181143-MUC16/blood',
           },
         ],
-        groups: [{ control: 'healthy', platform: 'olink', total: 3 }],
+        groups: [{ control: 'healthy', platform: 'olink', panel: 'Explore 1536', total: 3 }],
         total: 3,
         next_offset: 2,
         applied_control: 'healthy',
+        deferred: [],
         candidates: [],
         not_found: [],
         release: RELEASE_LINE,
@@ -124,15 +129,63 @@ describe('with the profiles loaded', () => {
       expect(answer.data.rows).toMatchObject([
         {
           symbol: 'CRHR1',
+          panel: 'Explore 1536',
           log2_fold_change: 0,
           adjusted_p: 1,
           adjusted_p_text: '10.00E-1',
           model_selected_in: 0,
+          model_runs: 100,
         },
       ]);
       // HPA published no importance, which isn't one of zero.
       expect(answer.data.rows[0]).not.toHaveProperty('model_importance');
       expect(answer.data.notice).toBeUndefined();
+      expectSameSurfaces(answer);
+    });
+
+    it('report Olink panel and per-assay model_runs across Explore 1536, Explore HT, and SomaScan', async () => {
+      const answer = await bench.call({
+        disease: 'Ovarian cancer',
+        genes: ['MUC16'],
+        control: 'all_other',
+      });
+      expect(answer.data.rows).toMatchObject([
+        {
+          symbol: 'MUC16',
+          platform: 'olink',
+          panel: 'Explore 1536',
+          assay_id: 'OID21378',
+          model_importance: 13.9,
+          model_selected_in: 48,
+          model_runs: 100,
+        },
+        {
+          symbol: 'MUC16',
+          platform: 'olink',
+          panel: 'Explore HT',
+          assay_id: 'OID43999',
+          model_importance: 96.6,
+          model_selected_in: 10,
+          model_runs: 10,
+        },
+        {
+          symbol: 'MUC16',
+          platform: 'somascan',
+          assay_id: 'seq.15565.102',
+          model_importance: 34.4,
+          model_selected_in: 6,
+          model_runs: 10,
+        },
+      ]);
+      expect(answer.data.rows[2]).not.toHaveProperty('panel');
+      expect(answer.data.groups).toEqual([
+        { control: 'all_other', platform: 'olink', panel: 'Explore 1536', total: 1 },
+        { control: 'all_other', platform: 'olink', panel: 'Explore HT', total: 1 },
+        { control: 'all_other', platform: 'somascan', total: 1 },
+      ]);
+      expect(answer.text).not.toContain('of 100');
+      expect(answer.text).toContain('| Panel |');
+      expect(answer.text).toContain('| Chosen in runs | Model runs |');
       expectSameSurfaces(answer);
     });
 
@@ -148,7 +201,7 @@ describe('with the profiles loaded', () => {
       const up = await bench.call({ ...input, direction: 'up' });
       const down = await bench.call({ ...input, direction: 'down' });
       expect(brief(up)).toEqual(OVARIAN_OTHERS.filter((row) => !row.includes('-')));
-      expect(brief(down)).toEqual(['HAGH OID43789 -0.425', 'GFAP OID21247 -0.237']);
+      expect(brief(down)).toEqual(['GFAP OID21247 -0.237', 'HAGH OID43789 -0.425']);
       expect(down.data).toMatchObject({
         applied_filters:
           'disease "Ovarian cancer"; control all_other; direction down; adjusted p at most 0.05',
@@ -455,29 +508,43 @@ describe('with the profiles loaded', () => {
   describe('pages', () => {
     const input = { disease: 'ovarian cancer', control: 'all_other' as const };
 
-    it.each([1, 3, 4, 7])('of %i start at the next row, through both platforms', async (limit) => {
-      const seen: string[] = [];
-      for (let offset: number | undefined = 0; offset !== undefined; ) {
-        const page: Answer = await bench.call({ ...input, limit, offset });
-        expect(page.data.total).toBe(10);
-        expect(page.data.groups).toEqual([
-          { control: 'all_other', platform: 'olink', total: 7 },
-          { control: 'all_other', platform: 'somascan', total: 3 },
-        ]);
-        seen.push(...brief(page));
-        offset = page.data.next_offset;
-      }
-      expect(seen).toEqual(OVARIAN_OTHERS);
+    it.each([1, 3, 4, 7])(
+      'of %i start at the next row, through both Olink panels and SomaScan',
+      async (limit) => {
+        const seen: string[] = [];
+        for (let offset: number | undefined = 0; offset !== undefined; ) {
+          const page: Answer = await bench.call({ ...input, limit, offset });
+          expect(page.data.total).toBe(10);
+          expect(page.data.groups).toEqual([
+            { control: 'all_other', platform: 'olink', panel: 'Explore 1536', total: 4 },
+            { control: 'all_other', platform: 'olink', panel: 'Explore HT', total: 3 },
+            { control: 'all_other', platform: 'somascan', total: 3 },
+          ]);
+          seen.push(...brief(page));
+          offset = page.data.next_offset;
+        }
+        expect(seen).toEqual(OVARIAN_OTHERS);
+      },
+    );
+
+    it('that end before later groups say where each starts', async () => {
+      const both =
+        'Later groups follow: 3 Olink Explore HT rows (pass offset 4) and 3 SomaScan rows (pass platform somascan).';
+      expect((await bench.call({ ...input, limit: 2 })).data.notice).toBe(both);
+      expect((await bench.call({ ...input, limit: 4 })).data.notice).toBe(both);
+
+      const somascanOnly = '3 SomaScan rows follow. Pass platform somascan to start there.';
+      expect((await bench.call({ ...input, limit: 7 })).data.notice).toBe(somascanOnly);
+      expect((await bench.call({ ...input, limit: 2, offset: 4 })).data.notice).toBe(somascanOnly);
+      expect((await bench.call({ ...input, limit: 3, offset: 2 })).data.notice).toBe(somascanOnly);
+
+      const exploreHtOnly = '3 Olink Explore HT rows follow. Pass offset 4 to start there.';
+      expect((await bench.call({ ...input, platform: 'olink', limit: 2 })).data.notice).toBe(
+        exploreHtOnly,
+      );
     });
 
-    it('that end before the SomaScan rows say where those start', async () => {
-      const follow =
-        '3 SomaScan rows follow the 7 Olink rows. Pass platform somascan to start there.';
-      expect((await bench.call({ ...input, limit: 7 })).data.notice).toBe(follow);
-      expect((await bench.call({ ...input, limit: 2, offset: 4 })).data.notice).toBe(follow);
-    });
-
-    it('that cross from Olink to SomaScan rows need not', async () => {
+    it('that cross from Explore HT to SomaScan rows need not', async () => {
       const answer = await bench.call({ ...input, limit: 4, offset: 5 });
       expect(brief(answer)).toEqual(OVARIAN_OTHERS.slice(5, 9));
       expect(answer.data.next_offset).toBe(9);
@@ -492,9 +559,7 @@ describe('with the profiles loaded', () => {
         genes: ['MUC16'],
         limit: 1,
       });
-      expect(data.notice).toBe(
-        '1 SomaScan row follows the 1 Olink row. Pass platform somascan to start there.',
-      );
+      expect(data.notice).toBe('1 SomaScan row follows. Pass platform somascan to start there.');
     });
 
     it('past the end are empty, and say how many rows there are', async () => {
@@ -607,14 +672,19 @@ describe('with the profiles loaded', () => {
       });
     });
 
-    it('takes 100 genes and no more', async () => {
+    it('takes 100 genes and defers the 101st', async () => {
       const genes = [...BUNDLED_SNAPSHOT.genes.keys()].slice(0, 101);
       const { data } = await bench.call({ genes: genes.slice(0, 100) });
       expect(data).toMatchObject({
         total: 0,
+        deferred: [],
         applied_filters: expect.stringContaining('genes (100 resolved)'),
       });
-      expect((await bench.fail({ genes })).code).toBe(JsonRpcErrorCode.InvalidParams);
+      const over = await bench.call({ genes });
+      expect(over.data).toMatchObject({
+        deferred: genes.slice(100),
+        applied_filters: expect.stringContaining('genes (100 resolved)'),
+      });
     });
 
     it.each([{ control: 'placebo' }, { platform: 'maldi' }, { direction: 'sideways' }])(
@@ -642,11 +712,19 @@ describe('a limit', () => {
   beforeEach(() => bench.readFiles([FILE, MANY_ROWS]));
   const input = { disease: 'glioma', control: 'all_other' as const };
 
-  it('at the cap is taken as it is', async () => {
-    const { data } = await bench.call({ ...input, limit: 1000 });
-    expect(data.rows).toHaveLength(1000);
-    expect(data).toMatchObject({ total: 1005, next_offset: 1000 });
-    expect(data.notice).toBeUndefined();
+  it('at the cap is taken as it is, omitting panel and model_runs for unknown OID prefixes', async () => {
+    const answer = await bench.call({ ...input, limit: 1000 });
+    expect(answer.data.rows).toHaveLength(1000);
+    expect(answer.data).toMatchObject({
+      total: 1005,
+      next_offset: 1000,
+      groups: [{ control: 'all_other', platform: 'olink', total: 1005 }],
+    });
+    expect(answer.data.rows[0]).not.toHaveProperty('panel');
+    expect(answer.data.rows[0]).not.toHaveProperty('model_runs');
+    expect(answer.data.groups[0]).not.toHaveProperty('panel');
+    expect(answer.data.notice).toBeUndefined();
+    expectSameSurfaces(answer);
   });
 
   it('over the cap is lowered to it, and says so', async () => {
@@ -685,6 +763,96 @@ describe('with HPA_CLAMP_LIMITS=false', () => {
   it('a limit at the cap is taken', async () => {
     const { data } = await bench.call({ disease: 'glioma', control: 'all_other', limit: 1000 });
     expect(data.rows).toHaveLength(data.total);
+  });
+
+  it('refuses > 100 resolved genes as too_many_genes before loading rows', async () => {
+    const ids = [...BUNDLED_SNAPSHOT.genes.keys()].slice(0, 101);
+    const failure = await bench.fail({ genes: ids });
+    expect(failure).toMatchObject({
+      code: JsonRpcErrorCode.ValidationError,
+      reason: 'too_many_genes',
+      message: '101 genes were given, and this tool reads at most 100 per call.',
+      data: { requested: 101, cap: 100 },
+    });
+    expect(String(failure.recovery)).toContain('100');
+  });
+
+  it('accepts > 100 raw inputs that resolve to <= 100 distinct genes', async () => {
+    const excluded = new Set<string>([PLASMA_GENES.ALB, PLASMA_GENES.PAEP]);
+    const pool = [...BUNDLED_SNAPSHOT.genes.keys()].filter((id) => !excluded.has(id));
+    const raw = [
+      'ALB',
+      'P02768',
+      'alb',
+      'ENSG00000163631.18',
+      'PAEP',
+      'P09466',
+      'paep',
+      ...pool.slice(0, 98),
+    ];
+    expect(raw).toHaveLength(105);
+    const answer = await bench.call({ genes: raw, disease: 'ovarian cancer' });
+    expect(answer.data).toMatchObject({
+      deferred: [],
+      applied_filters: expect.stringContaining('genes (100 resolved)'),
+    });
+  });
+});
+
+describe('over-cap gene lists', () => {
+  const bench = useTool(load);
+  const plasmaIds = new Set<string>([
+    PLASMA_GENES.ALB,
+    PLASMA_GENES.CRHR1,
+    PLASMA_GENES.GFAP,
+    PLASMA_GENES.MUC16,
+    PLASMA_GENES.PAEP,
+    ...PLASMA_GENES.PINX1,
+  ]);
+  const others = [...BUNDLED_SNAPSHOT.genes.keys()].filter((id) => !plasmaIds.has(id));
+
+  beforeEach(() => bench.readFiles([FILE, PLASMA_TSV]));
+
+  it('reads first 100 genes, settles control on them, scopes results, and names applied_control in notice', async () => {
+    // Gene 1 is ALB (all_other only in Parkinson's); gene 101 is PAEP (has healthy rows in Ovarian cancer).
+    // If settleControl saw PAEP, applied_control would become healthy instead of all_other.
+    const ids = [
+      PLASMA_GENES.ALB,
+      ...others.slice(0, 99),
+      PLASMA_GENES.PAEP,
+      ...others.slice(99, 118),
+    ];
+    expect(ids).toHaveLength(120);
+
+    const first = await bench.call({ genes: ['p21', 'XIST', ...ids] });
+    expect(first.data.applied_control).toBe('all_other');
+    expect(first.data.rows.every((row) => row.ensembl_id === PLASMA_GENES.ALB)).toBe(true);
+    expect(first.data.rows.length).toBeGreaterThan(0);
+    expect(first.data.deferred).toEqual(ids.slice(100));
+    expect(first.data).toMatchObject({
+      candidates: [{ input: 'p21' }],
+      not_found: [{ input: 'XIST' }],
+      applied_filters: expect.stringContaining('genes (100 resolved)'),
+    });
+    expect(first.data.notice).toContain('at most 100 genes per call');
+    expect(first.data.notice).toContain('control set to all_other');
+    expect(first.text).toContain('**Deferred:**');
+    expectSameSurfaces(first);
+
+    const rest = await bench.call({
+      genes: first.data.deferred,
+      control: first.data.applied_control,
+    });
+    expect(rest.data.applied_control).toBe('all_other');
+    expect(rest.data.rows.some((row) => row.ensembl_id === PLASMA_GENES.PAEP)).toBe(true);
+    expect(rest.data.deferred).toEqual([]);
+    expectSameSurfaces(rest);
+  });
+
+  it('rejects > 1,000 deduplicated raw gene inputs with InvalidParams', async () => {
+    const tooManyRaw = [...BUNDLED_SNAPSHOT.genes.keys()].slice(0, 1001);
+    const failure = await bench.fail({ genes: tooManyRaw });
+    expect(failure.code).toBe(JsonRpcErrorCode.InvalidParams);
   });
 });
 
@@ -772,7 +940,8 @@ describe('when HPA moves to another release during the call', () => {
       join(bench.folder.path, 'v1', NEXT, `${FILE}.db`),
       downloadOf(FILE, later, { identity: { file: FILE, release: NEXT } }),
     );
-    bench.publish({ version: '27.0', date: '2027-05-05' }, { genes: BUNDLED_SNAPSHOT.genes });
+    const release = { version: '27.0', date: '2027-05-05' };
+    bench.publish(release, { genes: BUNDLED_SNAPSHOT.genes });
 
     const call = bench.start({ disease: 'ovarian cancer', genes: ['PAEP', 'XIST'], limit: 5000 });
     await advanceUntil(() => bench.atlas.urls.includes(GENE_TABLE_URL));
@@ -781,7 +950,7 @@ describe('when HPA moves to another release during the call', () => {
     const { getIndexStatus } = await import('@/services/index/index-store.js');
     // The earlier file is open too, and has more rows.
     const rowsOfLater = later.trimEnd().split('\n').length - 1;
-    await until(() => getIndexStatus().files.some(({ rows }) => rows === rowsOfLater));
+    await until(() => getIndexStatus(release).files.some(({ rows }) => rows === rowsOfLater));
     const answer = answered(await settle(call)) as Answer;
 
     expect(brief(answer)).toEqual(['PAEP OID20925 5.5']);

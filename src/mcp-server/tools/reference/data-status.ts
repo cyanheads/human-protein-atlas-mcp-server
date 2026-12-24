@@ -14,7 +14,7 @@ const asIso = (time: number | undefined): string | undefined =>
 /** Call it inside `withRelease`. */
 export function readDataStatus(): DataStatus {
   const { checkedAt, origin, release } = getReleaseStatus();
-  const { files, storage } = getIndexStatus();
+  const { files, storage } = getIndexStatus(release);
   return {
     release: release.version,
     release_date: release.date,

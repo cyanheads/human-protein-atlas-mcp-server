@@ -1,10 +1,11 @@
 /**
- * @fileoverview The seven data files: the columns each must have, how many rows
+ * @fileoverview The nine data files: the columns each must have, how many rows
  * to expect, the tables its rows go to, and how a row is read.
  * @module services/index/file-loaders
  */
 
 import type { SqliteHandle } from '@cyanheads/mcp-ts-core/mirror';
+import { fold } from '@/services/vocabulary/fold.js';
 import { FileRefused } from './file-refused.js';
 import {
   DISEASE_CONTROLS,
@@ -300,6 +301,136 @@ const plasmaChanges: FileLoader = {
   },
 };
 
+// ── Cell lines and TCGA tumor comparisons ───────────────────────────────
+
+/** `rna_cell_lines.tsv` capitalizes `Head and Neck cancer`, while the snapshot uses `Head and neck cancer`. */
+const normalizePrimaryDisease = (disease: string): string =>
+  disease === 'Head and Neck cancer' ? 'Head and neck cancer' : disease;
+
+/** Raw HPA text, or null when blank: missing metadata is never defaulted. */
+const optionalText = (text: string): string | null => (text.trim() === '' ? null : text);
+
+const cellLines: FileLoader = {
+  columns: [
+    'Cell line',
+    'Cancer cell line',
+    'Primary disease',
+    'Disease subtype',
+    'Primary/Metastasis',
+    'Patient',
+    'Sample collection site',
+    'Cellosaurus ID',
+  ],
+  minimumRows: halfOf(1_206),
+  schema: `
+    CREATE TABLE cell_line (
+      cell_line TEXT PRIMARY KEY,
+      cancer_cell_line INTEGER NOT NULL,
+      primary_disease TEXT NOT NULL,
+      disease_key TEXT NOT NULL,
+      disease_subtype TEXT,
+      primary_or_metastasis TEXT,
+      patient TEXT,
+      sample_collection_site TEXT,
+      cellosaurus_id TEXT
+    ) WITHOUT ROWID;
+    CREATE INDEX cell_line_disease ON cell_line (disease_key);`,
+  start(db, cell) {
+    const [line, flag, disease, subtype, origin, patient, site, cellosaurus] = [
+      cell('Cell line'),
+      cell('Cancer cell line'),
+      cell('Primary disease'),
+      cell('Disease subtype'),
+      cell('Primary/Metastasis'),
+      cell('Patient'),
+      cell('Sample collection site'),
+      cell('Cellosaurus ID'),
+    ];
+    const insert = db.prepare('INSERT INTO cell_line VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)');
+    const diseases = new Set<string>();
+    return {
+      row() {
+        const name = line();
+        if (name.trim() === '') throw new FileRefused('A cell line row has no cell line name.');
+        const isCancer = flag();
+        if (isCancer !== 'Yes' && isCancer !== 'No') {
+          throw new FileRefused('A cell line row has an unexpected Cancer cell line value.');
+        }
+        const rawDisease = disease();
+        if (rawDisease.trim() === '') {
+          throw new FileRefused('A cell line row has no Primary disease.');
+        }
+        const normalized = normalizePrimaryDisease(rawDisease);
+        diseases.add(normalized);
+        insert.run(
+          name,
+          isCancer === 'Yes' ? 1 : 0,
+          normalized,
+          fold(normalized),
+          optionalText(subtype()),
+          optionalText(origin()),
+          optionalText(patient()),
+          optionalText(site()),
+          optionalText(cellosaurus()),
+        );
+      },
+      end: () => ({ names: [...diseases].sort((a, b) => a.localeCompare(b, 'en')) }),
+    };
+  },
+};
+
+const cellLineTcgaComparisons: FileLoader = {
+  columns: [
+    'TCGA cancer',
+    'Cell line',
+    'Rank',
+    'Normalized enrichment score',
+    'Spearman correlation',
+  ],
+  minimumRows: halfOf(1_413),
+  schema: `
+    CREATE TABLE tcga_comparison (
+      cell_line TEXT NOT NULL,
+      tcga_code TEXT NOT NULL,
+      rank INTEGER NOT NULL,
+      enrichment_score REAL NOT NULL,
+      correlation REAL NOT NULL,
+      PRIMARY KEY (cell_line, tcga_code)
+    ) WITHOUT ROWID;`,
+  start(db, cell) {
+    const [tcgaCode, line, rank, enrichment, correlation] = [
+      cell('TCGA cancer'),
+      cell('Cell line'),
+      cell('Rank'),
+      cell('Normalized enrichment score'),
+      cell('Spearman correlation'),
+    ];
+    const insert = db.prepare('INSERT INTO tcga_comparison VALUES (?, ?, ?, ?, ?)');
+    return {
+      row() {
+        const code = tcgaCode();
+        const name = line();
+        if (code.trim() === '' || name.trim() === '') {
+          throw new FileRefused('A TCGA comparison row is missing TCGA cancer or Cell line.');
+        }
+        const rankValue = readNumber(rank());
+        if (rankValue === undefined || !Number.isInteger(rankValue) || rankValue < 1) {
+          throw new FileRefused('A TCGA comparison row has an invalid Rank.');
+        }
+        const enrichmentValue = readNumber(enrichment());
+        const correlationValue = readNumber(correlation());
+        if (enrichmentValue === undefined || correlationValue === undefined) {
+          throw new FileRefused(
+            'A TCGA comparison row is missing enrichment score or correlation.',
+          );
+        }
+        insert.run(name, code, rankValue, enrichmentValue, correlationValue);
+      },
+      end: () => ({}),
+    };
+  },
+};
+
 // ── All files ───────────────────────────────────────────────────────────
 
 const NTPM = ['TPM', 'pTPM', 'nTPM'] as const;
@@ -315,4 +446,6 @@ export const FILE_LOADERS: Readonly<Record<IndexFile, FileLoader>> = {
   cancer_cptac: tumorAgainstNormal,
   interaction_consensus: partners,
   blood_pea_disease_de: plasmaChanges,
+  rna_cell_lines: cellLines,
+  rna_cell_line_tcga_comparison: cellLineTcgaComparisons,
 };

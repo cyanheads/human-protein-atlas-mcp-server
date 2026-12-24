@@ -1,5 +1,5 @@
 /**
- * @fileoverview The seven data files: each downloaded and loaded on first use.
+ * @fileoverview The nine data files: each downloaded and loaded on first use.
  * One load serves every caller, and outlives the one that started it.
  * @module services/index/index-store
  */
@@ -35,9 +35,11 @@ const USED_BY: Readonly<Record<IndexFile, readonly string[]>> = {
   rna_tissue_gtex: ['hpa_get_expression'],
   rna_tissue_fantom: ['hpa_get_expression'],
   cancer_data: ['hpa_get_cancer_evidence'],
-  cancer_cptac: ['hpa_get_cancer_evidence'],
+  cancer_cptac: ['hpa_get_cancer_evidence', 'hpa_search_genes'],
   interaction_consensus: ['hpa_get_gene'],
   blood_pea_disease_de: ['hpa_search_disease_proteins', 'hpa_list_reference'],
+  rna_cell_lines: ['hpa_find_cell_lines'],
+  rna_cell_line_tcga_comparison: ['hpa_find_cell_lines'],
 };
 
 // ── State ───────────────────────────────────────────────────────────────
@@ -77,8 +79,6 @@ interface ReleaseFiles {
 
 /** By release key. A second release is here only until calls on the earlier one have finished. */
 const releases = new Map<string, ReleaseFiles>();
-/** The release seen last, for the status. */
-let latest: ReleaseFiles | undefined;
 let storage: IndexStatus['storage'] = 'disk';
 /** Aborted by `closeIndex`, and replaced once everything is closed. */
 let closing = new AbortController();
@@ -89,7 +89,6 @@ function entryOf(release: ReleaseId, file: IndexFile): Entry {
   if (!files) {
     files = { entries: new Map(), lastUsedAt: 0 };
     releases.set(key, files);
-    latest = files;
   }
   files.lastUsedAt = Date.now();
   closeIdleReleases();
@@ -242,14 +241,15 @@ function fail(entry: Entry, error: unknown, context: RequestContext): void {
 
 // ── Status and shutdown ─────────────────────────────────────────────────
 
-/** The files of the release in use. A file this process hasn't opened yet is `not_loaded`, even when it is on disk. */
-export function getIndexStatus(): IndexStatus {
+/** The files of a release. One this process hasn't opened yet is `not_loaded`, even when it is on disk. */
+export function getIndexStatus(release: ReleaseId): IndexStatus {
+  const entries = releases.get(releaseKey(release))?.entries;
   return {
     storage,
     files: INDEX_FILES.map((file) => ({
       file,
       usedBy: USED_BY[file],
-      ...describeState(latest?.entries.get(file)?.state ?? { kind: 'not_loaded' }),
+      ...describeState(entries?.get(file)?.state ?? { kind: 'not_loaded' }),
     })),
   };
 }
@@ -287,7 +287,6 @@ export async function closeIndex(): Promise<void> {
   await Promise.all(entries.map(({ state }) => state.kind === 'loading' && state.settled));
   entries.forEach(close);
   releases.clear();
-  latest = undefined;
   storage = 'disk';
   closing = new AbortController();
 }

@@ -4,43 +4,26 @@
  */
 
 import { z } from '@cyanheads/mcp-ts-core';
-import { geneIdentityFields, pageUrlField, unresolvedFields } from '@/mcp-server/shared/schemas.js';
+import {
+  geneIdentityFields,
+  pageUrlField,
+  patientCountFields,
+  unresolvedFields,
+} from '@/mcp-server/shared/schemas.js';
+import {
+  cohortField,
+  survivalResultSchema,
+  tcgaCancerField,
+} from '@/mcp-server/shared/survival.js';
+import { tumorChangeSchema } from '@/mcp-server/shared/tumor-changes.js';
 import { EVIDENCE } from '@/services/cancer/evidence-plan.js';
 
 const evidenceField = z.enum(EVIDENCE).describe('Kind of evidence.');
-const tcgaCancerField = z.string().describe('TCGA label of the cancer.');
-const cohortField = z
-  .enum(['tcga', 'validation'])
-  .describe('tcga, or the independent validation cohort that 10 of the 21 cancers have.');
 
 const survivalSchema = z
   .object({
     results: z
-      .array(
-        z
-          .object({
-            cancer: tcgaCancerField,
-            cohort: cohortField,
-            verdict: z
-              .enum(['prognostic', 'unprognostic'])
-              .describe('unprognostic is a result: tested, with p at 0.001 or above.'),
-            direction: z
-              .enum(['favorable', 'unfavorable'])
-              .optional()
-              .describe(
-                'favorable: patients with high RNA lived longer. Absent when unprognostic.',
-              ),
-            strength: z
-              .enum(['potential', 'validated'])
-              .optional()
-              .describe('validated: both cohorts agree. Absent when unprognostic.'),
-            log_rank_p: z
-              .number()
-              .describe('Log-rank p-value, not adjusted for the choice of cutoff.'),
-            log_rank_p_text: z.string().describe('The p-value as HPA wrote it.'),
-          })
-          .describe('One cohort of one cancer.'),
-      )
+      .array(survivalResultSchema)
       .describe('Cohorts with a result, in the order of the cancer list.'),
     not_tested: z
       .array(
@@ -55,18 +38,7 @@ const survivalSchema = z
 const tumorVsNormalSchema = z
   .object({
     results: z
-      .array(
-        z
-          .object({
-            cancer: z.string().describe('CPTAC label of the cancer.'),
-            log2_fold_change: z
-              .number()
-              .describe('Protein in tumor over normal tissue. Above 0 is more in tumor.'),
-            adjusted_p: z.number().describe('Adjusted p-value.'),
-            adjusted_p_text: z.string().describe('The adjusted p-value as HPA wrote it.'),
-          })
-          .describe('One cancer.'),
-      )
+      .array(tumorChangeSchema)
       .describe('Cancers the protein was measured in, in the order of the cancer list.'),
     not_measured: z
       .array(z.string())
@@ -81,14 +53,7 @@ const antibodyReliabilityField = z
 
 const tumorCountsField = z.array(
   z
-    .object({
-      cancer: z.string().describe('Cancer.'),
-      high: z.number().describe('Patients with high staining.'),
-      medium: z.number().describe('Patients with medium staining.'),
-      low: z.number().describe('Patients with low staining.'),
-      not_detected: z.number().describe('Patients without staining.'),
-      patients: z.number().describe('Patients in all.'),
-    })
+    .object({ cancer: z.string().describe('Cancer.'), ...patientCountFields })
     .describe('One cancer.'),
 );
 
@@ -173,6 +138,11 @@ const geneSchema = z
 
 export const evidenceOutput = z.object({
   genes: z.array(geneSchema).describe('The genes that were read, in the order asked.'),
+  deferred: z
+    .array(z.string())
+    .describe(
+      'Ensembl IDs of resolved genes not read in this call, past limit or the 20-gene cap. Pass them in genes to continue.',
+    ),
   methods: z
     .object({
       survival: z.string().optional().describe('How survival was tested.'),

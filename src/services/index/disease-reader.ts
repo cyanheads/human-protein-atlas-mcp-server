@@ -15,6 +15,8 @@ import {
   type DiseaseReader,
   type DiseaseRow,
   type DiseaseSubject,
+  OLINK_PANELS,
+  type OlinkPanel,
   PLASMA_PLATFORMS,
   type PlasmaPlatform,
 } from './types.js';
@@ -46,6 +48,13 @@ const ROW_COLUMNS =
 
 /** What is left to tell rows apart, so that a page never repeats or skips one. */
 const LAST_TIES = 'a.binder, a.ensembl_id, d.name';
+
+/**
+ * Ranks Olink panels from `assay.binder` without changing the v1 SQLite schema:
+ * Explore 1536 (`OID2…`), Explore HT (`OID4…`), then any other Olink prefix or SomaScan.
+ */
+const PANEL_ORDER =
+  "CASE WHEN a.binder GLOB 'OID2*' THEN 0 WHEN a.binder GLOB 'OID4*' THEN 1 ELSE 2 END";
 
 export function createDiseaseReader(db: ReadHandle, meta: FileMeta): DiseaseReader {
   /** By their SQL, of which there is one for each combination of filters. */
@@ -96,16 +105,20 @@ export function createDiseaseReader(db: ReadHandle, meta: FileMeta): DiseaseRead
 
     search(request) {
       const conditions = [...about(request), under(request.control), ...passing(request)];
-      const groups = summarize<{ platform: number; total: number }>(
-        'a.platform, count(*) AS total',
+      const groups = summarize<{ panel_rank: number; platform: number; total: number }>(
+        `a.platform, ${PANEL_ORDER} AS panel_rank, count(*) AS total`,
         conditions,
-        'GROUP BY a.platform ORDER BY a.platform',
-      ).map(({ platform, total }) => ({ platform: platformAt(platform), total }));
+        'GROUP BY a.platform, panel_rank ORDER BY a.platform, panel_rank',
+      ).map(({ panel_rank, platform, total }) => {
+        const name = platformAt(platform);
+        const panel = name === 'olink' ? OLINK_PANELS[panel_rank] : undefined;
+        return { platform: name, ...(panel !== undefined && { panel }), total };
+      });
       return {
         groups,
         rows: readRows(
           conditions,
-          'a.platform, abs(c.log2fc) DESC, c.p',
+          `a.platform, ${PANEL_ORDER}, abs(c.log2fc) DESC, c.p`,
           request.limit,
           request.offset,
         ),
@@ -125,12 +138,6 @@ export function createDiseaseReader(db: ReadHandle, meta: FileMeta): DiseaseRead
         'count(DISTINCT c.disease) AS diseases',
         measured,
       );
-      const withRows = new Set(
-        subject.ensemblIds &&
-          summarize<{ ensembl_id: string }>('DISTINCT a.ensembl_id', measured).map(
-            (row) => row.ensembl_id,
-          ),
-      );
       return {
         ...(closest && { closest }),
         comparisons: comparisons.map((row) => ({
@@ -139,7 +146,6 @@ export function createDiseaseReader(db: ReadHandle, meta: FileMeta): DiseaseRead
           rows: row.rows,
         })),
         diseases: count?.diseases ?? 0,
-        genesWithoutRows: [...new Set(subject.ensemblIds)].filter((id) => !withRows.has(id)),
       };
     },
   };
@@ -186,16 +192,36 @@ function passing({ direction, maxAdjustedP }: DiseaseQuery): Condition[] {
 const controlAt = (place: number) => DISEASE_CONTROLS[place] as DiseaseControl;
 const platformAt = (place: number) => PLASMA_PLATFORMS[place] as PlasmaPlatform;
 
-const toRow = (row: StoredRow): DiseaseRow => ({
-  disease: row.disease,
-  diseaseClass: row.class,
-  control: controlAt(row.control),
-  platform: platformAt(row.platform),
-  ensemblId: row.ensembl_id,
-  assayId: row.binder,
-  log2FoldChange: row.log2fc,
-  adjustedP: row.p,
-  adjustedPText: row.p_text,
-  ...(row.importance !== null && { modelImportance: row.importance }),
-  ...(row.seeds !== null && { modelSelectedIn: row.seeds }),
-});
+/** Olink panel derived from the binder prefix; SomaScan and unknown OID prefixes omit it. */
+function panelOf(binder: string): OlinkPanel | undefined {
+  if (binder.startsWith('OID2')) return 'Explore 1536';
+  if (binder.startsWith('OID4')) return 'Explore HT';
+  return undefined;
+}
+
+/** HPA model split count by assay prefix: 100 for Explore 1536, 10 for Explore HT and SomaScan. */
+function modelRunsOf(binder: string): number | undefined {
+  if (binder.startsWith('OID2')) return 100;
+  if (binder.startsWith('OID4') || binder.startsWith('seq.')) return 10;
+  return undefined;
+}
+
+const toRow = (row: StoredRow): DiseaseRow => {
+  const panel = panelOf(row.binder);
+  const modelRuns = row.seeds !== null ? modelRunsOf(row.binder) : undefined;
+  return {
+    disease: row.disease,
+    diseaseClass: row.class,
+    control: controlAt(row.control),
+    platform: platformAt(row.platform),
+    ...(panel !== undefined && { panel }),
+    ensemblId: row.ensembl_id,
+    assayId: row.binder,
+    log2FoldChange: row.log2fc,
+    adjustedP: row.p,
+    adjustedPText: row.p_text,
+    ...(row.importance !== null && { modelImportance: row.importance }),
+    ...(modelRuns !== undefined && { modelRuns }),
+    ...(row.seeds !== null && { modelSelectedIn: row.seeds }),
+  };
+};

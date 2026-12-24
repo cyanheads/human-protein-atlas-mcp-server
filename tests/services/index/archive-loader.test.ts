@@ -163,6 +163,7 @@ describe('the columns', () => {
         diseaseClass: 'Cancer',
         control: 'healthy',
         platform: 'olink',
+        panel: 'Explore 1536',
         ensemblId: 'ENSG00000131095',
         assayId: 'OID21247',
         log2FoldChange: 0.327,
@@ -170,6 +171,7 @@ describe('the columns', () => {
         adjustedPText: '6.86E-3',
         modelImportance: 16.3,
         modelSelectedIn: 7,
+        modelRuns: 100,
       },
     ]);
   });

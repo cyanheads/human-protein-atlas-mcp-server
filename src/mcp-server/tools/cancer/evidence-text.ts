@@ -6,6 +6,8 @@
 
 import { geneLabels, unresolvedTables } from '@/mcp-server/shared/gene-tables.js';
 import { facts, heading, link, sections, table, titled } from '@/mcp-server/shared/render.js';
+import { survivalTable } from '@/mcp-server/shared/survival.js';
+import { tumorChangesTable } from '@/mcp-server/shared/tumor-changes.js';
 import type { EvidenceOutput, GeneEvidence } from './evidence-output.js';
 
 type Label = ReturnType<typeof geneLabels>;
@@ -58,6 +60,7 @@ export function renderEvidence(result: EvidenceOutput): string {
         ]),
       ),
     ),
+    facts(['Deferred', result.deferred]),
     unresolvedTables(result),
   );
 }
@@ -68,28 +71,9 @@ const block = (title: string, method: string | undefined, tables: string): strin
 
 const survivalTables = (genes: readonly GeneEvidence[], label: Label): string =>
   sections(
-    table(
-      [
-        'Gene',
-        'Cancer',
-        'Cohort',
-        'Verdict',
-        'Direction',
-        'Strength',
-        'Log-rank p',
-        'p as published',
-      ],
+    survivalTable(
       genes.flatMap((gene) =>
-        (gene.survival?.results ?? []).map((result) => [
-          label(gene),
-          result.cancer,
-          result.cohort,
-          result.verdict,
-          result.direction,
-          result.strength,
-          result.log_rank_p,
-          result.log_rank_p_text,
-        ]),
+        (gene.survival?.results ?? []).map((result) => [label(gene), result] as const),
       ),
     ),
     titled(
@@ -109,16 +93,9 @@ const survivalTables = (genes: readonly GeneEvidence[], label: Label): string =>
 
 const changeTables = (genes: readonly GeneEvidence[], label: Label): string =>
   sections(
-    table(
-      ['Gene', 'Cancer', 'log2 fold change', 'Adjusted p', 'p as published'],
+    tumorChangesTable(
       genes.flatMap((gene) =>
-        (gene.tumor_vs_normal?.results ?? []).map((change) => [
-          label(gene),
-          change.cancer,
-          change.log2_fold_change,
-          change.adjusted_p,
-          change.adjusted_p_text,
-        ]),
+        (gene.tumor_vs_normal?.results ?? []).map((change) => [label(gene), change] as const),
       ),
     ),
     titled(

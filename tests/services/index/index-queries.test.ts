@@ -21,7 +21,7 @@ const setCell = (file: IndexFile, row: number, place: number, value: string): st
   editCells(dataFile(file), (cells, at) => (at === row ? cells.with(place, value) : cells));
 
 describe('values by tissue', () => {
-  it.each<[IndexFile & `rna_${string}`, tissues: string[], values: Record<string, number>]>([
+  it.each<[IndexFile & `rna_tissue_${string}`, tissues: string[], values: Record<string, number>]>([
     [
       'rna_tissue_hpa',
       ['kidney', 'liver', 'pancreas', 'skin', 'testis'],
@@ -164,5 +164,97 @@ describe('partners', () => {
 
   it('are none for a gene the file lacks', async () => {
     expect((await readerOf('interaction_consensus')).partners(NO_GENE)).toEqual([]);
+  });
+});
+
+describe('cell lines', () => {
+  it('folds Head and Neck cancer to Head and neck cancer and keeps blank metadata omitted', async () => {
+    const reader = await readerOf('rna_cell_lines');
+    expect(reader.diseases).toContain('Head and neck cancer');
+    expect(reader.diseases).not.toContain('Head and Neck cancer');
+
+    const bySnapshotName = reader.byDisease('Head and neck cancer');
+    const byTsvName = reader.byDisease('Head and Neck cancer');
+    expect(bySnapshotName).toEqual(byTsvName);
+    expect(bySnapshotName).toEqual([
+      {
+        cellLine: 'A-253',
+        cancerCellLine: true,
+        primaryDisease: 'Head and neck cancer',
+        diseaseSubtype: 'Squamous Cell Carcinoma, salivary gland',
+        primaryOrMetastasis: 'Primary',
+        patient: 'Male, 54',
+        sampleCollectionSite: 'Upper aerodigestive tract',
+        cellosaurusId: 'CVCL_1060',
+      },
+      {
+        cellLine: 'BICR 10',
+        cancerCellLine: true,
+        primaryDisease: 'Head and neck cancer',
+        diseaseSubtype: 'Squamous Cell Carcinoma, oral',
+        primaryOrMetastasis: 'Primary',
+        sampleCollectionSite: 'Upper_aerodigestive_tract',
+        cellosaurusId: 'CVCL_2307',
+      },
+    ]);
+  });
+
+  it('omits blank cells across sparse cancer and non-cancerous lines without fabricating defaults', async () => {
+    const reader = await readerOf('rna_cell_lines');
+    const colorectal = reader.byDisease('Colorectal cancer');
+    expect(colorectal.find((line) => line.cellLine === 'C170')).toEqual({
+      cellLine: 'C170',
+      cancerCellLine: true,
+      primaryDisease: 'Colorectal cancer',
+      cellosaurusId: 'CVCL_S959',
+    });
+
+    const uncategorized = reader.byDisease('Uncategorized');
+    expect(uncategorized).toEqual([
+      {
+        cellLine: 'AF22',
+        cancerCellLine: false,
+        primaryDisease: 'Uncategorized',
+        patient: 'Female, 36',
+      },
+    ]);
+  });
+
+  it('refuses invalid Cancer cell line flags or blank required cells', async () => {
+    const badFlag = setCell('rna_cell_lines', 1, 1, 'Maybe');
+    await expect(readerOf('rna_cell_lines', badFlag)).rejects.toThrow(
+      'unexpected Cancer cell line value',
+    );
+    const blankName = setCell('rna_cell_lines', 1, 0, '');
+    await expect(readerOf('rna_cell_lines', blankName)).rejects.toThrow('no cell line name');
+  });
+});
+
+describe('cell line TCGA tumor comparisons', () => {
+  it('returns comparisons keyed by cell line, omitting uncompared lines', async () => {
+    const reader = await readerOf('rna_cell_line_tcga_comparison');
+    const found = reader.forLines(['KPL-4', '769-P', 'A3/Kawakami']);
+    expect(found.get('A3/Kawakami')).toBeUndefined();
+    expect(found.get('KPL-4')).toEqual([
+      { cellLine: 'KPL-4', tcgaCode: 'LGG', rank: 79, enrichmentScore: 0.751, correlation: 0.67 },
+      { cellLine: 'KPL-4', tcgaCode: 'GBM', rank: 79, enrichmentScore: 0.642, correlation: 0.698 },
+    ]);
+    expect(found.get('769-P')?.map(({ tcgaCode, rank }) => [tcgaCode, rank])).toEqual([
+      ['KIRP', 6],
+      ['KIRC', 18],
+      ['KICH', 18],
+    ]);
+  });
+
+  it('refuses non-integer or non-positive ranks and blank metrics', async () => {
+    await expect(
+      readerOf(
+        'rna_cell_line_tcga_comparison',
+        setCell('rna_cell_line_tcga_comparison', 1, 2, '0'),
+      ),
+    ).rejects.toThrow('invalid Rank');
+    await expect(
+      readerOf('rna_cell_line_tcga_comparison', setCell('rna_cell_line_tcga_comparison', 1, 3, '')),
+    ).rejects.toThrow('missing enrichment score or correlation');
   });
 });

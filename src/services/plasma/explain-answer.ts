@@ -6,6 +6,7 @@
 
 import {
   type DiseaseControl,
+  type DiseaseGroup,
   type DiseasePage,
   type DiseaseReader,
   PLATFORM_NAMES,
@@ -64,7 +65,7 @@ export function explainAnswer(
     ...(page.total === 0
       ? describeNothing(reader, snapshot, question, genes)
       : describeNotPassing(reader, question, genes)),
-    ...describeSecondGroup(page, offset),
+    ...describeLaterGroups(page, offset),
   ];
 }
 
@@ -233,13 +234,29 @@ function describeNothing(
 
 // ── The page ────────────────────────────────────────────────────────────
 
-/** The platforms are ranked one after the other, so the second can be pages away. */
-function describeSecondGroup({ groups, rows }: DiseasePage, offset: number): string[] {
-  const [first, second] = groups;
-  if (!first || !second || rows.length === 0 || offset + rows.length > first.total) return [];
-  const rowsOf = ({ platform, total }: typeof first) =>
-    `${count(total)} ${PLATFORM_NAMES[platform]} ${total === 1 ? 'row' : 'rows'}`;
-  return [
-    `${rowsOf(second)} ${second.total === 1 ? 'follows' : 'follow'} the ${rowsOf(first)}. Pass platform ${second.platform} to start there.`,
-  ];
+/** Platforms and Olink panels are ranked one after the other, so later groups can be pages away. */
+function describeLaterGroups({ groups, rows }: DiseasePage, offset: number): string[] {
+  if (groups.length < 2 || rows.length === 0) return [];
+  const pageEnd = offset + rows.length;
+  const unread: { group: DiseaseGroup; start: number }[] = [];
+  let start = 0;
+  for (const group of groups) {
+    if (start >= pageEnd) unread.push({ group, start });
+    start += group.total;
+  }
+  const [first, ...rest] = unread;
+  if (!first) return [];
+  const rowsOf = ({ panel, platform, total }: DiseaseGroup) => {
+    const label = panel ? `${PLATFORM_NAMES[platform]} ${panel}` : PLATFORM_NAMES[platform];
+    return `${count(total)} ${label} ${total === 1 ? 'row' : 'rows'}`;
+  };
+  const jumpTo = ({ group, start: groupStart }: { group: DiseaseGroup; start: number }) =>
+    group.platform === 'somascan' ? `platform ${group.platform}` : `offset ${groupStart}`;
+  if (rest.length === 0) {
+    return [
+      `${rowsOf(first.group)} ${first.group.total === 1 ? 'follows' : 'follow'}. Pass ${jumpTo(first)} to start there.`,
+    ];
+  }
+  const parts = unread.map((item) => `${rowsOf(item.group)} (pass ${jumpTo(item)})`);
+  return [`Later groups follow: ${everyOne.format(parts)}.`];
 }

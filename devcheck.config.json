@@ -15,7 +15,9 @@
   "outdated": {
     "allowlist": ["fast-check"]
   },
-  "lint": {},
+  "lint": {
+    "truncationAllowlist": ["hpa_get_cancer_evidence"]
+  },
   "packaging": {
     "pluginManifests": true
   }

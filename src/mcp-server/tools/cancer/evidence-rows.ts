@@ -4,7 +4,10 @@
  */
 
 import type { GeneClass } from '@/mcp-server/shared/gene-classes.js';
+import { patientCounts } from '@/mcp-server/shared/schemas.js';
 import type { PartFailure } from '@/mcp-server/shared/settle-parts.js';
+import { describeSurvivalResults } from '@/mcp-server/shared/survival.js';
+import { describeTumorChanges } from '@/mcp-server/shared/tumor-changes.js';
 import type { AntibodyRecord, CancerStaining } from '@/services/atlas/types.js';
 import { type Evidence, LEFT_OUT_COMPARISON } from '@/services/cancer/evidence-plan.js';
 import type { Survival, TumorChanges, TumorStaining } from '@/services/cancer/gene-evidence.js';
@@ -44,14 +47,7 @@ export function describeEvidence(evidence: EvidenceByGene, ensemblId: string): D
 }
 
 const describeSurvival = ({ notTested, results }: Survival): GeneEvidence['survival'] => ({
-  results: results.map((result) => ({
-    cancer: result.cancer,
-    cohort: result.cohort,
-    verdict: result.verdict,
-    ...given({ direction: result.direction, strength: result.strength }),
-    log_rank_p: result.logRankP,
-    log_rank_p_text: result.logRankPText,
-  })),
+  results: describeSurvivalResults(results),
   not_tested: notTested.map(({ cancer, cohort }) => ({ cancer, cohort })),
 });
 
@@ -59,12 +55,7 @@ const describeChanges = ({
   notMeasured,
   results,
 }: TumorChanges): GeneEvidence['tumor_vs_normal'] => ({
-  results: results.map((change) => ({
-    cancer: change.cancer,
-    log2_fold_change: change.log2FoldChange,
-    adjusted_p: change.adjustedP,
-    adjusted_p_text: change.adjustedPText,
-  })),
+  results: describeTumorChanges(results),
   not_measured: [...notMeasured],
 });
 
@@ -113,13 +104,9 @@ const describeAntibody = ({ id, validation }: AntibodyRecord) => ({
   ...given({ reliability: validation.find(({ assay }) => assay === 'staining')?.verdict }),
 });
 
-const describePatients = ({ cancer, high, low, medium, notDetected }: CancerStaining) => ({
-  cancer,
-  high,
-  medium,
-  low,
-  not_detected: notDetected,
-  patients: high + medium + low + notDetected,
+const describePatients = (staining: CancerStaining) => ({
+  cancer: staining.cancer,
+  ...patientCounts(staining),
 });
 
 const describeRna = ({ elevatedIn, ...rna }: GeneClass): GeneEvidence['rna'] => ({

@@ -1,5 +1,5 @@
 /**
- * @fileoverview Types of the local index: the seven data files, what each one
+ * @fileoverview Types of the local index: the nine data files, what each one
  * answers, and the state of its load.
  * @module services/index/types
  */
@@ -14,6 +14,8 @@ export const INDEX_FILES = [
   'cancer_cptac',
   'interaction_consensus',
   'blood_pea_disease_de',
+  'rna_cell_lines',
+  'rna_cell_line_tcga_comparison',
 ] as const;
 export type IndexFile = (typeof INDEX_FILES)[number];
 
@@ -24,6 +26,8 @@ export interface IndexReaders {
   /** Counts of one of the gene's antibodies. The file doesn't say which. */
   cancer_data: { staining(ensemblId: string): readonly CancerStaining[] };
   interaction_consensus: { partners(ensemblId: string): readonly InteractionPartner[] };
+  rna_cell_line_tcga_comparison: CellLineTcgaReader;
+  rna_cell_lines: CellLineReader;
   rna_tissue_fantom: TissueValueReader;
   rna_tissue_gtex: TissueValueReader;
   rna_tissue_hpa: TissueValueReader;
@@ -60,6 +64,10 @@ export type DiseaseControl = (typeof DISEASE_CONTROLS)[number];
 
 export const PLASMA_PLATFORMS = ['olink', 'somascan'] as const;
 export type PlasmaPlatform = (typeof PLASMA_PLATFORMS)[number];
+
+/** Olink assay panels, derived from the assay ID prefix (`OID2…` and `OID4…`). */
+export const OLINK_PANELS = ['Explore 1536', 'Explore HT'] as const;
+export type OlinkPanel = (typeof OLINK_PANELS)[number];
 
 /** As their makers write them, for sentences. */
 export const PLATFORM_NAMES: Readonly<Record<PlasmaPlatform, string>> = {
@@ -103,15 +111,25 @@ export interface DiseaseRow {
   readonly log2FoldChange: number;
   /** Mean importance in HPA's model, 0 to 100. */
   readonly modelImportance?: number;
-  /** Of 100 training runs, how many chose the protein. */
+  /** Total training runs of HPA's model for this assay (100 for Explore 1536, 10 for Explore HT and SomaScan). */
+  readonly modelRuns?: number;
+  /** How many of HPA's model runs chose the protein. */
   readonly modelSelectedIn?: number;
+  /** Olink panel derived from the assay ID (`OID2…` Explore 1536, `OID4…` Explore HT). */
+  readonly panel?: OlinkPanel;
   readonly platform: PlasmaPlatform;
 }
 
+export interface DiseaseGroup {
+  readonly panel?: OlinkPanel;
+  readonly platform: PlasmaPlatform;
+  readonly total: number;
+}
+
 export interface DiseasePage {
-  /** Matching rows by platform, Olink first, over all pages. */
-  readonly groups: readonly { platform: PlasmaPlatform; total: number }[];
-  /** Olink first, then by absolute fold change, ties by p, then assay. */
+  /** Matching rows by platform and panel (Explore 1536, Explore HT, other Olink, SomaScan), over all pages. */
+  readonly groups: readonly DiseaseGroup[];
+  /** By platform and panel, then by absolute fold change, ties by p, then assay. */
   readonly rows: readonly DiseaseRow[];
   readonly total: number;
 }
@@ -128,8 +146,6 @@ export interface DiseaseCoverage {
   }[];
   /** Diseases measured under the control asked about. */
   readonly diseases: number;
-  /** Requested genes without a row under the control asked about. */
-  readonly genesWithoutRows: readonly string[];
 }
 
 export interface DiseaseReader {
@@ -138,6 +154,42 @@ export interface DiseaseReader {
   /** Whether the file holds any row for the subject under the control. Settles an omitted `control`. */
   hasControl(subject: DiseaseSubject, control: DiseaseControl): boolean;
   search(query: DiseaseQuery): DiseasePage;
+}
+
+// ── Cell lines and TCGA tumor comparisons ───────────────────────────────
+
+/** One cell line from `rna_cell_lines.tsv.zip`. Blank HPA cells stay omitted. */
+export interface CellLineEntry {
+  readonly cancerCellLine: boolean;
+  readonly cellLine: string;
+  readonly cellosaurusId?: string;
+  readonly diseaseSubtype?: string;
+  readonly patient?: string;
+  /** Primary disease normalized to snapshot group spelling (e.g. `Head and neck cancer`). */
+  readonly primaryDisease: string;
+  readonly primaryOrMetastasis?: string;
+  readonly sampleCollectionSite?: string;
+}
+
+export interface CellLineReader {
+  /** Cell lines in one cancer group (matched folded), in file order. */
+  byDisease(primaryDisease: string): readonly CellLineEntry[];
+  /** Distinct primary diseases in the file, sorted. */
+  readonly diseases: readonly string[];
+}
+
+/** One row from `rna_cell_line_tcga_comparison.tsv.zip`. */
+export interface CellLineTcgaComparison {
+  readonly cellLine: string;
+  readonly correlation: number;
+  readonly enrichmentScore: number;
+  readonly rank: number;
+  readonly tcgaCode: string;
+}
+
+export interface CellLineTcgaReader {
+  /** TCGA comparisons for the given cell lines, keyed by cell line name. */
+  forLines(cellLines: readonly string[]): ReadonlyMap<string, readonly CellLineTcgaComparison[]>;
 }
 
 // ── Load state ──────────────────────────────────────────────────────────

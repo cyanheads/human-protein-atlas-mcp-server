@@ -9,6 +9,13 @@ import { JsonRpcErrorCode } from '@cyanheads/mcp-ts-core/errors';
 import { type CreditKey, genePageUrl } from '@/mcp-server/shared/credits.js';
 import { baseEnrichment, baseTrailer, finishAnswer } from '@/mcp-server/shared/enrichment.js';
 import {
+  applyGeneCap,
+  applyLimit,
+  describeGeneCapDeferred,
+  MAX_GENE_INPUT,
+  optionalLimitInput,
+} from '@/mcp-server/shared/limits.js';
+import {
   geneIdentity,
   geneListInput,
   optionalChoiceList,
@@ -40,15 +47,19 @@ const CREDITS: Readonly<Partial<Record<Evidence, CreditKey>>> = {
   rna: 'cancer_rna',
 };
 
-export const getCancerEvidenceTool = tool('hpa_get_cancer_evidence', {
+const TOOL_NAME = 'hpa_get_cancer_evidence';
+const DEFAULT_LIMIT_ALL_CANCERS = 5;
+const MAX_GENES = 20;
+
+export const getCancerEvidenceTool = tool(TOOL_NAME, {
   title: 'Get cancer evidence',
   description:
-    'Read what the Human Protein Atlas holds on up to 20 human genes in cancer: association with patient survival, protein change between tumor and normal tissue, antibody staining across tumor patients, and RNA specificity among cancers. Name one cancer or read all of them. To find genes by survival or tumor protein change, use hpa_search_genes.',
+    'Read what the Human Protein Atlas holds on human genes in cancer (up to 20 per call; default 5 when cancer is omitted): association with patient survival, protein change between tumor and normal tissue, antibody staining across tumor patients, and RNA specificity among cancers. Name one cancer or read all of them; remaining genes are returned in deferred. To find genes by survival or tumor protein change, use hpa_search_genes.',
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: true },
   input: z.object({
     genes: geneListInput(
-      20,
-      'Symbol, synonym, Ensembl gene ID, or UniProt accession. For a protein name from a paper, pass the symbol: CDH1 for E-cadherin.',
+      MAX_GENE_INPUT,
+      'Symbol, synonym, Ensembl gene ID, or UniProt accession. Up to 20 resolved genes are read per call; any beyond limit or 20 are listed in deferred. For a protein name from a paper, pass the symbol: CDH1 for E-cadherin.',
     ),
     cancer: optionalText(
       "Plain name such as pancreatic cancer, or a dataset's own label such as Lung Adenocarcinoma. Leave out for every cancer.",
@@ -56,6 +67,9 @@ export const getCancerEvidenceTool = tool('hpa_get_cancer_evidence', {
     evidence: optionalChoiceList(
       EVIDENCE,
       'Default all four. survival relates RNA level in the tumor to patient survival, tumor_vs_normal is protein by mass spectrometry, staining is antibody staining of tumors, rna is the class among cancers.',
+    ),
+    limit: optionalLimitInput(
+      'Genes to read in one call. Default 5 when cancer is omitted, 20 when cancer is set; a larger value returns at most 20 and says so. Remaining resolved genes are returned in deferred.',
     ),
   }),
   output: evidenceOutput,
@@ -68,6 +82,21 @@ export const getCancerEvidenceTool = tool('hpa_get_cancer_evidence', {
       when: 'The cancer is in none of the datasets.',
       recovery:
         'Call hpa_list_reference with the topic named in this error, pass one of its values, and repeat the call.',
+      thrownBy: 'service',
+    },
+    {
+      reason: 'too_many_genes',
+      code: JsonRpcErrorCode.ValidationError,
+      when: 'More than 20 resolved genes were given and clamping is off.',
+      recovery: 'Split genes into batches of at most 20 per call and repeat.',
+      thrownBy: 'service',
+    },
+    {
+      reason: 'limit_too_large',
+      code: JsonRpcErrorCode.ValidationError,
+      when: 'limit is over 20 and clamping is off.',
+      recovery:
+        'Repeat the call with limit at or below 20, then pass deferred in genes for the remaining genes.',
       thrownBy: 'service',
     },
     {
@@ -130,18 +159,44 @@ export const getCancerEvidenceTool = tool('hpa_get_cancer_evidence', {
       const { notices, release, snapshot } = scope;
       const plan = planEvidence(input.evidence, input.cancer);
       const asked = resolveGenes(snapshot, input.genes);
+      const { read: capped, deferred: capDeferred } = applyGeneCap(
+        scope,
+        TOOL_NAME,
+        asked.genes,
+        MAX_GENES,
+      );
+      const fallback = input.cancer === undefined ? DEFAULT_LIMIT_ALL_CANCERS : MAX_GENES;
+      const limit = applyLimit(
+        scope,
+        TOOL_NAME,
+        input.limit ?? fallback,
+        fallback,
+        MAX_GENES,
+        'genes',
+        false,
+      );
+      const readSlice = capped.slice(0, limit);
+      const limitDeferred = capped.slice(limit).map(({ gene }) => gene.ensemblId);
+      const deferred = [...limitDeferred, ...capDeferred];
       const reading = await readEvidence(
         scope,
-        asked.genes.map(({ gene }) => gene.ensemblId),
+        readSlice.map(({ gene }) => gene.ensemblId),
         plan,
       );
-      const resolution = dropGenes(asked, reading.dropped);
+      const resolution = dropGenes({ ...asked, genes: readSlice }, reading.dropped);
       const read = EVIDENCE.filter(
         (evidence) => reading.evidence[evidence] && resolution.genes.length > 0,
       );
 
       notices.push(
         ...describeUnresolved(resolution),
+        ...describeDeferred(
+          asked.genes.length,
+          readSlice.length,
+          limit,
+          limitDeferred.length,
+          capDeferred.length,
+        ),
         ...plan.notices,
         ...describeUnavailable(reading.failed, 'evidence'),
         ...describeWithoutAntibodies(
@@ -159,6 +214,7 @@ export const getCancerEvidenceTool = tool('hpa_get_cancer_evidence', {
           page_url: genePageUrl(release, resolved.gene, 'cancer'),
           ...describeEvidence(reading.evidence, resolved.gene.ensemblId),
         })),
+        deferred,
         methods: describeMethods(read),
         not_covered: plan.notCovered.map(({ cancer, evidence }) => ({ cancer, evidence })),
         evidence_unavailable: reading.failed.map(({ part, reason, retryAfter }) => ({
@@ -172,3 +228,22 @@ export const getCancerEvidenceTool = tool('hpa_get_cancer_evidence', {
 
   format: (result) => [{ type: 'text', text: renderEvidence(result) }],
 });
+
+function describeDeferred(
+  totalResolved: number,
+  readCount: number,
+  limit: number,
+  limitDeferredCount: number,
+  capDeferredCount: number,
+): string[] {
+  if (limitDeferredCount === 0 && capDeferredCount === 0) return [];
+  if (capDeferredCount > 0 && limitDeferredCount > 0) {
+    return [
+      `Read ${readCount} of ${totalResolved} resolved genes (limit ${limit}; at most ${MAX_GENES} per call). Repeat the call with the Ensembl IDs in deferred for the rest.`,
+    ];
+  }
+  if (capDeferredCount > 0) return [describeGeneCapDeferred(MAX_GENES)];
+  return [
+    `Read ${readCount} of ${totalResolved} resolved genes (limit ${limit}). Repeat the call with the Ensembl IDs in deferred for the rest.`,
+  ];
+}

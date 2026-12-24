@@ -5,6 +5,7 @@
  * @module services/index/index-queries
  */
 
+import { createCellLineReader, createCellLineTcgaReader } from './cell-line-reader.js';
 import { createDiseaseReader } from './disease-reader.js';
 import type { StainingCounts, TumorChange } from './file-loaders.js';
 import type { FileMeta } from './index-file.js';
@@ -81,6 +82,8 @@ const READERS: ReaderFactories = {
   },
 
   blood_pea_disease_de: createDiseaseReader,
+  rna_cell_lines: createCellLineReader,
+  rna_cell_line_tcga_comparison: createCellLineTcgaReader,
 };
 
 /** The reader of one loaded file. It prepares its queries once, and works until the handle is closed. */

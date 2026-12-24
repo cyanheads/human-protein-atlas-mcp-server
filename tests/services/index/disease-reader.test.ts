@@ -55,12 +55,17 @@ describe('a search', () => {
     expect(assays(page.rows)).toEqual(VASCULITIS);
     expect(page.total).toBe(15);
     expect(page.groups).toEqual([
-      { platform: 'olink', total: 5 },
+      { platform: 'olink', panel: 'Explore HT', total: 5 },
       { platform: 'somascan', total: 10 },
     ]);
     // The first SomaScan change is larger than most of Olink's before it.
     expect(page.rows[5]).toMatchObject({ platform: 'somascan', log2FoldChange: 0.326 });
-    expect(page.rows[4]).toMatchObject({ platform: 'olink', log2FoldChange: 0.006 });
+    expect(page.rows[5]).not.toHaveProperty('panel');
+    expect(page.rows[4]).toMatchObject({
+      platform: 'olink',
+      panel: 'Explore HT',
+      log2FoldChange: 0.006,
+    });
   });
 
   it('gives a row as the file has it', async () => {
@@ -71,6 +76,7 @@ describe('a search', () => {
         diseaseClass: 'Cancer',
         control: 'all_other',
         platform: 'olink',
+        panel: 'Explore 1536',
         ensemblId: GFAP,
         assayId: 'OID21247',
         log2FoldChange: 3.624,
@@ -78,25 +84,73 @@ describe('a search', () => {
         adjustedP: 1.002e-320,
         adjustedPText: '10.02E-321',
         modelImportance: 100,
+        modelRuns: 100,
         modelSelectedIn: 100,
       },
     ]);
   });
 
-  it('tells a blank in the model columns from a zero', async () => {
+  it('tells a blank in the model columns from a zero and pairs modelRuns by binder prefix', async () => {
     const reader = await plasma();
     const modelOf = (assayId: string, changes: Partial<DiseaseQuery>) => {
       const row = reader.search(query(changes)).rows.find((found) => found.assayId === assayId);
-      return row && { importance: row.modelImportance, selectedIn: row.modelSelectedIn };
+      return (
+        row && {
+          importance: row.modelImportance,
+          runs: row.modelRuns,
+          selectedIn: row.modelSelectedIn,
+        }
+      );
     };
-    expect(modelOf('OID21005', { disease: 'Glioma' })).toEqual({ importance: 0, selectedIn: 1 });
+    expect(modelOf('OID21005', { disease: 'Glioma' })).toEqual({
+      importance: 0,
+      runs: 100,
+      selectedIn: 1,
+    });
     expect(modelOf('OID20650', { disease: 'Glioma' })).toEqual({
       importance: undefined,
+      runs: 100,
       selectedIn: 0,
+    });
+    expect(modelOf('seq.4867.15', { disease: 'Vasculitis' })).toEqual({
+      importance: 7.9,
+      runs: 10,
+      selectedIn: 1,
     });
     const [untrained] = reader.search(query({ disease: 'Vasculitis' })).rows;
     expect(untrained).not.toHaveProperty('modelImportance');
+    expect(untrained).not.toHaveProperty('modelRuns');
     expect(untrained).not.toHaveProperty('modelSelectedIn');
+  });
+
+  it('groups Olink panels in order (Explore 1536, Explore HT, other OID) before SomaScan', async () => {
+    const header = dataFile('blood_pea_disease_de').split('\n')[0];
+    const tsv = [
+      header,
+      `GFAP\t${GFAP}\tOID90001\tGlioma\tCancer\tAll other diseases\t9.0\t1.00E-10\t5\t50.0\t\t\t`,
+      `GFAP\t${GFAP}\tOID43999\tGlioma\tCancer\tAll other diseases\t5.0\t1.00E-10\t10\t96.6\t\t\t`,
+      `GFAP\t${GFAP}\tOID21378\tGlioma\tCancer\tAll other diseases\t1.0\t1.00E-10\t48\t13.9\t\t\t`,
+      `GFAP\t${GFAP}\tseq.15565.102\tGlioma\tCancer\tAll other diseases\t8.0\t1.00E-10\t6\t34.4\t\t\t`,
+    ].join('\n');
+    const page = (await plasma(`${tsv}\n`)).search(query({ disease: 'Glioma' }));
+    expect(assays(page.rows)).toEqual(['OID21378', 'OID43999', 'OID90001', 'seq.15565.102']);
+    expect(page.groups).toEqual([
+      { platform: 'olink', panel: 'Explore 1536', total: 1 },
+      { platform: 'olink', panel: 'Explore HT', total: 1 },
+      { platform: 'olink', total: 1 },
+      { platform: 'somascan', total: 1 },
+    ]);
+    expect(page.rows[0]).toMatchObject({
+      panel: 'Explore 1536',
+      modelSelectedIn: 48,
+      modelRuns: 100,
+    });
+    expect(page.rows[1]).toMatchObject({ panel: 'Explore HT', modelSelectedIn: 10, modelRuns: 10 });
+    expect(page.rows[2]).toMatchObject({ modelSelectedIn: 5 });
+    expect(page.rows[2]).not.toHaveProperty('panel');
+    expect(page.rows[2]).not.toHaveProperty('modelRuns');
+    expect(page.rows[3]).toMatchObject({ modelSelectedIn: 6, modelRuns: 10 });
+    expect(page.rows[3]).not.toHaveProperty('panel');
   });
 
   it.each<[Partial<DiseaseQuery>, string[]]>([
@@ -144,12 +198,16 @@ describe('a search', () => {
     expect(genes({ ensemblIds: [PINX1_TWIN] })).toEqual([[PINX1_TWIN, 'seq.29930.25']]);
   });
 
-  it('goes over all diseases when none is named', async () => {
+  it('goes over all diseases when none is named, keeping Olink panels separate', async () => {
     const page = (await plasma()).search(query({ ensemblIds: [GFAP], platform: 'olink' }));
     expect(page.rows.map(({ disease, assayId }) => [disease, assayId])).toEqual([
       ['Glioma', 'OID21247'],
-      ['Vasculitis', 'OID42508'],
       ['Meningioma', 'OID21247'],
+      ['Vasculitis', 'OID42508'],
+    ]);
+    expect(page.groups).toEqual([
+      { platform: 'olink', panel: 'Explore 1536', total: 2 },
+      { platform: 'olink', panel: 'Explore HT', total: 1 },
     ]);
   });
 
@@ -221,7 +279,6 @@ describe('what the file covers', () => {
         { control: 'all_other', platform: 'somascan', rows: 10 },
       ],
       diseases: 1,
-      genesWithoutRows: [],
     });
     expect(reader.coverage({ disease: 'Glioma' }, 'healthy').comparisons).toEqual([
       { control: 'healthy', platform: 'olink', rows: 3 },
@@ -249,14 +306,6 @@ describe('what the file covers', () => {
     ).toMatchObject({ assayId: 'seq.15306.20' });
   });
 
-  it('names the genes without a row under the control, each once', async () => {
-    const reader = await plasma();
-    const missing = (control: 'all_other' | 'healthy') =>
-      reader.coverage({ ensemblIds: [NO_GENE, PINX1, VEGFA, NO_GENE] }, control).genesWithoutRows;
-    expect(missing('all_other')).toEqual([NO_GENE]);
-    expect(missing('healthy')).toEqual([NO_GENE, PINX1]);
-  });
-
   it('counts the diseases a gene was measured in', async () => {
     const reader = await plasma();
     expect(reader.coverage({ ensemblIds: [GFAP] }, 'all_other').diseases).toBe(3);
@@ -268,7 +317,6 @@ describe('what the file covers', () => {
     expect((await plasma()).coverage({ ensemblIds: [NO_GENE] }, 'all_other')).toEqual({
       comparisons: [],
       diseases: 0,
-      genesWithoutRows: [NO_GENE],
     });
   });
 

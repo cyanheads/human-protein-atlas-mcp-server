@@ -6,7 +6,7 @@
 
 import { join } from 'node:path';
 import { JsonRpcErrorCode } from '@cyanheads/mcp-ts-core/errors';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { buildIndexFile } from '@/services/index/index-file.js';
 import { copiesOf } from '../helpers/atlas-rows.js';
 import { BUNDLED_SNAPSHOT } from '../helpers/bundled-snapshot.js';
@@ -19,7 +19,7 @@ import {
   survivalHeader,
   tumorRecordXml,
 } from '../helpers/cancer-rows.js';
-import { flush, settle, until } from '../helpers/clock.js';
+import { settle, until } from '../helpers/clock.js';
 import { downloadOf } from '../helpers/data-files.js';
 import { fails, finds, hangs, readSearch, SEARCH_URL, sends } from '../helpers/fake-atlas.js';
 import { GENE_IDS } from '../helpers/fixtures.js';
@@ -112,21 +112,6 @@ const asShown = ({ data, text }: Answer): ToolSurfaces => ({
     })),
   },
 });
-
-/**
- * Runs a call that has a file downloaded. Requests leave one a second, and a file's can
- * stand behind the search, so the clock moves by seconds, with real turns between them
- * for looking on disk.
- */
-const runWithDownload = async (input: object, url: string) => {
-  const call = bench.start(input);
-  for (let second = 0; !atlas.urls.includes(url); second += 1) {
-    if (second === 40) throw new Error(`Nothing asked for ${url}.`);
-    for (let turn = 0; turn < 50; turn += 1) await flush();
-    await vi.advanceTimersByTimeAsync(1000);
-  }
-  return await settle(call);
-};
 
 // ── The evidence ────────────────────────────────────────────────────────
 
@@ -221,6 +206,7 @@ describe('with both files loaded', () => {
           },
         },
       ],
+      deferred: [],
       methods: METHODS,
       not_covered: [],
       evidence_unavailable: [],
@@ -539,7 +525,7 @@ describe('with both files loaded', () => {
   // ── Input ─────────────────────────────────────────────────────────────
 
   describe('the input', () => {
-    it('takes 20 genes in one request, and no more', async () => {
+    it('takes 20 genes in one request and defers the 21st', async () => {
       const genes = [...BUNDLED_SNAPSHOT.genes.keys()].slice(0, 21);
       atlas.answerSearches({ ...CANCER_TABLE, rows: copiesOf('CEACAM5', genes) });
       const { data } = await bench.call({
@@ -547,8 +533,11 @@ describe('with both files loaded', () => {
         cancer: 'pancreatic cancer',
       });
       expect(data.genes.map(({ ensembl_id }) => ensembl_id)).toEqual(genes.slice(0, 20));
+      expect(data.deferred).toEqual([]);
       expect(atlas.requests).toHaveLength(1);
-      expect((await bench.fail({ genes })).code).toBe(JsonRpcErrorCode.InvalidParams);
+      const over = await bench.call({ genes, cancer: 'pancreatic cancer' });
+      expect(over.data.genes.map(({ ensembl_id }) => ensembl_id)).toEqual(genes.slice(0, 20));
+      expect(over.data.deferred).toEqual(genes.slice(20));
       expect((await bench.fail({ genes: [' '] })).code).toBe(JsonRpcErrorCode.InvalidParams);
     });
 
@@ -660,7 +649,7 @@ describe('a failure of the whole call', () => {
   it('from the one file asked for gives the file and the seconds to wait', async () => {
     atlas.on(STAINING_URL, hangs).on(CPTAC_URL, fails(404));
     expect(
-      await runWithDownload({ genes: ['CEACAM5'], evidence: ['staining'] }, STAINING_URL),
+      await bench.runWithDownload({ genes: ['CEACAM5'], evidence: ['staining'] }, STAINING_URL),
     ).toMatchObject({
       code: JsonRpcErrorCode.ServiceUnavailable,
       reason: 'data_loading',
@@ -670,7 +659,7 @@ describe('a failure of the whole call', () => {
         'Wait the seconds in retryAfter, then repeat this same call. hpa_list_reference with topic data_status shows progress.',
     });
     expect(
-      await runWithDownload({ genes: ['CEACAM5'], evidence: ['tumor_vs_normal'] }, CPTAC_URL),
+      await bench.runWithDownload({ genes: ['CEACAM5'], evidence: ['tumor_vs_normal'] }, CPTAC_URL),
     ).toMatchObject({
       code: JsonRpcErrorCode.ServiceUnavailable,
       reason: 'data_load_failed',
@@ -682,7 +671,7 @@ describe('a failure of the whole call', () => {
 
   it('is the first one when no kind could be read', async () => {
     atlas.on(SEARCH_URL, fails(503)).on(STAINING_URL, fails(404)).on(CPTAC_URL, fails(404));
-    expect(await runWithDownload({ genes: ['CEACAM5'] }, CPTAC_URL)).toMatchObject({
+    expect(await bench.runWithDownload({ genes: ['CEACAM5'] }, CPTAC_URL)).toMatchObject({
       reason: 'upstream_unavailable',
     });
   });
@@ -723,7 +712,7 @@ describe('a file that fails costs only its own evidence', () => {
     await bench.readFiles(loaded);
     answerRecords();
     atlas.answerSearches(CANCER_TABLE).on(url, reply);
-    const answer: Answer = answered(await runWithDownload(input, url));
+    const answer: Answer = answered(await bench.runWithDownload(input, url));
     expect(only(answer)).not.toHaveProperty(evidence);
     expect(Object.keys(answer.data.methods)).toHaveLength(3);
     const [missing] = answer.data.evidence_unavailable;
@@ -757,7 +746,8 @@ it('is read again, files included, when HPA moves to another release during the 
       rows: [cancerRow('CEACAM5', { [cell]: prognostic('unfavorable', 'potential', '1.00e-5') })],
     }),
   );
-  bench.publish({ version: '27.0', date: '2027-05-05' });
+  const release = { version: '27.0', date: '2027-05-05' };
+  bench.publish(release);
 
   const call = bench.start({
     genes: ['CEACAM5', 'XIST'],
@@ -766,7 +756,7 @@ it('is read again, files included, when HPA moves to another release during the 
   });
   await advanceUntil(() => atlas.urls.includes(GENE_TABLE_URL));
   const { getIndexStatus } = await import('@/services/index/index-store.js');
-  await until(() => getIndexStatus().files.some(({ rows }) => rows === 20));
+  await until(() => getIndexStatus(release).files.some(({ rows }) => rows === 20));
   const answer = answered(await settle(call)) as Answer;
 
   expect(only(answer).survival?.results[0]?.log_rank_p_text).toBe('1.00e-5');
@@ -779,4 +769,236 @@ it('is read again, files included, when HPA moves to another release during the 
   expect(answer.text.split('**Notice:**')).toHaveLength(2);
   expect(answer.text.split('**Credit:**')).toHaveLength(2);
   expectSameSurfaces(asShown(answer));
+});
+
+// ── Paging and gene caps (#4, #7) ───────────────────────────────────────
+
+describe('paging by gene and gene caps', () => {
+  const pool = [...BUNDLED_SNAPSHOT.genes.keys()].filter((id) => id !== CEACAM5 && id !== ALB);
+  const cancerCopies = (ids: readonly string[]) =>
+    ids.map((id) => ({ ...cancerRow('CEACAM5'), Ensembl: id }));
+
+  beforeEach(async () => {
+    await loadFiles();
+  });
+
+  it('defaults to 5 genes when cancer is omitted and pages through deferred', async () => {
+    const ids = pool.slice(0, 12);
+    atlas.answerSearches({ ...CANCER_TABLE, rows: cancerCopies(ids) });
+    const first = await bench.call({ genes: ids, evidence: ['survival', 'rna'] });
+    expect(first.data.genes.map(({ ensembl_id }) => ensembl_id)).toEqual(ids.slice(0, 5));
+    expect(first.data.deferred).toEqual(ids.slice(5));
+    expect(first.data.notice).toContain('5 of 12');
+    expect(first.data.notice).toContain('deferred');
+    expect(readSearch(atlas.urls[0] ?? '').genes).toEqual(ids.slice(0, 5));
+    expectSameSurfaces(asShown(first));
+
+    const second = await bench.call({
+      genes: first.data.deferred,
+      evidence: ['survival', 'rna'],
+    });
+    expect(second.data.genes.map(({ ensembl_id }) => ensembl_id)).toEqual(ids.slice(5, 10));
+    expect(second.data.deferred).toEqual(ids.slice(10));
+    expectSameSurfaces(asShown(second));
+
+    const third = await bench.call({
+      genes: second.data.deferred,
+      evidence: ['survival', 'rna'],
+    });
+    expect(third.data.genes.map(({ ensembl_id }) => ensembl_id)).toEqual(ids.slice(10));
+    expect(third.data.deferred).toEqual([]);
+    expect(third.data.notice).toBeUndefined();
+    expectSameSurfaces(asShown(third));
+  });
+
+  it('reads all 12 genes with explicit limit 20 without cancer, and defaults to 20 with cancer', async () => {
+    const ids = pool.slice(0, 12);
+    atlas.answerSearches({ ...CANCER_TABLE, rows: cancerCopies(ids) });
+
+    const allWithoutCancer = await bench.call({
+      genes: ids,
+      evidence: ['survival', 'rna'],
+      limit: 20,
+    });
+    expect(allWithoutCancer.data.genes.map(({ ensembl_id }) => ensembl_id)).toEqual(ids);
+    expect(allWithoutCancer.data.deferred).toEqual([]);
+    expect(allWithoutCancer.data.notice).toBeUndefined();
+
+    const allWithCancer = await bench.call({
+      genes: ids,
+      cancer: 'pancreatic cancer',
+      evidence: ['survival', 'rna'],
+    });
+    expect(allWithCancer.data.genes.map(({ ensembl_id }) => ensembl_id)).toEqual(ids);
+    expect(allWithCancer.data.deferred).toEqual([]);
+    expect(allWithCancer.data.notice).toBeUndefined();
+
+    const slicedWithCancer = await bench.call({
+      genes: ids,
+      cancer: 'pancreatic cancer',
+      evidence: ['survival', 'rna'],
+      limit: 5,
+    });
+    expect(slicedWithCancer.data.genes.map(({ ensembl_id }) => ensembl_id)).toEqual(
+      ids.slice(0, 5),
+    );
+    expect(slicedWithCancer.data.deferred).toEqual(ids.slice(5));
+    expect(slicedWithCancer.data.notice).toContain('deferred');
+    expectSameSurfaces(asShown(slicedWithCancer));
+  });
+
+  it('clamps limit over 20 without mentioning next_offset and validates limit inputs', async () => {
+    const ids = pool.slice(0, 12);
+    atlas.answerSearches({ ...CANCER_TABLE, rows: cancerCopies(ids) });
+
+    const clamped = await bench.call({
+      genes: ids,
+      evidence: ['survival', 'rna'],
+      limit: 50,
+    });
+    expect(clamped.data.genes).toHaveLength(12);
+    expect(clamped.data.deferred).toEqual([]);
+    expect(clamped.data.notice).toBe('limit was 50; this tool returns at most 20 genes per call.');
+    expect(clamped.data.notice).not.toContain('next_offset');
+
+    const stringLimit = await bench.call({
+      genes: ids,
+      evidence: ['survival', 'rna'],
+      limit: '5' as never,
+    });
+    expect(stringLimit.data.genes).toHaveLength(5);
+    expect(stringLimit.data.deferred).toHaveLength(7);
+
+    for (const bad of [0, -1, 1.5, 'ten']) {
+      const failure = await bench.fail({ genes: ['CEACAM5'], limit: bad });
+      expect(failure.code).toBe(JsonRpcErrorCode.InvalidParams);
+    }
+  });
+
+  it('defers genes past limit and past the 20-gene cap in input order while keeping unresolved inputs', async () => {
+    const ids = pool.slice(0, 25);
+    atlas.answerSearches({ ...CANCER_TABLE, rows: cancerCopies(ids) });
+
+    const noCancer = await bench.call({
+      genes: ['p21', 'XIST', ...ids],
+      evidence: ['survival', 'rna'],
+    });
+    expect(noCancer.data.genes.map(({ ensembl_id }) => ensembl_id)).toEqual(ids.slice(0, 5));
+    expect(noCancer.data.deferred).toEqual(ids.slice(5));
+    expect(noCancer.data.candidates).toMatchObject([{ input: 'p21' }]);
+    expect(noCancer.data.not_found).toMatchObject([{ input: 'XIST' }]);
+    expect(noCancer.data.notice).toContain('deferred');
+    expect(readSearch(atlas.urls[0] ?? '').genes).toEqual(ids.slice(0, 5));
+    expectSameSurfaces(asShown(noCancer));
+
+    const withCancer = await bench.call({
+      genes: ids,
+      cancer: 'pancreatic cancer',
+      evidence: ['survival', 'rna'],
+    });
+    expect(withCancer.data.genes.map(({ ensembl_id }) => ensembl_id)).toEqual(ids.slice(0, 20));
+    expect(withCancer.data.deferred).toEqual(ids.slice(20));
+    expectSameSurfaces(asShown(withCancer));
+  });
+
+  it('counts aliases of one gene once before applying the 20-gene cap and rejects > 1,000 raw inputs', async () => {
+    const ids = [CEACAM5, ALB, ...pool.slice(0, 18)];
+    atlas.answerSearches({ ...CANCER_TABLE, rows: copiesOf('CEACAM5', ids) });
+    // 25 raw strings resolving to 20 distinct genes.
+    const raw = [
+      'CEACAM5',
+      'P06731',
+      'ceacam5',
+      'ALB',
+      'P02768',
+      'alb',
+      'ENSG00000163631.18',
+      ...pool.slice(0, 18),
+    ];
+    expect(raw).toHaveLength(25);
+    const answer = await bench.call({
+      genes: raw,
+      cancer: 'pancreatic cancer',
+      evidence: ['survival', 'rna'],
+    });
+    expect(answer.data.genes).toHaveLength(20);
+    expect(answer.data.deferred).toEqual([]);
+    expect(answer.data.notice).toBeUndefined();
+
+    const tooManyRaw = [...BUNDLED_SNAPSHOT.genes.keys()].slice(0, 1001);
+    const failure = await bench.fail({ genes: tooManyRaw });
+    expect(failure.code).toBe(JsonRpcErrorCode.InvalidParams);
+  });
+});
+
+describe('with HPA_CLAMP_LIMITS=false', () => {
+  const strict = useTool(load, { env: { HPA_CLAMP_LIMITS: 'false' } });
+  const pool = [...BUNDLED_SNAPSHOT.genes.keys()].filter((id) => id !== CEACAM5 && id !== ALB);
+
+  beforeEach(() => strict.readFiles(['cancer_cptac', CPTAC_TSV], ['cancer_data', STAINING_TSV]));
+
+  it('succeeds on 12 resolved genes without cancer or limit by reading 5 and deferring 7', async () => {
+    const ids = pool.slice(0, 12);
+    strict.atlas.answerSearches({
+      ...CANCER_TABLE,
+      rows: ids.map((id) => ({ ...cancerRow('CEACAM5'), Ensembl: id })),
+    });
+    const answer = await strict.call({ genes: ids, evidence: ['survival', 'rna'] });
+    expect(answer.data.genes.map(({ ensembl_id }) => ensembl_id)).toEqual(ids.slice(0, 5));
+    expect(answer.data.deferred).toEqual(ids.slice(5));
+  });
+
+  it('refuses explicit limit > 20 as limit_too_large without mentioning offset', async () => {
+    const failure = await strict.fail({
+      genes: ['CEACAM5'],
+      evidence: ['survival', 'rna'],
+      limit: 50,
+    });
+    expect(failure).toMatchObject({
+      code: JsonRpcErrorCode.ValidationError,
+      reason: 'limit_too_large',
+      message: 'limit was 50, and this tool returns at most 20 genes per call.',
+      data: { requested: 50, cap: 20 },
+    });
+    expect(String(failure.recovery)).toContain('20');
+    expect(String(failure.recovery)).not.toContain('offset');
+    expect(strict.atlas.requests).toEqual([]);
+  });
+
+  it('refuses > 20 resolved genes as too_many_genes regardless of cancer or limit', async () => {
+    const ids = pool.slice(0, 25);
+    for (const extra of [{}, { cancer: 'pancreatic cancer' }, { limit: 5 }]) {
+      const failure = await strict.fail({ genes: ids, evidence: ['survival', 'rna'], ...extra });
+      expect(failure).toMatchObject({
+        code: JsonRpcErrorCode.ValidationError,
+        reason: 'too_many_genes',
+        message: '25 genes were given, and this tool reads at most 20 per call.',
+        data: { requested: 25, cap: 20 },
+      });
+      expect(String(failure.recovery)).toContain('20');
+    }
+    expect(strict.atlas.requests).toEqual([]);
+  });
+
+  it('accepts > 20 raw inputs that resolve to <= 20 distinct genes', async () => {
+    const ids = [CEACAM5, ALB, ...pool.slice(0, 18)];
+    strict.atlas.answerSearches({ ...CANCER_TABLE, rows: copiesOf('CEACAM5', ids) });
+    const raw = [
+      'CEACAM5',
+      'P06731',
+      'ceacam5',
+      'ALB',
+      'P02768',
+      'alb',
+      'ENSG00000163631.18',
+      ...pool.slice(0, 18),
+    ];
+    const answer = await strict.call({
+      genes: raw,
+      cancer: 'pancreatic cancer',
+      evidence: ['survival', 'rna'],
+    });
+    expect(answer.data.genes).toHaveLength(20);
+    expect(answer.data.deferred).toEqual([]);
+  });
 });

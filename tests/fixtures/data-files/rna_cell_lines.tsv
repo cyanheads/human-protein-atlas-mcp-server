@@ -1,0 +1,33 @@
+Cell line	Cancer cell line	Primary disease	Disease subtype	Primary/Metastasis	Patient	Sample collection site	Cellosaurus ID
+Capan-1	Yes	Pancreatic cancer	Ductal Adenocarcinoma, exocrine	Metastasis	Male, 40	Liver	CVCL_0237
+Panc 05.04	Yes	Pancreatic cancer	Ductal Adenocarcinoma, exocrine	Primary	Female, 77	Pancreas	CVCL_1637
+CFPAC-1	Yes	Pancreatic cancer	Ductal Adenocarcinoma, exocrine	Metastasis	Male, 26	Liver	CVCL_1119
+HPAF-II	Yes	Pancreatic cancer	Ductal Adenocarcinoma, exocrine	Metastasis	Male, 44	Ascites	CVCL_0313
+HuP-T4	Yes	Pancreatic cancer	Ductal Adenocarcinoma, exocrine	Metastasis	Male, 60	Ascites	CVCL_1300
+HPAC	Yes	Pancreatic cancer	Ductal Adenocarcinoma, exocrine	Primary	Female, 64	Pancreas	CVCL_3517
+CAPAN-2	Yes	Pancreatic cancer		Primary	Male, 56	Pancreas	CVCL_0026
+QGP-1	Yes	Pancreatic cancer	Somatostatinoma	Primary	Male, 61	Pancreas	CVCL_3143
+BT-483	Yes	Breast cancer	Breast Ductal Carcinoma	Primary	Female, 23	Breast	CVCL_2319
+MDA-MB-361	Yes	Breast cancer	Carcinoma	Metastasis	Female, 40	Central nervous system	CVCL_0620
+CAMA-1	Yes	Breast cancer	Carcinoma	Metastasis	Female, 51	Pleural effusion	CVCL_1115
+KPL-4	Yes	Breast cancer	Carcinoma	Metastasis		Pleural_effusion	CVCL_5310
+A-253	Yes	Head and Neck cancer	Squamous Cell Carcinoma, salivary gland	Primary	Male, 54	Upper aerodigestive tract	CVCL_1060
+BICR 10	Yes	Head and Neck cancer	Squamous Cell Carcinoma, oral	Primary		Upper_aerodigestive_tract	CVCL_2307
+769-P	Yes	Kidney cancer	Renal Carcinoma, clear cell	Primary	Female, 63	Kidney	CVCL_1050
+786-O	Yes	Kidney cancer	Renal Carcinoma, clear cell	Primary	Male, 58	Kidney	CVCL_1051
+A-427	Yes	Lung cancer	Non-Small Cell Lung Cancer (NSCLC), Adenocarcinoma		Male, 52	Lung	CVCL_1055
+A-549	Yes	Lung cancer		Primary	Male, 58	Lung	CVCL_0023
+C170	Yes	Colorectal cancer					CVCL_S959
+C2BBe1	Yes	Colorectal cancer	Adenocarcinoma	Primary	Male, 72	Colon	CVCL_1096
+42-MG-BA	Yes	Brain cancer	Astrocytoma	Primary	Male, 63	Central nervous system	CVCL_1798
+8-MG-BA	Yes	Brain cancer	Astrocytoma	Primary	Female, 54	Central nervous system	CVCL_1052
+HuCC-T1	Yes	Bile duct cancer	Cholangiocarcinoma, intrahepatic	Metastasis	Male, 56	Ascites	CVCL_0324
+HuH-28	Yes	Bile duct cancer	Cholangiocarcinoma, intrahepatic	Primary	Female, 37	Biliary tract	CVCL_2955
+COLO 680N	Yes	Esophageal cancer	Squamous Cell Carcinoma		Female, 57	Oesophagus	CVCL_1131
+697	Yes	Leukemia	Acute Lymphoblastic Leukemia (ALL), B-cell	Primary	Male, 12	Bone marrow	CVCL_0079
+HT-1080	Yes	Sarcoma	Fibrosarcoma	Metastasis	Male, 35	Soft tissue	CVCL_0317
+A3/Kawakami	Yes	Lymphoma	Diffuse Large B-cell Lymphoma (DLBCL)	Primary	Female, 68	Ascites	CVCL_1062
+A4/Fukuda	Yes	Lymphoma	Diffuse Large B-cell Lymphoma (DLBCL)	Primary	Female, 52	Ascites	CVCL_1064
+ASC52telo	No	Non-cancerous			Female		CVCL_U602
+BJ [Human fibroblast]	No	Non-cancerous			Male		CVCL_3653
+AF22	No	Uncategorized			Female, 36		

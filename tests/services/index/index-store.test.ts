@@ -32,7 +32,7 @@ import {
   sends,
   useFakeAtlas,
 } from '../../helpers/fake-atlas.js';
-import { createScope } from '../../helpers/request-scope.js';
+import { createScope, TEST_SNAPSHOT } from '../../helpers/request-scope.js';
 import { zip } from '../../helpers/zip.js';
 
 type Store = typeof import('@/services/index/index-store.js');
@@ -48,6 +48,7 @@ const sendsPairs = sends(ARCHIVE, {
   headers: { etag: '"17c"', 'last-modified': 'Tue, 10 Nov 2026 23:37:22 GMT' },
 });
 
+const RELEASE = TEST_SNAPSHOT.release;
 const LATER = { version: '26.1', date: '2026-12-03' };
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
@@ -74,8 +75,8 @@ afterEach(async () => {
   vi.restoreAllMocks();
 });
 
-const statusOf = (file: IndexFile, of = store) =>
-  of.getIndexStatus().files.find((entry) => entry.file === file);
+const statusOf = (file: IndexFile, of = store, release = RELEASE) =>
+  of.getIndexStatus(release).files.find((entry) => entry.file === file);
 
 async function errorOf(work: Promise<unknown>): Promise<McpError> {
   const error = await work.then(
@@ -114,7 +115,7 @@ describe('the first use of a file', () => {
   it('is of the one file, and leaves the others alone', async () => {
     atlas.on(address(FILE), sendsPairs);
     await store.useFile(createScope(), FILE);
-    const states = store.getIndexStatus().files.map(({ file, state }) => [file, state]);
+    const states = store.getIndexStatus(RELEASE).files.map(({ file, state }) => [file, state]);
     expect(states).toEqual(
       INDEX_FILES.map((file) => [file, file === FILE ? 'ready' : 'not_loaded']),
     );
@@ -135,19 +136,29 @@ describe('the first use of a file', () => {
 
 describe('the status', () => {
   it('has every file and its tools before any is used', () => {
-    expect(store.getIndexStatus()).toEqual({
+    expect(store.getIndexStatus(RELEASE)).toEqual({
       storage: 'disk',
       files: [
         { file: 'rna_tissue_hpa', state: 'not_loaded', usedBy: ['hpa_get_expression'] },
         { file: 'rna_tissue_gtex', state: 'not_loaded', usedBy: ['hpa_get_expression'] },
         { file: 'rna_tissue_fantom', state: 'not_loaded', usedBy: ['hpa_get_expression'] },
         { file: 'cancer_data', state: 'not_loaded', usedBy: ['hpa_get_cancer_evidence'] },
-        { file: 'cancer_cptac', state: 'not_loaded', usedBy: ['hpa_get_cancer_evidence'] },
+        {
+          file: 'cancer_cptac',
+          state: 'not_loaded',
+          usedBy: ['hpa_get_cancer_evidence', 'hpa_search_genes'],
+        },
         { file: 'interaction_consensus', state: 'not_loaded', usedBy: ['hpa_get_gene'] },
         {
           file: 'blood_pea_disease_de',
           state: 'not_loaded',
           usedBy: ['hpa_search_disease_proteins', 'hpa_list_reference'],
+        },
+        { file: 'rna_cell_lines', state: 'not_loaded', usedBy: ['hpa_find_cell_lines'] },
+        {
+          file: 'rna_cell_line_tcga_comparison',
+          state: 'not_loaded',
+          usedBy: ['hpa_find_cell_lines'],
         },
       ],
     });
@@ -392,7 +403,7 @@ describe('the files on disk', () => {
     });
     try {
       expect((await store.useFile(createScope(), FILE)).partners(GENE)).toHaveLength(4);
-      expect(store.getIndexStatus().storage).toBe('disk');
+      expect(store.getIndexStatus(RELEASE).storage).toBe('disk');
       expect(warned).not.toHaveBeenCalled();
     } finally {
       chmodSync(folder.release, 0o755);
@@ -403,7 +414,11 @@ describe('the files on disk', () => {
     await folder.place(FILE, PAIRS);
     atlas.on(address(FILE), sendsPairs);
     const earlier = await store.useFile(createScope(), FILE);
+    // The next release has files of its own, and none of them is open yet.
+    expect(statusOf(FILE, store, LATER)).toMatchObject({ state: 'not_loaded' });
+    expect(statusOf(FILE)).toMatchObject({ state: 'ready', rows: 22_000 });
     const later = await store.useFile(createScope({ release: LATER }), FILE);
+    expect(statusOf(FILE, store, LATER)).toMatchObject({ state: 'ready' });
     expect(atlas.requests).toHaveLength(1);
     expect(folder.list(join(folder.path, 'v1'))).toEqual(['26.0_2026-11-11', '26.1_2026-12-03']);
 
@@ -452,7 +467,7 @@ describe('a folder that cannot be written', () => {
       const reader = await store.useFile(createScope(), FILE);
       expect(reader.partners(GENE)).toHaveLength(4);
       expect(reader.partners('ENSG00000999999')).toEqual([]);
-      expect(store.getIndexStatus().storage).toBe('memory');
+      expect(store.getIndexStatus(RELEASE).storage).toBe('memory');
       expect(statusOf(FILE)).toMatchObject({ state: 'ready', rows: 22_000 });
 
       // The same on the next release: said once is enough.
