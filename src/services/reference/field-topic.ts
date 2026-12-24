@@ -3,7 +3,7 @@
  * @module services/reference/field-topic
  */
 
-import { createNameList } from '@/services/vocabulary/name-resolver.js';
+import { createSearchNameList } from '@/services/vocabulary/advanced-query.js';
 import type { SearchField, SearchFieldSlot, Snapshot } from '@/services/vocabulary/types.js';
 import {
   filterEntries,
@@ -25,10 +25,7 @@ export const readFields = ({ fields }: Snapshot): TopicContent => ({
  */
 export function filterFields(snapshot: Snapshot, filter: string): readonly ReferenceEntry[] {
   const { fields } = snapshot;
-  const names = createNameList(
-    'search_fields',
-    Array.from(fields.keys(), (value) => ({ value })),
-  );
+  const names = createSearchNameList(fields.keys());
   const named = fields.get(names.find(filter)?.entry.value ?? '');
   if (named) return [describeField(named), ...listValues(named)];
   const matches = wordMatcher(filter);

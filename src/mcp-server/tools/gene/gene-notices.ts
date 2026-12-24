@@ -3,6 +3,7 @@
  * @module mcp-server/tools/gene/gene-notices
  */
 
+import { whenToAskAgain } from '@/mcp-server/shared/settle-parts.js';
 import type { GeneEntry } from '@/services/vocabulary/types.js';
 import { everyOne } from '@/utils/word-lists.js';
 import type { SectionFailure } from './gene-output.js';
@@ -36,7 +37,7 @@ export function describeMissing(
     if (all.some(({ reason }) => LASTING.has(reason))) {
       return `${lacks}, and asking again gives the same: see reason.`;
     }
-    const wait = Math.max(...all.map(({ retry_after }) => retry_after ?? 0));
-    return `${lacks}, which could not be read. Ask again ${wait > 0 ? `in ${wait.toLocaleString('en-US')} seconds` : 'in a minute'} with the same sections.`;
+    const when = whenToAskAgain(all.map(({ retry_after }) => retry_after));
+    return `${lacks}, which could not be read. Ask again ${when} with the same sections.`;
   });
 }

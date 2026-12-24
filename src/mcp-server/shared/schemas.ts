@@ -115,7 +115,7 @@ export const choice = <const T extends Choices>(
   values: T,
   fallback: NoInfer<T[number]>,
   description: string,
-) => z.preprocess(foldChoice, z.enum(values).default(fallback as never)).describe(description);
+) => z.preprocess(foldChoice, z.enum(values).default(fallback)).describe(description);
 
 export const requiredChoice = <const T extends Choices>(values: T, description: string) =>
   z.preprocess(foldChoice, z.enum(values)).describe(description);

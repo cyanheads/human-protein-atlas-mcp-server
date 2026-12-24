@@ -119,22 +119,24 @@ function countBits(bits: number): number {
 
 function createSymbolSearch(symbols: Iterable<string>): GeneIndex['nearestSymbols'] {
   const known = Array.from(symbols, (symbol) => {
-    const text = symbol.toUpperCase();
-    return { symbol, text, mask: characterMask(text) };
+    const upper = symbol.toUpperCase();
+    return { symbol, upper, mask: characterMask(upper) };
   });
   return (input) => {
     const text = input.trim().toUpperCase();
     const allowed = editsAllowed(text.length);
     if (allowed === 0) return [];
     const mask = characterMask(text);
-    const close: { edits: number; symbol: string }[] = [];
+    const close: { edits: number; symbol: string; upper: string }[] = [];
     // A plain loop: a list of 1,000 unknown names passes over every symbol 1,000 times.
     for (const candidate of known) {
-      if (Math.abs(candidate.text.length - text.length) > allowed) continue;
+      if (Math.abs(candidate.upper.length - text.length) > allowed) continue;
       // An edit changes at most two of the characters present.
       if (countBits(candidate.mask ^ mask) > allowed * 2) continue;
-      const edits = editDistance(text, candidate.text, allowed);
-      if (edits !== undefined) close.push({ symbol: candidate.symbol, edits });
+      const edits = editDistance(text, candidate.upper, allowed);
+      if (edits !== undefined) {
+        close.push({ symbol: candidate.symbol, upper: candidate.upper, edits });
+      }
     }
     return (
       close
@@ -142,7 +144,7 @@ function createSymbolSearch(symbols: Iterable<string>): GeneIndex['nearestSymbol
         .sort(
           (a, b) =>
             a.edits - b.edits ||
-            sharedStart(b.symbol, text) - sharedStart(a.symbol, text) ||
+            sharedStart(b.upper, text) - sharedStart(a.upper, text) ||
             (a.symbol < b.symbol ? -1 : 1),
         )
         .slice(0, MAX_NEAREST)
@@ -151,9 +153,8 @@ function createSymbolSearch(symbols: Iterable<string>): GeneIndex['nearestSymbol
   };
 }
 
-function sharedStart(symbol: string, text: string): number {
-  const upper = symbol.toUpperCase();
+function sharedStart(one: string, other: string): number {
   let length = 0;
-  while (length < text.length && upper[length] === text[length]) length++;
+  while (length < other.length && one[length] === other[length]) length++;
   return length;
 }

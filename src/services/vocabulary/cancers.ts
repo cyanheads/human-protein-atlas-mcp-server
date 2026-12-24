@@ -4,12 +4,10 @@
  */
 
 import { CANCERS, type CancerCrosswalkEntry, LABEL_ALIASES } from './cancer-crosswalk.js';
-import { couldMean } from './could-mean.js';
+import { keepCouldMean } from './could-mean.js';
 import { fold } from './fold.js';
 import { createNameList, missName } from './name-resolver.js';
-import type { CancerLabels, CptacLabel, NameMiss, Snapshot, TcgaLabel } from './types.js';
-
-export type { CancerCrosswalkEntry } from './cancer-crosswalk.js';
+import type { CancerLabels, CptacLabel, NameMiss, TcgaLabel } from './types.js';
 
 /** Every cancer of the staining data with its labels elsewhere, in HPA's order. */
 export function listCancers(): readonly CancerCrosswalkEntry[] {
@@ -50,25 +48,24 @@ const LABEL_NAMES = createNameList(
     ],
   })),
 );
-const PLAIN_NAMES = createNameList(
+/** The staining data's own names. */
+export const PLAIN_CANCER_NAMES = createNameList(
   'cancers',
   CANCERS.map(({ plain, aliases }) => ({ value: plain, ...(aliases && { aliases }) })),
 );
 /** Every name `resolveCancer` takes. */
 export const CANCER_NAMES = createNameList(
   'cancers',
-  [...PLAIN_NAMES.entries, ...LABEL_NAMES.entries],
+  [...PLAIN_CANCER_NAMES.entries, ...LABEL_NAMES.entries],
   `${CANCERS.length} cancers HPA holds, nor a dataset's own label for one`,
 );
 
 /**
  * A plain name selects all its labels; a dataset's own label selects that one alone.
- *
- * @param _snapshot The crosswalk is the same for every snapshot: one that lacks a
- *   label of it isn't built.
+ * The same for every snapshot: one that lacks a label of the crosswalk isn't built.
  */
-export function resolveCancer(_snapshot: Snapshot, value: string): CancerLabels | NameMiss {
-  const plain = PLAIN_NAMES.find(value)?.entry.value;
+export function resolveCancer(value: string): CancerLabels | NameMiss {
+  const plain = PLAIN_CANCER_NAMES.find(value)?.entry.value;
   const entry = CANCERS.find((cancer) => cancer.plain === plain);
   if (entry) {
     return {
@@ -81,13 +78,7 @@ export function resolveCancer(_snapshot: Snapshot, value: string): CancerLabels 
   }
   const label = LABEL_NAMES.find(value)?.entry.value;
   const group = label === undefined ? undefined : labelGroups.get(fold(label));
-  return group ? { kind: 'hit', ...group } : missCancer(value);
-}
-
-function missCancer(value: string): NameMiss {
-  const miss = missName(CANCER_NAMES, value);
-  if (miss.note !== undefined) return miss;
-  return { ...miss, nearest: miss.nearest.filter((name) => couldMean(value, name)) };
+  return group ? { kind: 'hit', ...group } : keepCouldMean(missName(CANCER_NAMES, value));
 }
 
 /** Column of a survival result, as the search API takes it. */

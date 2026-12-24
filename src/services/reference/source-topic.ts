@@ -5,11 +5,11 @@
  */
 
 import {
+  ALL_SOURCES,
   CLASS_SOURCES,
   LIMIT_SOURCES,
   SOURCES,
   type Source,
-  VALUE_SOURCES,
 } from '@/services/vocabulary/sources.js';
 import type { NameList, Snapshot } from '@/services/vocabulary/types.js';
 import { everyOne } from '@/utils/word-lists.js';
@@ -18,9 +18,7 @@ import type { ReferenceEntry, TopicContent } from './reference-entry.js';
 const has = (sources: readonly Source[], source: Source): boolean => sources.includes(source);
 
 export const readSources = (snapshot: Snapshot): TopicContent => ({
-  entries: [...new Set<Source>([...VALUE_SOURCES, ...CLASS_SOURCES])].map((source) =>
-    describeSource(snapshot, source),
-  ),
+  entries: ALL_SOURCES.map((source) => describeSource(snapshot, source)),
   explains: true,
   lists: [],
 });

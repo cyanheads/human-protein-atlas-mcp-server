@@ -11,7 +11,7 @@ import {
   runDetached,
   withExtra,
 } from '@cyanheads/mcp-ts-core/utils';
-import { CALL_BUDGET_MS } from '@/services/atlas/call-budget.js';
+import { CALL_BUDGET_MS, waitFor } from '@/services/atlas/call-budget.js';
 import { releaseKey } from '@/services/vocabulary/release-id.js';
 import type { ReleaseId, RequestScope } from '@/services/vocabulary/types.js';
 import type { FileMeta } from './index-file.js';
@@ -159,14 +159,8 @@ function readerOf({ file, state }: Entry): IndexReader<IndexFile> {
  * @throws the caller's own reason when they left.
  */
 async function waitWithin(scope: RequestScope, settled: Promise<void>): Promise<void> {
-  const { signal } = scope.budget;
-  if (!signal.aborted) {
-    const { promise: ended, resolve } = Promise.withResolvers<void>();
-    const end = () => resolve();
-    signal.addEventListener('abort', end, { once: true });
-    await Promise.race([settled, ended]);
-    signal.removeEventListener('abort', end);
-  }
+  // `settled` never rejects, so what is caught is the end of the wait.
+  await waitFor(settled, scope.budget.signal).catch(() => undefined);
   scope.ctx.signal.throwIfAborted();
 }
 

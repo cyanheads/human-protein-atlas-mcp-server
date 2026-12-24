@@ -6,6 +6,7 @@
 
 import { editDistance } from './edit-distance.js';
 import { splitWords } from './fold.js';
+import type { NameMiss } from './types.js';
 
 /** Words that names of unrelated diseases share. */
 const GENERAL_WORDS = new Set([
@@ -35,8 +36,17 @@ const MAX_TYPOS = 2;
 /** As in ovary and ovarian. */
 const SHARED_START = 4;
 
+/**
+ * A miss on a disease or cancer with only the names that could be meant. The names
+ * that come with a note were chosen by hand and stay.
+ */
+export const keepCouldMean = (miss: NameMiss): NameMiss =>
+  miss.note === undefined
+    ? { ...miss, nearest: miss.nearest.filter((name) => couldMean(miss.value, name)) }
+    : miss;
+
 /** Whether two names have a word in common that says which disease it is. */
-export function couldMean(asked: string, name: string): boolean {
+function couldMean(asked: string, name: string): boolean {
   const own = tellingWords(name);
   return tellingWords(asked).some((word) =>
     own.some(

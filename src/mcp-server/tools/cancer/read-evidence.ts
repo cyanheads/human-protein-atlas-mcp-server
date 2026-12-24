@@ -105,7 +105,10 @@ export async function readEvidence(
 
   const rows = done.has('survival') || done.has('rna') ? await search : undefined;
   return {
-    evidence: Object.assign({}, ...done.values()) as EvidenceByGene,
+    evidence: [...done.values()].reduce<EvidenceByGene>(
+      (all, kind) => Object.assign(all, kind),
+      {},
+    ),
     failed,
     dropped: new Set(rows && ensemblIds.filter((id) => !rows.has(id))),
     withoutAntibodies,

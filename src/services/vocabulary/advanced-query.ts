@@ -6,7 +6,14 @@
 import { type McpError, validationError } from '@cyanheads/mcp-ts-core/errors';
 import { everyOne, oneOf } from '@/utils/word-lists.js';
 import { createNameList, missName } from './name-resolver.js';
-import type { Clause, ParsedQuery, SearchField, SearchFieldSlot, Snapshot } from './types.js';
+import type {
+  Clause,
+  NameList,
+  ParsedQuery,
+  SearchField,
+  SearchFieldSlot,
+  Snapshot,
+} from './types.js';
 
 const JOINER = /\s+(AND\s+NOT|AND|NOT)\s+/;
 const LEADING_NOT = /^NOT\s+/;
@@ -78,10 +85,7 @@ function readField(snapshot: Snapshot, term: string): { body: string; field: Sea
     );
   }
   const name = term.slice(0, colon).trim();
-  const names = createNameList(
-    'search_fields',
-    Array.from(snapshot.fields.keys(), (value) => ({ value })),
-  );
+  const names = createSearchNameList(snapshot.fields.keys());
   const known = names.find(name)?.entry.value;
   const field = known === undefined ? undefined : snapshot.fields.get(known);
   if (!field) {
@@ -193,14 +197,15 @@ function readListed(
   if (longest !== undefined) return { value: longest, length: longest.length };
 
   const single = upTo(text, /[,;]/);
-  const found = nameList(values).find(single);
+  const found = createSearchNameList(values).find(single);
   return found && { value: found.entry.value, length: single.length };
 }
 
-const nameList = (values: readonly string[]) =>
+/** Field names, or the values of one, matched as `search_fields` lists them. */
+export const createSearchNameList = (names: Iterable<string>): NameList =>
   createNameList(
     'search_fields',
-    values.map((value) => ({ value })),
+    Array.from(names, (value) => ({ value })),
   );
 
 function upTo(text: string, separator: RegExp): string {
@@ -215,7 +220,10 @@ function unknownValue(
 ): McpError {
   const value = upTo(text, /[,;]/).trim();
   const [slot] = slots;
-  const { nearest } = missName(nameList(slots.flatMap(({ values }) => values ?? [])), value);
+  const { nearest } = missName(
+    createSearchNameList(slots.flatMap(({ values }) => values ?? [])),
+    value,
+  );
   const part = field.slots.length > 1 && slot ? ` (${slot.label})` : '';
   return badQuery(
     `"${value}" is not a value of ${field.name}${part}.${suggest(nearest)}`,

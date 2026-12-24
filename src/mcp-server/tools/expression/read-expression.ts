@@ -64,7 +64,7 @@ const DATA_FILE = {
   tissue_rna_fantom: 'rna_tissue_fantom',
 } as const satisfies Record<FileSource, string>;
 
-const isFileSource = (source: ValueSource): source is FileSource =>
+export const isFileSource = (source: ValueSource): source is FileSource =>
   FILE_SOURCES.some((file) => file === source);
 
 /** Sources read by one request, or one data file. */

@@ -4,10 +4,12 @@
  * @module services/reference/cancer-topic
  */
 
-import { LABEL_ALIASES } from '@/services/vocabulary/cancer-crosswalk.js';
+import {
+  type CancerCrosswalkEntry,
+  LABEL_ALIASES,
+} from '@/services/vocabulary/cancer-crosswalk.js';
 import {
   CANCER_NAMES,
-  type CancerCrosswalkEntry,
   type LabelGroup,
   listCancers,
   listTumorTypes,

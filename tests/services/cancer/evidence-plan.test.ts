@@ -6,10 +6,8 @@
 
 import { describe, expect, it } from 'vitest';
 import { type Evidence, planEvidence } from '@/services/cancer/evidence-plan.js';
-import { TEST_SNAPSHOT } from '../../helpers/request-scope.js';
 
-const plan = (cancer?: string, asked?: readonly Evidence[]) =>
-  planEvidence(TEST_SNAPSHOT, asked, cancer);
+const plan = (cancer?: string, asked?: readonly Evidence[]) => planEvidence(asked, cancer);
 
 const labelsOf = ({ cptac, staining, tcga }: ReturnType<typeof plan>) => ({
   tcga: tcga.map(({ label }) => label),

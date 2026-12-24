@@ -4,10 +4,9 @@
  * @module mcp-server/tools/expression/gaps
  */
 
-import { FILE_SOURCES } from '@/services/vocabulary/sources.js';
 import type { GeneEntry } from '@/services/vocabulary/types.js';
-import { everyOne } from '@/utils/word-lists.js';
-import type { SourceReading } from './read-expression.js';
+import { everyOne, firstOf } from '@/utils/word-lists.js';
+import { isFileSource, type SourceReading } from './read-expression.js';
 
 /** Genes named in a sentence. The rest are counted. */
 const MAX_NAMED = 5;
@@ -21,7 +20,7 @@ export function describeGaps(
   genes: readonly GeneEntry[],
 ): string[] {
   return sources
-    .filter(({ source }) => FILE_SOURCES.some((file) => file === source))
+    .filter(({ source }) => isFileSource(source))
     .flatMap(({ source, namesTotal, genes: readings }) => {
       const measuredIn = ({ ensemblId }: GeneEntry) => {
         const reading = readings.get(ensemblId);
@@ -40,8 +39,10 @@ export function describeGaps(
     });
 }
 
-function listSymbols(genes: readonly GeneEntry[]): string {
-  const names = genes.slice(0, MAX_NAMED).map(({ symbol }) => symbol);
-  const more = genes.length - names.length;
-  return everyOne.format(more > 0 ? [...names, `${more} more`] : names);
-}
+const listSymbols = (genes: readonly GeneEntry[]): string =>
+  everyOne.format(
+    firstOf(
+      genes.map(({ symbol }) => symbol),
+      MAX_NAMED,
+    ),
+  );

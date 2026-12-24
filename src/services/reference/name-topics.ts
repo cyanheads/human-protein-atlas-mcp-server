@@ -8,20 +8,16 @@ import { CLASS_GROUPS } from '@/services/vocabulary/class-groups.js';
 import { fold } from '@/services/vocabulary/fold.js';
 import { groupMembers } from '@/services/vocabulary/places.js';
 import {
+  ALL_SOURCES,
   CLASS_SOURCES,
   type ClassSource,
   type Source,
-  VALUE_SOURCES,
 } from '@/services/vocabulary/sources.js';
 import type { NameEntry, NameList, Snapshot } from '@/services/vocabulary/types.js';
 import { everyOne } from '@/utils/word-lists.js';
 import type { ReferenceEntry, TopicContent } from './reference-entry.js';
 
 export type NameTopic = 'brain' | 'cell_lines' | 'cell_types' | 'immune_cells' | 'tissues';
-
-const SOURCES_IN_ORDER: readonly Source[] = [
-  ...new Set<Source>([...VALUE_SOURCES, ...CLASS_SOURCES]),
-];
 
 /** A name with what each source says about it. */
 interface MergedName {
@@ -40,7 +36,7 @@ interface MergedName {
 }
 
 export function readNameTopic(snapshot: Snapshot, topic: NameTopic): TopicContent {
-  const holders = SOURCES_IN_ORDER.flatMap((source) =>
+  const holders = ALL_SOURCES.flatMap((source) =>
     listsOf(snapshot, source).flatMap((holder) =>
       holder.names.topic === topic ? { source, ...holder } : [],
     ),
@@ -54,8 +50,10 @@ export function readNameTopic(snapshot: Snapshot, topic: NameTopic): TopicConten
       for (const alias of entry.aliases ?? []) name.aliases.add(alias);
     }
   }
-  for (const { isClassList, names, source } of holders) {
-    if (isClassList) addClasses(snapshot, source as ClassSource, names, merged);
+  // Every name is in place by now, so a group finds its members.
+  for (const source of CLASS_SOURCES) {
+    const names = snapshot.names.classes[source];
+    if (names.topic === topic) addClasses(snapshot, source, names, merged);
   }
   return {
     entries: [...merged.values()].sort(groupsFirst).map(describeName),

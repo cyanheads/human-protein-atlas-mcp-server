@@ -99,11 +99,20 @@ export function describeUnavailable(
   if (failed.every(({ reason }) => reason === 'upstream_changed')) {
     return [`${lacks} Asking again gives the same: HPA no longer sends it in the expected form.`];
   }
-  const wait = Math.max(...failed.map(({ retryAfter }) => retryAfter ?? 0));
-  const when = wait > 0 ? `in ${wait.toLocaleString('en-US')} seconds` : 'in a minute';
+  const when = whenToAskAgain(failed.map(({ retryAfter }) => retryAfter));
   return [
     `${lacks} Ask for ${failed.length === 1 ? 'it' : 'them'} again ${when} by name in ${input}.`,
   ];
+}
+
+/**
+ * When to ask again, as words in a sentence: after the longest wait any failure names.
+ *
+ * @param waits Seconds.
+ */
+export function whenToAskAgain(waits: readonly (number | undefined)[]): string {
+  const wait = Math.max(...waits.map((seconds) => seconds ?? 0));
+  return wait > 0 ? `in ${wait.toLocaleString('en-US')} seconds` : 'in a minute';
 }
 
 /** Only a failure of HPA's or of a data file is one the rest of an answer can stand beside. */

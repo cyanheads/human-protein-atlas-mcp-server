@@ -6,7 +6,7 @@
 
 import { listCancers, listTumorTypes, resolveCancer } from '@/services/vocabulary/cancers.js';
 import { unknownName } from '@/services/vocabulary/name-resolver.js';
-import type { CancerLabels, CptacLabel, Snapshot, TcgaLabel } from '@/services/vocabulary/types.js';
+import type { CancerLabels, CptacLabel, TcgaLabel } from '@/services/vocabulary/types.js';
 import { everyOne } from '@/utils/word-lists.js';
 
 export const EVIDENCE = ['survival', 'tumor_vs_normal', 'staining', 'rna'] as const;
@@ -28,11 +28,7 @@ export interface EvidencePlan {
  * @param cancer Undefined for every cancer.
  * @throws {McpError} `unknown_name` for a cancer in none of the datasets.
  */
-export function planEvidence(
-  snapshot: Snapshot,
-  asked: readonly Evidence[] = EVIDENCE,
-  cancer?: string,
-): EvidencePlan {
+export function planEvidence(asked: readonly Evidence[] = EVIDENCE, cancer?: string): EvidencePlan {
   const wanted = EVIDENCE.filter((evidence) => asked.includes(evidence));
   if (cancer === undefined) {
     const all = listCancers();
@@ -45,7 +41,7 @@ export function planEvidence(
       tcga: all.flatMap((entry) => entry.tcga),
     };
   }
-  const labels = resolveCancer(snapshot, cancer);
+  const labels = resolveCancer(cancer);
   if (labels.kind === 'miss') throw unknownName('cancer', labels);
   const covering = coverageOf(labels);
   const missing = wanted.filter((evidence) => !covering.includes(evidence));

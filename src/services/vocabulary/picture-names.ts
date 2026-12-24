@@ -7,7 +7,7 @@
 import type { McpError } from '@cyanheads/mcp-ts-core/errors';
 import type { PictureKind } from '@/services/atlas/types.js';
 import { oneOf } from '@/utils/word-lists.js';
-import { listCancers, resolveCancer } from './cancers.js';
+import { listCancers, PLAIN_CANCER_NAMES, resolveCancer } from './cancers.js';
 import { createNameList, missName, unknownName } from './name-resolver.js';
 import { listedNames } from './snapshot-names.js';
 import type { NameList, NameMiss, Snapshot } from './types.js';
@@ -34,7 +34,7 @@ export function resolvePictureNames(
     else unknown.push(name);
   }
   const [first, ...others] = unknown;
-  if (first !== undefined) throw unknownPictureName(snapshot, kind, lists[0], first, others);
+  if (first !== undefined) throw unknownPictureName(kind, lists[0], first, others);
   return [...found];
 }
 
@@ -42,8 +42,8 @@ type Lists = readonly [main: NameList, ...others: NameList[]];
 
 const STAINED_CANCERS = createNameList(
   'cancers',
-  listCancers().map(({ plain, aliases }) => ({ value: plain, ...(aliases && { aliases }) })),
-  `${listCancers().length} cancers HPA stained`,
+  PLAIN_CANCER_NAMES.entries,
+  `${PLAIN_CANCER_NAMES.entries.length} cancers HPA stained`,
 );
 
 const LISTS: Readonly<Record<NamedKind, (snapshot: Snapshot) => Lists>> = {
@@ -65,13 +65,12 @@ function picturedCellLines({ fields }: Snapshot): NameList {
 }
 
 function unknownPictureName(
-  snapshot: Snapshot,
   kind: NamedKind,
   names: NameList,
   name: string,
   others: readonly string[],
 ): McpError {
-  const miss = (kind === 'cancer' && datasetLabel(snapshot, name)) || missName(names, name);
+  const miss = (kind === 'cancer' && datasetLabel(name)) || missName(names, name);
   const also =
     others.length > 0
       ? `Nor is ${oneOf.format(others.map((other) => `"${other}"`))} a name of this kind.`
@@ -80,8 +79,8 @@ function unknownPictureName(
 }
 
 /** A label of the TCGA or CPTAC data can be narrower than the cancer HPA stained, so it isn't read as that. */
-function datasetLabel(snapshot: Snapshot, name: string): NameMiss | undefined {
-  const cancer = resolveCancer(snapshot, name);
+function datasetLabel(name: string): NameMiss | undefined {
+  const cancer = resolveCancer(name);
   if (cancer.kind === 'miss') return;
   const labels = new Set([...cancer.tcga, ...cancer.cptac].map(({ label }) => label));
   const stained = listCancers()

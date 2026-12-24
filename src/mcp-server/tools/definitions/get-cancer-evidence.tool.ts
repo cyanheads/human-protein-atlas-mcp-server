@@ -125,7 +125,7 @@ export const getCancerEvidenceTool = tool('hpa_get_cancer_evidence', {
   handler: (input, ctx) =>
     withRelease(ctx, async (scope) => {
       const { notices, release, snapshot } = scope;
-      const plan = planEvidence(snapshot, input.evidence, input.cancer);
+      const plan = planEvidence(input.evidence, input.cancer);
       const asked = resolveGenes(snapshot, input.genes);
       const reading = await readEvidence(
         scope,

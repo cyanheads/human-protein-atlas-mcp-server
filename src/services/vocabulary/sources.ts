@@ -71,6 +71,11 @@ export type ClassSource = (typeof CLASS_SOURCES)[number];
 
 export type Source = ValueSource | ClassSource;
 
+/** Every source once: those with values, then those with classes alone. */
+export const ALL_SOURCES: readonly Source[] = [
+  ...new Set<Source>([...VALUE_SOURCES, ...CLASS_SOURCES]),
+];
+
 export type Unit = 'nTPM' | 'nCPM' | 'pTPM' | 'intensity' | 'staining level';
 
 /** Staining levels, lowest first. */

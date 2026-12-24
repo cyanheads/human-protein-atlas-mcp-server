@@ -3,7 +3,7 @@
  * @module services/vocabulary/gene-table
  */
 
-import type { GeneEntry, KeywordType } from './types.js';
+import { type GeneEntry, KEYWORD_TYPES, type KeywordType } from './types.js';
 
 export interface GeneTable {
   readonly genes: ReadonlyMap<string, GeneEntry>;
@@ -65,8 +65,8 @@ export function readGeneTable(tsv: string, proteinClasses: readonly string[]): G
         description: row.description,
         antibodies: readList(row.antibodies),
       });
-      for (const [type, values] of Object.entries(keywords)) {
-        for (const value of readList(row[type as KeywordType])) values.add(value);
+      for (const type of KEYWORD_TYPES) {
+        for (const value of readList(row[type])) keywords[type].add(value);
       }
     }
     start = end + 1;

@@ -87,9 +87,14 @@ export function selectPictures(
     .flatMap((answer) => answer.chosen)
     .sort((one, other) => one.position - other.position)
     .map(({ position: _order, ...picture }) => picture);
-  if (chosen.length === 0 && leftOut.some(({ why }) => why === 'channel')) {
+  const { channel } = request;
+  if (
+    channel !== undefined &&
+    chosen.length === 0 &&
+    leftOut.some(({ why }) => why === 'channel')
+  ) {
     throw channelNotFound(
-      request.channel ?? '',
+      channel,
       groups.flatMap((group) => group.candidates),
     );
   }

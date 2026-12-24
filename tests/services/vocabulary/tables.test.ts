@@ -333,7 +333,7 @@ const CANCERS: readonly (readonly [
 
 /** The labels of a cancer that has to be known. */
 const cancerOf = (name: string): CancerLabels => {
-  const cancer = resolveCancer(snapshot, name);
+  const cancer = resolveCancer(name);
   if (cancer.kind === 'miss') throw new Error(`"${name}" is no cancer.`);
   return cancer;
 };
@@ -438,7 +438,7 @@ describe('the cancers', () => {
     ['spleen cancer', []],
     ['esophageal squamous cell carcinoma', []],
   ])('are a miss for one HPA lacks, with the names that could be meant: %s', (value, nearest) => {
-    expect(resolveCancer(snapshot, value)).toMatchObject({
+    expect(resolveCancer(value)).toMatchObject({
       kind: 'miss',
       value,
       topic: 'cancers',

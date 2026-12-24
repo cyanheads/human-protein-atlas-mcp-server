@@ -6,6 +6,7 @@
 import { type McpError, validationError } from '@cyanheads/mcp-ts-core/errors';
 import { everyOne } from '@/utils/word-lists.js';
 import { parseAdvancedQuery } from './advanced-query.js';
+import type { CancerCrosswalkEntry } from './cancer-crosswalk.js';
 import { listCancers, resolveCancer } from './cancers.js';
 import { CLASS_GROUPS } from './class-groups.js';
 import {
@@ -54,8 +55,8 @@ export function buildClauses(snapshot: Snapshot, filters: SearchFilters): Clause
     ...(location ? [locationClause(snapshot, location)] : []),
     ...(secretedTo ? [secretedToClause(secretedTo)] : []),
     ...(stainedCellType ? [stainedCellTypeClause(snapshot, stainedCellType)] : []),
-    ...(prognostic ? [prognosticClause(snapshot, prognostic)] : []),
-    ...(tumorProtein ? [tumorProteinClause(snapshot, tumorProtein)] : []),
+    ...(prognostic ? [prognosticClause(prognostic)] : []),
+    ...(tumorProtein ? [tumorProteinClause(tumorProtein)] : []),
     ...(geneIds ? [genesClause(geneIds)] : []),
     ...(advancedQuery ? parseAdvancedQuery(snapshot, advancedQuery).clauses : []),
   ];
@@ -87,7 +88,7 @@ function elevatedInClause(
   snapshot: Snapshot,
   { source, name, level }: Filter<'elevatedIn'>[number],
 ): Clause {
-  if (source === 'cancer_rna') return elevatedInCancerClause(snapshot, name, level);
+  if (source === 'cancer_rna') return elevatedInCancerClause(name, level);
   const match = resolveName(snapshot.names.classes[source], name);
   if (match.kind === 'miss') {
     throw unknownName('elevated_in', match, describeElsewhere(snapshot, name, 'classes'));
@@ -105,8 +106,8 @@ function elevatedInClause(
   };
 }
 
-function elevatedInCancerClause(snapshot: Snapshot, name: string, level: ClassLevel): Clause {
-  const { tcga } = requireCancer(snapshot, 'elevated_in', name, 'RNA classes', 'tcga');
+function elevatedInCancerClause(name: string, level: ClassLevel): Clause {
+  const { tcga } = requireCancer('elevated_in', name, 'RNA classes', 'tcga');
   return classClause(
     'cancer_rna',
     CLASS_FIELDS.cancer_rna.field,
@@ -253,20 +254,12 @@ export function describeMultiplexRelease({
   return `Multiplex names are from release ${multiplexRelease.version} and HPA now serves ${release.version}, so this one may have changed.`;
 }
 
-function prognosticClause(
-  snapshot: Snapshot,
-  { cancer, direction, validatedOnly }: Filter<'prognostic'>,
-): Clause {
-  const { name, tcga } = requireCancer(snapshot, 'prognostic', cancer, 'survival results', 'tcga');
+function prognosticClause({ cancer, direction, validatedOnly }: Filter<'prognostic'>): Clause {
+  const { name, tcga } = requireCancer('prognostic', cancer, 'survival results', 'tcga');
   const labels = tcga.flatMap(({ label, validated }) => (validated || !validatedOnly ? label : []));
   if (labels.length === 0) {
-    throw cancerNotCovered(
-      'prognostic',
-      name,
-      'validation cohorts',
-      listCancers()
-        .filter((entry) => entry.tcga.some(({ validated }) => validated))
-        .map(({ plain }) => plain),
+    throw cancerNotCovered('prognostic', name, 'validation cohorts', (entry) =>
+      entry.tcga.some(({ validated }) => validated),
     );
   }
   const directions = direction === 'any' ? (['favorable', 'unfavorable'] as const) : [direction];
@@ -286,12 +279,8 @@ function prognosticClause(
   };
 }
 
-function tumorProteinClause(
-  snapshot: Snapshot,
-  { cancer, direction }: Filter<'tumorProtein'>,
-): Clause {
+function tumorProteinClause({ cancer, direction }: Filter<'tumorProtein'>): Clause {
   const { cptac } = requireCancer(
-    snapshot,
     'tumor_protein',
     cancer,
     'comparisons of tumor and normal protein',
@@ -320,32 +309,30 @@ const quoteAll = (names: readonly string[]) => names.map((name) => `"${name}"`).
 
 /** The labels of a cancer that has to be in one dataset. */
 function requireCancer(
-  snapshot: Snapshot,
   field: string,
   value: string,
   what: string,
   dataset: 'cptac' | 'tcga',
 ): CancerLabels {
-  const cancer = resolveCancer(snapshot, value);
+  const cancer = resolveCancer(value);
   if (cancer.kind === 'miss') throw unknownName(field, cancer);
   if (cancer[dataset].length > 0) return cancer;
-  const covered = listCancers().filter((entry) => entry[dataset].length > 0);
-  throw cancerNotCovered(
-    field,
-    cancer.name,
-    what,
-    covered.map(({ plain }) => plain),
-  );
+  throw cancerNotCovered(field, cancer.name, what, (entry) => entry[dataset].length > 0);
 }
 
-const cancerNotCovered = (
+/** @param isCovered Which cancers the data does hold, to name them. */
+function cancerNotCovered(
   field: string,
   name: string,
   what: string,
-  covered: readonly string[],
-): McpError =>
-  validationError(
+  isCovered: (cancer: CancerCrosswalkEntry) => boolean,
+): McpError {
+  const covered = listCancers()
+    .filter(isCovered)
+    .map(({ plain }) => plain);
+  return validationError(
     `HPA has no ${what} for ${name}. It has them for ${everyOne.format(covered)}.`,
     { reason: 'cancer_not_covered', field, value: name, covered },
     { literals: covered },
   );
+}

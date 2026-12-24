@@ -142,15 +142,15 @@ function reportMissing(
   if (unknown.length === 0 && missing.length === 0) return;
   const gone = new Set(missing);
   const values = [...headersOf].filter(([id]) => !IDENTITY_COLUMNS.has(id));
+  const names = [...unknown, ...missing];
   if (values.length > 0 && values.every(([, headers]) => headers.every((name) => gone.has(name)))) {
     throw upstreamChanged(
       'The Human Protein Atlas no longer sends any of the columns this needs.',
       {
-        missing: [...unknown, ...missing],
+        missing: names,
       },
     );
   }
-  const names = [...unknown, ...missing];
   scope.ctx.log.warning('Search columns are missing.', { missing: names });
   const notice = `The Human Protein Atlas no longer sends ${names.map((name) => `"${name}"`).join(', ')}, so this answer lacks it.`;
   if (!scope.notices.includes(notice)) scope.notices.push(notice);

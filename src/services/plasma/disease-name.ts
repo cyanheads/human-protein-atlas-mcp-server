@@ -7,7 +7,7 @@
 import { type McpError, validationError } from '@cyanheads/mcp-ts-core/errors';
 import { diseaseNames } from '@/services/index/disease-names.js';
 import type { DiseaseReader } from '@/services/index/types.js';
-import { couldMean } from '@/services/vocabulary/could-mean.js';
+import { keepCouldMean } from '@/services/vocabulary/could-mean.js';
 import { resolveName } from '@/services/vocabulary/name-resolver.js';
 import type { NameMiss } from '@/services/vocabulary/types.js';
 import { oneOf } from '@/utils/word-lists.js';
@@ -22,8 +22,8 @@ export function requireDisease(reader: DiseaseReader, value: string): string {
   throw notProfiled(match, reader.diseases.length);
 }
 
-function notProfiled({ nearest, note, topic, value }: NameMiss, profiled: number): McpError {
-  const near = note ? nearest : nearest.filter((name) => couldMean(value, name));
+function notProfiled(miss: NameMiss, profiled: number): McpError {
+  const { nearest: near, note, topic, value } = keepCouldMean(miss);
   const offer = note ?? (near.length > 0 ? `Did you mean ${oneOf.format(near)}?` : undefined);
   const message = [
     `${value} is not among the ${profiled} conditions HPA profiled. This says nothing about whether plasma proteins change in it.`,

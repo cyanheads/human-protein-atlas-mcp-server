@@ -20,7 +20,7 @@ import {
   type RequestScope,
   type Snapshot,
 } from '@/services/vocabulary/types.js';
-import { everyOne, oneOf } from '@/utils/word-lists.js';
+import { everyOne, firstOf, oneOf } from '@/utils/word-lists.js';
 import { readCancers } from './cancer-topic.js';
 import { readDiseases } from './disease-topic.js';
 import { filterFields, readFields } from './field-topic.js';
@@ -154,10 +154,8 @@ function describeNone(
 }
 
 function describeHolder(topic: ReferenceTopic, names: readonly string[]): string {
-  const quoted = names.slice(0, MAX_QUOTED).map((name) => `"${name}"`);
-  const more = names.length - quoted.length;
-  if (more > 0) quoted.push(`${more.toLocaleString('en-US')} more`);
-  return `${everyOne.format(quoted)} ${names.length === 1 ? 'is' : 'are'} listed under ${topic}.`;
+  const quoted = names.map((name) => `"${name}"`);
+  return `${everyOne.format(firstOf(quoted, MAX_QUOTED))} ${names.length === 1 ? 'is' : 'are'} listed under ${topic}.`;
 }
 
 // ── How to use a topic ──────────────────────────────────────────────────
