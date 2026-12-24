@@ -2,7 +2,6 @@ name: Bug Report
 description: Report a bug in human-protein-atlas-mcp-server
 labels: ["bug"]
 assignees: ["cyanheads"]
-# The secondary labels listed below must exist in the repo — create each once: gh label create <name>
 body:
   - type: markdown
     attributes:
@@ -22,11 +21,11 @@ body:
     id: environment
     attributes:
       label: Environment
-      description: "Replace the second row. Server: the version from package.json. mcp-ts-core: the installed version, not the ^ range. Runtime: Bun, Node.js, or Cloudflare Workers, with its version. Transport: stdio, HTTP, or Worker. OS is optional."
+      description: "Replace the second row. Server: the version from package.json. mcp-ts-core: the installed version, not the ^ range. Runtime: Bun or Node.js, with its version. Transport: stdio or HTTP. OS is optional."
       value: |
         | Server | mcp-ts-core | Runtime | Transport | OS |
         |---|---|---|---|---|
-        | 0.1.0 | 0.x.y | Bun 1.4.x | stdio | macOS 15.x |
+        | 0.1.0 | 0.13.x | Bun 1.4.x | stdio | macOS 15.x |
     validations:
       required: true
 
@@ -44,7 +43,7 @@ body:
       label: Steps to reproduce
       description: Exact inputs, tool calls, or sequence of actions to trigger the bug.
       placeholder: |
-        1. Call `tool_name` with input: `{ "key": "value" }`
+        1. Call `hpa_get_expression` with input: `{ "genes": ["CYP3A4"], "focus": ["liver"] }`
         2. Observe error / wrong output
     validations:
       required: true

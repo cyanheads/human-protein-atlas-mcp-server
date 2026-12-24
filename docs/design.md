@@ -730,7 +730,7 @@ Seven files, each loaded on first use and never before.
 | `rna_tissue_gtex` | 559,217 | 4.6 MB | 10.3 MB | 0.2 / 0.3 s | `get_expression` |
 | `rna_tissue_fantom` | 841,432 | 7.7 MB | 16.9 MB | 0.3 / 0.5 s | `get_expression` |
 | `cancer_data` | 265,538 | 1.5 MB | 7.8 MB | 0.1 / 0.2 s | `get_cancer_evidence` |
-| `cancer_cptac` | 109,388 | 1.6 MB | 5.4 MB | 0.1 / 0.1 s | `get_cancer_evidence` |
+| `cancer_cptac` | 109,388 | 1.6 MB | 5.2 MB | 0.1 / 0.1 s | `get_cancer_evidence` |
 | `interaction_consensus` | 42,916 | 0.3 MB | 2.8 MB | 0.05 / 0.07 s | `get_gene` |
 | `blood_pea_disease_de` | 676,059 | 7.7 MB | 55 MB | 1.8 / 2.4 s | `search_disease_proteins`, `list_reference` |
 
@@ -775,15 +775,15 @@ An `assay` row is one binder and gene pair. Indexes exist before loading: built 
 
 The cache folder is `$XDG_CACHE_HOME` or `~/.cache` on Linux, `~/Library/Caches` on macOS, `%LOCALAPPDATA%` on Windows. Never the working directory. `HPA_CLAMP_LIMITS` uses `z.stringbool()`, and `parseEnvConfig` reads a blank value as unset.
 
-`createApp()` sets `name` and `title` (both `human-protein-atlas-mcp-server`), `tools`, `instructions`, `skills: 'skills'`, `sessionMode: 'stateless'`, `usageReporting: { endpoint: 'https://telemetry.cyanheads.com/v1/reports' }`, and `teardown`, which stops a release check (`closeRelease`), disposes the pacer, and closes the index.
+`createApp()` sets `name` and `title` (both `human-protein-atlas-mcp-server`), `tools`, `instructions`, `skills: 'skills'`, `sessionMode: 'stateless'`, `usageReporting: { endpoint: 'https://telemetry.cyanheads.com/v1/reports' }`, `setup`, which refuses a bad setting at start, and `teardown`, which stops a release check (`closeRelease`), disposes the pacer, and closes the index.
 
 ## Packaging
 
-| File | Change |
+| File | What it holds for this server |
 |:--|:--|
 | `package.json` | `assets/` in `files`; `better-sqlite3` `^13.2.0` and `fast-xml-parser` in `dependencies` (EGFR's 5.6 MB record parses in 0.24 s on either runtime, a typical one in under 0.04 s) |
-| `Dockerfile`, production stage | `COPY --from=build /usr/src/app/assets ./assets`, and `ENV HPA_INDEX_DIR=/usr/src/app/.mirror`, which it already creates for the runtime user |
-| `.dockerignore`, `.mcpbignore` | None. `*.gz` in `.dockerignore` matches only the top folder, so `assets/snapshot.json.gz` reaches the build (checked with a build), and `.mcpbignore` doesn't list `assets/` |
+| `Dockerfile`, production stage | `COPY --from=build /usr/src/app/assets ./assets`, and `ENV HPA_INDEX_DIR=/usr/src/app/.mirror`, a folder the stage creates for the runtime user |
+| `.dockerignore`, `.mcpbignore` | Neither excludes `assets/`. `*.gz` in `.dockerignore` matches only the top folder, so `assets/snapshot.json.gz` reaches the build (checked with a build) |
 | `server.json`, `manifest.json`, both plugin configurations, `.env.example` | Both environment variables |
 | `devcheck.config.json` | `better-sqlite3` in `depcheck.ignores`, because it is imported by a variable |
 
@@ -791,7 +791,7 @@ The server reads the snapshot from `new URL('../../../assets/snapshot.json.gz', 
 
 **The SQLite driver works from the `.mcpb` bundle under Node.** `better-sqlite3` 13.2.0 has no install script. It carries eight Node-API binaries in `prebuilds/`: macOS, Windows, and Linux with glibc or musl, each for x64 and arm64. A test bundle with these dependencies, packed and cleaned by the `bundle` script's steps, was 12.5 MB and kept all eight unchanged. Unpacked, it wrote and read a database under Node 26 on an Apple silicon Mac. The other seven binaries were not run. On any other platform the driver fails when a file is first opened: the disease tool answers `data_load_failed`, the three separate RNA datasets, tumor against normal, tumor staining, and partners are listed as unavailable with that reason, and everything else works.
 
-**Credit for the bundled data.** `assets/NOTICE.md` sits beside the snapshot in the npm package, the image, and the bundle. It names the Human Protein Atlas with its release and address, the citation, CC BY 4.0 with its link, and what was changed (fields selected and re-encoded), and credits UniProt (CC BY 4.0) for accessions and keywords. `scripts/build-snapshot.ts` writes it with the snapshot, so the release always matches. The README says that the code is Apache-2.0 and the bundled data CC BY 4.0.
+**Credit for the bundled data.** `assets/NOTICE.md` sits beside the snapshot in the npm package, the image, and the bundle. It names the Human Protein Atlas with its release and address, the citation, CC BY 4.0 with its link, and what was changed (fields selected and re-encoded), and credits UniProt (CC BY 4.0) for accessions and keywords. `scripts/build-snapshot.ts` writes it with the snapshot, so the release always matches. The server's code is Apache-2.0; the data keeps its own licence.
 
 ## Server Instructions
 
@@ -799,7 +799,7 @@ The server reads the snapshot from `new URL('../../../assets/snapshot.json.gz', 
 
 ## Published Skill
 
-`skills/human-protein-atlas-guide/SKILL.md`. It earns its place with gates that schemas can't carry.
+`skills/human-protein-atlas-guide/SKILL.md`. It holds the checks and tool chains that input schemas can't carry.
 
 **Triggers:** judging a marker gene, choosing a target that spares other tissues, checking antibody evidence for a location, reading staining pictures, comparing tumor evidence, or interpreting plasma protein changes with `hpa_*` tools, and before saying that HPA shows a gene is absent, specific, or prognostic.
 
@@ -850,6 +850,6 @@ The server reads the snapshot from `new URL('../../../assets/snapshot.json.gz', 
 
 `fetch` is faked at the boundary and an unmatched request rejects. SQLite, the filesystem (a temporary folder), and the bundled snapshot are real, and the clock is injected.
 
-**Fixtures** cut from captured responses: search rows for CYP3A4, ALB, SLC30A8, CEACAM5, and OR4F5; XML for OR4F5 and trimmed XML for SLC30A8 and EGFR (one ciliated and one sperm stack kept); the 404 text and HTML pages; small ZIPs of each data file; small JPEGs.
+**Fixtures** are cut from captured responses: search rows for CYP3A4, ALB, SLC30A8, CEACAM5, and OR4F5; XML for OR4F5 and trimmed XML for SLC30A8, EGFR (one ciliated and one sperm stack kept), and TP53; the 404 text and HTML pages; a few rows of each data file, which the tests zip; small JPEGs.
 
 **Covered:** every row of the outcome table; every gene input form; folding with accents in both Unicode forms, dashes, and quotes, and the TT and T.T pair; the class-group and cancer tables against the snapshot; a trimmed header with a trailing space; tau `Not detected`; staining `ascending`; `skin 1` beside `skin 2`; a number given for a staining limit; `advanced_query` values holding `:` and `;`; `platform: somascan` without `control`; a gene list of blanks and one that resolves to nothing; missing against zero in each source; paging that starts at the next item in every list; limits below, at, and above the cap in both modes, and full size with the default limit; the 8,000-byte split; image blocks equal to `data`; a disease without healthy controls; a release change in the middle of a call; two loaders on one folder; an unwritable folder; a cut-off ZIP and XML; one caller leaving a shared load; both drivers opening a loaded file.
