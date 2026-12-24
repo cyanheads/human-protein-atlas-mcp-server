@@ -39,9 +39,9 @@ const HPA_FILE_URL = 'https://www.proteinatlas.org/download/tsv/rna_tissue_hpa.t
 
 const GTEX_CREDIT = 'Includes GTEx v8, which is not the most current GTEx release: gtexportal.org.';
 const ENRICHED =
-  "Enriched means at least four times any other name in this source's class list, not absent elsewhere.";
+  "Enriched means at least four times any other name in this source's class list. Group enriched means that of a few names together against the rest, so one of them can be close to another. Neither means absent elsewhere.";
 const OWN_LIST =
-  'A class is relative to its own list: a gene can be enriched among 37 tissue groups and unspecific among 155 cell types.';
+  'A class is relative to its own list of names: a gene can be enriched among tissues and unspecific among cell types.';
 const FROM_BLOOD =
   'A protein secreted to blood can give a signal far from the cells that make it. Check secretome_location for each gene.';
 const ANNOTATORS =
@@ -246,6 +246,7 @@ describe("on the package's own names", () => {
             page_url: 'https://v26.proteinatlas.org/ENSG00000160868-CYP3A4',
           },
         ],
+        deferred: [],
         next_offset: 3,
         focus_not_in_source: [
           { source: 'tissue_rna', name: 'hepatocytes' },
@@ -301,6 +302,10 @@ describe("on the package's own names", () => {
         ],
       });
       expect(answer.data.next_offset).toBeUndefined();
+      // Kidney is third, and what stands beside it is the first, not the fourth.
+      expect(answer.text).toContain(
+        '| Gene | Name | Measured | Value | Rank | Highest other name | Highest other value | Fold over it |',
+      );
       expectSameSurfaces(answer);
     });
   });
@@ -666,17 +671,18 @@ describe("on the package's own names", () => {
       expect(data.genes.map(({ symbol }) => symbol)).toEqual(['CYP3A4', 'ALB']);
     });
 
-    it('are read in any number up to 50, by one request', async () => {
+    it('are read in any number up to 50, by one request, and defer the 51st', async () => {
       const ids = [...BUNDLED_SNAPSHOT.genes.keys()].slice(0, 50);
-      atlas.answerSearches({ ...ATLAS_TABLE, rows: copiesOf('CYP3A4', ids) });
+      atlas.answerSearches({ ...ATLAS_TABLE, rows: copiesOf('CYP3A4', [...ids, ALB]) });
       const { data } = await bench.call({ genes: ids });
       expect(data.sources[0]?.genes.map(({ ensembl_id }) => ensembl_id)).toEqual(ids);
       expect(data.sources[0]?.genes[49]?.values).toHaveLength(10);
+      expect(data.deferred).toEqual([]);
       expect(atlas.requests).toHaveLength(1);
 
-      const refused = await bench.fail({ genes: [...ids, 'ALB'] });
-      expect(refused.code).toBe(JsonRpcErrorCode.InvalidParams);
-      expect(refused.message).toContain('genes');
+      const over = await bench.call({ genes: [...ids, 'ALB'] });
+      expect(over.data.genes.map(({ ensembl_id }) => ensembl_id)).toEqual(ids);
+      expect(over.data.deferred).toEqual([ALB]);
     });
 
     it.each([[[]], [['', '  ']], [' , ']])('are needed: %j is refused', async (genes) => {
@@ -791,16 +797,16 @@ describe("on the package's own names", () => {
         "HPA gives it classes in immune_lineage_rna, without values. hpa_get_gene shows a gene's class there, and elevated_in of hpa_search_genes finds the genes elevated in it.",
       ],
       [
-        'Alveolar cell types',
-        'cell_types',
-        ['Alveolar cells type 1', 'Alveolar cells type 2'],
-        'HPA gives it classes in cell_type_protein_ms, without values. To read values, pass its members: Alveolar cells type 1 and Alveolar cells type 2.',
+        'Gallbladder cancer',
+        'cell_lines',
+        ['SNU-308'],
+        'HPA gives it classes in cell_line_rna, without values. To read values, pass its members: SNU-308.',
       ],
       [
         'Leukemia',
         'cell_lines',
         [],
-        'HPA gives it classes in cell_line_rna, without values. To read values, pass some of its 93 members: hpa_list_reference with topic cell_lines and filter Leukemia lists them.',
+        'HPA gives it classes in cell_line_rna, without values. Use hpa_find_cell_lines with cancer "Leukemia" to read all 93 lines, or pass some of them here: hpa_list_reference with topic cell_lines and filter Leukemia lists them.',
       ],
     ])(
       'that HPA only classes, %s, is refused with what takes it',
@@ -812,6 +818,70 @@ describe("on the package's own names", () => {
         });
         expect(failure.message).toContain(note);
         expect(failure.message).not.toContain('Did you mean');
+      },
+    );
+
+    it('that is a class group has its highest member, ranked against the names outside it', async () => {
+      atlas.answerSearches(ATLAS_TABLE);
+      const answer = await bench.call({ genes: ['CYP3A4'], focus: ['gut'], limit: 0 });
+      expect(answer.data.sources.map(({ source }) => source)).toEqual([
+        'tissue_rna',
+        'tissue_protein_ms',
+      ]);
+      // The duodenum has 713.0, and stands inside the group.
+      expect(reading(answer, 'tissue_rna', 'CYP3A4').focus).toEqual([
+        {
+          name: 'Intestine',
+          measured: true,
+          value: 754.5,
+          highest_member: 'small intestine',
+          rank: 2,
+          next_name: 'liver',
+          next_value: 3367.1,
+          fold_over_next: 0.22,
+        },
+      ]);
+      expect(reading(answer, 'tissue_protein_ms', 'CYP3A4').focus).toMatchObject([
+        { name: 'Intestine', value: 6187703.1, highest_member: 'jejunum', next_name: 'liver' },
+      ]);
+      expect(answer.data.focus_not_in_source).toEqual([]);
+      expect(answer.data.notice).toContain('Read "gut" as Intestine.');
+      expect(answer.data.notice).toContain(
+        'tissue_rna has no value for Intestine itself. It is given the highest of its 4 members (colon, duodenum, rectum, small intestine), and ranked against the names outside it.',
+      );
+      expectSameSurfaces(answer);
+    });
+
+    it.each([
+      [
+        'endothelial cells',
+        'cell_type_rna was not read for "endothelial cells". HPA holds these cells by kind here: Vascular endothelial cells and Lymphatic endothelial cells. Pass those names in focus to rank them.',
+      ],
+      [
+        'small intestine',
+        'tissue_protein_ms was not read for "small intestine". Of the small intestine, HPA holds duodenum, jejunum, and ileum here. Pass those names in focus to rank them.',
+      ],
+    ])('that a source splits is named with that source: %s', async (name, sentence) => {
+      atlas.answerSearches(ATLAS_TABLE);
+      const answer = await bench.call({ genes: ['CYP3A4'], focus: [name], limit: 0 });
+      expect(answer.data.notice).toContain(sentence);
+      // A caller who chose the sources isn't told about the others.
+      const chosen = await bench.call({
+        genes: ['CYP3A4'],
+        focus: [name],
+        sources: ['tissue_protein_ihc'],
+        limit: 0,
+      });
+      expect(chosen.data.notice ?? '').not.toContain('was not read');
+    });
+
+    it.each(['aorta', 'Artery', 'coronary arteries'])(
+      'for %s is refused with the name that holds it',
+      async (name) => {
+        const failure = await bench.fail({ genes: ['CYP3A4'], focus: [name] });
+        expect(failure).toMatchObject({ reason: 'unknown_name', data: { topic: 'tissues' } });
+        expect(failure.data.nearest).toEqual(['blood vessel']);
+        expect(failure.message).toContain('blood vessel is the nearest');
       },
     );
 
@@ -1222,6 +1292,97 @@ describe('with HPA_CLAMP_LIMITS=false', () => {
     const { data } = await bench.call({ ...input, limit: 10_000 });
     expect(data.sources[0]?.genes[1]?.values).toHaveLength(51);
     expect(data.notice).toBeUndefined();
+  });
+
+  it('refuses > 50 resolved genes as too_many_genes before any upstream request', async () => {
+    const ids = [...BUNDLED_SNAPSHOT.genes.keys()].slice(0, 51);
+    const failure = await bench.fail({ genes: ids, sources: ['tissue_rna'] });
+    expect(failure).toMatchObject({
+      code: JsonRpcErrorCode.ValidationError,
+      reason: 'too_many_genes',
+      message: '51 genes were given, and this tool reads at most 50 per call.',
+      data: { requested: 51, cap: 50 },
+    });
+    expect(String(failure.recovery)).toContain('50');
+    expect(bench.atlas.requests).toEqual([]);
+  });
+
+  it('accepts > 50 raw inputs that resolve to <= 50 distinct genes', async () => {
+    const pool = [...BUNDLED_SNAPSHOT.genes.keys()].filter((id) => id !== ALB && id !== CYP3A4);
+    const ids = [ALB, CYP3A4, ...pool.slice(0, 48)];
+    bench.atlas.answerSearches({ ...ATLAS_TABLE, rows: copiesOf('CYP3A4', ids) });
+    const raw = [
+      'ALB',
+      'P02768',
+      'alb',
+      'ENSG00000163631.18',
+      'CYP3A4',
+      'P08684',
+      ...pool.slice(0, 48),
+    ];
+    expect(raw).toHaveLength(54);
+    const answer = await bench.call({ genes: raw, sources: ['tissue_rna'], limit: 1 });
+    expect(answer.data.genes).toHaveLength(50);
+    expect(answer.data.deferred).toEqual([]);
+  });
+});
+
+describe('over-cap gene lists', () => {
+  const bench = useTool(load);
+  const pool = [...BUNDLED_SNAPSHOT.genes.keys()].filter((id) => id !== ALB && id !== CYP3A4);
+
+  it('reads 50 genes, defers 10, computes the 20,000-value limit cap on 50 genes (400), and keeps unresolved inputs', async () => {
+    const ids = pool.slice(0, 60);
+    bench.atlas.answerSearches({ ...ATLAS_TABLE, rows: copiesOf('CYP3A4', ids) });
+
+    const answer = await bench.call({
+      genes: ['p21', 'XIST', ...ids],
+      sources: ['tissue_rna'],
+      limit: 1000,
+    });
+    expect(answer.data.genes.map(({ ensembl_id }) => ensembl_id)).toEqual(ids.slice(0, 50));
+    expect(answer.data.sources[0]?.genes.map(({ ensembl_id }) => ensembl_id)).toEqual(
+      ids.slice(0, 50),
+    );
+    expect(answer.data.deferred).toEqual(ids.slice(50));
+    expect(answer.data.candidates).toMatchObject([{ input: 'p21' }]);
+    expect(answer.data.not_found).toMatchObject([{ input: 'XIST' }]);
+    expect(answer.data.notice).toContain('at most 400 names for each gene and source per call.');
+    expect(answer.data.notice).toContain('at most 50 genes per call');
+    expect(answer.text).toContain('**Deferred:**');
+    expectSameSurfaces(answer);
+
+    const rest = await bench.call({
+      genes: answer.data.deferred,
+      sources: ['tissue_rna'],
+      limit: 1,
+    });
+    expect(rest.data.genes.map(({ ensembl_id }) => ensembl_id)).toEqual(ids.slice(50));
+    expect(rest.data.deferred).toEqual([]);
+    expectSameSurfaces(rest);
+  });
+
+  it('counts aliases once before applying the 50-gene cap and rejects > 1,000 raw inputs', async () => {
+    const ids = [ALB, CYP3A4, ...pool.slice(0, 48)];
+    bench.atlas.answerSearches({ ...ATLAS_TABLE, rows: copiesOf('CYP3A4', ids) });
+    const raw = [
+      'ALB',
+      'P02768',
+      'alb',
+      'ENSG00000163631.18',
+      'CYP3A4',
+      'P08684',
+      ...pool.slice(0, 48),
+    ];
+    const answer = await bench.call({ genes: raw, sources: ['tissue_rna'], limit: 1 });
+    expect(answer.data.genes).toHaveLength(50);
+    expect(answer.data.deferred).toEqual([]);
+
+    const before = bench.atlas.requests.length;
+    const tooManyRaw = [...BUNDLED_SNAPSHOT.genes.keys()].slice(0, 1001);
+    const failure = await bench.fail({ genes: tooManyRaw, sources: ['tissue_rna'] });
+    expect(failure.code).toBe(JsonRpcErrorCode.InvalidParams);
+    expect(bench.atlas.requests).toHaveLength(before);
   });
 });
 

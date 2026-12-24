@@ -10,8 +10,11 @@ import { caveatsFor } from '@/mcp-server/shared/caveats.js';
 import { genePageUrl } from '@/mcp-server/shared/credits.js';
 import { baseEnrichment, baseTrailer, finishAnswer } from '@/mcp-server/shared/enrichment.js';
 import {
+  applyGeneCap,
   applyLimit,
+  describeGeneCapDeferred,
   limitInput,
+  MAX_GENE_INPUT,
   nextOffset,
   noteOffsetPastEnd,
   offsetInput,
@@ -43,18 +46,19 @@ import { given } from '@/utils/given.js';
 const TOOL_NAME = 'hpa_get_expression';
 
 const DEFAULT_LIMIT = 10;
+const MAX_GENES = 50;
 /** One gene over every cell line fits, and 50 genes over every single-cell type. */
 const MAX_VALUES = 20_000;
 
 export const getExpressionTool = tool(TOOL_NAME, {
   title: 'Get expression',
   description:
-    'Read expression values for up to 50 human genes in one or more Human Protein Atlas sources: RNA in tissues, single-cell types, brain, immune cells, and cell lines, and protein by mass spectrometry or antibody staining. Name a tissue or cell type in focus to see how it ranks and what comes next, which is how to judge a marker. Each source has its own unit, so compare inside a source, never across.',
+    'Read expression values for human genes (up to 50 per call; extra genes are listed in deferred) in one or more Human Protein Atlas sources: RNA in tissues, single-cell types, brain, immune cells, and cell lines, and protein by mass spectrometry or antibody staining. Name a tissue or cell type in focus to see how it ranks and what comes next, which is how to judge a marker. Each source has its own unit, so compare inside a source, never across.',
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: true },
   input: z.object({
     genes: geneListInput(
-      50,
-      'Symbol, synonym, Ensembl gene ID, or UniProt accession. For a protein name from a paper, pass the symbol: CDH1 for E-cadherin.',
+      MAX_GENE_INPUT,
+      'Symbol, synonym, Ensembl gene ID, or UniProt accession. Up to 50 resolved genes are read per call; the rest are listed in deferred. For a protein name from a paper, pass the symbol: CDH1 for E-cadherin.',
     ),
     sources: optionalChoiceList(
       VALUE_SOURCES,
@@ -62,7 +66,7 @@ export const getExpressionTool = tool(TOOL_NAME, {
     ),
     focus: optionalTextList(
       20,
-      'Tissue, cell type, or cell line names to rank against all others, such as liver or hepatocytes.',
+      'Tissue, cell type, or cell line names to rank against all others, such as liver or hepatocytes. A class group such as Brain or Intestine counts as its highest member.',
     ),
     limit: limitInput(
       DEFAULT_LIMIT,
@@ -83,6 +87,13 @@ export const getExpressionTool = tool(TOOL_NAME, {
       when: 'A focus name is in no source at all.',
       recovery:
         'Call hpa_list_reference with the topic named in this error, pass one of its values, and repeat the call.',
+      thrownBy: 'service',
+    },
+    {
+      reason: 'too_many_genes',
+      code: JsonRpcErrorCode.ValidationError,
+      when: 'More than 50 resolved genes were given and clamping is off.',
+      recovery: 'Split genes into batches of at most 50 per call and repeat.',
       thrownBy: 'service',
     },
     {
@@ -153,8 +164,9 @@ export const getExpressionTool = tool(TOOL_NAME, {
       const { notices, release, snapshot } = scope;
       const { offset } = input;
       const asked = resolveGenes(snapshot, input.genes);
+      const { read: capped, deferred } = applyGeneCap(scope, TOOL_NAME, asked.genes, MAX_GENES);
       const plan = planReading(snapshot, input.focus, input.sources);
-      const lists = Math.max(1, asked.genes.length) * plan.sources.length;
+      const lists = Math.max(1, capped.length) * plan.sources.length;
       const limit = applyLimit(
         scope,
         TOOL_NAME,
@@ -166,10 +178,10 @@ export const getExpressionTool = tool(TOOL_NAME, {
 
       const reading = await readExpression(
         scope,
-        asked.genes.map(({ gene }) => gene.ensemblId),
+        capped.map(({ gene }) => gene.ensemblId),
         plan.sources,
       );
-      const resolution = dropGenes(asked, reading.dropped);
+      const resolution = dropGenes({ ...asked, genes: capped }, reading.dropped);
       const genes = resolution.genes.map(({ gene }) => gene);
       const inSources = reading.sources.flatMap(({ source, genes: held }) =>
         genes.flatMap(({ ensemblId }) => {
@@ -181,6 +193,7 @@ export const getExpressionTool = tool(TOOL_NAME, {
 
       notices.push(
         ...describeUnresolved(resolution),
+        ...(deferred.length > 0 ? [describeGeneCapDeferred(MAX_GENES)] : []),
         ...plan.notices,
         ...describeUnavailable(reading.failed, 'sources'),
         ...describeGaps(reading.sources, genes),
@@ -203,6 +216,7 @@ export const getExpressionTool = tool(TOOL_NAME, {
           }),
           page_url: genePageUrl(release, resolved.gene),
         })),
+        deferred: [...deferred],
         ...given({
           next_offset: nextOffset(offset, Math.min(limit, longest - offset), longest),
         }),

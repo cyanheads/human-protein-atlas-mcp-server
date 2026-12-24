@@ -28,19 +28,23 @@ export const rankValues = (values: readonly NamedValue[]): NamedValue[] =>
   values.toSorted((one, other) => other.value - one.value || compareNames(one.name, other.name));
 
 /**
- * How a name compares with every other one.
+ * How a value compares with those of every other name.
  *
  * @param ranked From {@link rankValues}, over all measured names and not one page.
+ * @param own The names the value stands for: one, or all members of a group, which
+ *   are not compared with each other.
  * @returns undefined where nothing can be compared: every value is 0.
  */
 export function standingOf(
   ranked: readonly NamedValue[],
-  { name, value }: NamedValue,
+  value: number,
+  own: readonly string[],
 ): Standing | undefined {
   if (!ranked[0]?.value) return;
-  const next = ranked.find((other) => other.name !== name);
+  const others = ranked.filter(({ name }) => !own.includes(name));
+  const [next] = others;
   return {
-    rank: ranked.findIndex((other) => other.value === value) + 1,
+    rank: others.filter((other) => other.value > value).length + 1,
     ...(next && { nextName: next.name, nextValue: next.value }),
     ...(next && next.value > 0 && { foldOverNext: roundFold(value / next.value) }),
   };

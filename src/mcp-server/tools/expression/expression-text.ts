@@ -65,6 +65,7 @@ export function renderExpression(result: ExpressionOutput): string {
         ]),
       ),
     ),
+    facts(['Deferred', result.deferred]),
     unresolvedTables(result),
     titled(
       2,
@@ -133,10 +134,12 @@ const focusTable = (genes: readonly GeneValues[], label: Label) =>
       'Note',
       'As strong elsewhere',
       'Value',
+      'Highest member',
       'Rank',
-      'Next name',
-      'Next value',
-      'Fold over next',
+      // Below rank 1 that is the first of the list, which "next" would not say.
+      'Highest other name',
+      'Highest other value',
+      'Fold over it',
     ],
     genes.flatMap((gene) =>
       (gene.focus ?? []).map((row) => [
@@ -150,6 +153,7 @@ const focusTable = (genes: readonly GeneValues[], label: Label) =>
         row.note,
         row.as_strong_elsewhere,
         row.value,
+        row.highest_member,
         row.rank,
         row.next_name,
         row.next_value,

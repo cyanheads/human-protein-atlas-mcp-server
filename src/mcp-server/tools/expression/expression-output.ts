@@ -52,17 +52,26 @@ const focusSchema = z
         'Focus name as the source spells it. In staining, the tissue, with one row for each assessed cell type.',
       ),
     measured: z.boolean().describe('False when HPA has no value here, which never means zero.'),
-    value: z.number().optional().describe("In the source's unit."),
+    value: z
+      .number()
+      .optional()
+      .describe("In the source's unit. For a group such as Brain, the highest of its members."),
+    highest_member: z
+      .string()
+      .optional()
+      .describe('Groups only: the member the value is from, such as cerebellum for Brain.'),
     rank: z
       .number()
       .optional()
       .describe(
-        'One more than the number of names with a higher value, over the whole list. Absent when every value is 0.',
+        "One more than the number of names with a higher value, over the whole list, a group's own members left out. Absent when every value is 0.",
       ),
     next_name: z
       .string()
       .optional()
-      .describe('The highest of all other names. Absent when no other was measured.'),
+      .describe(
+        'The highest of all other names, for a group those outside it. Absent when no other was measured.',
+      ),
     next_value: z.number().optional().describe('Value of next_name.'),
     fold_over_next: z
       .number()
@@ -188,6 +197,11 @@ const unavailableSchema = z
 export const expressionOutput = z.object({
   sources: z.array(sourceSchema).describe('One block for each source that was read.'),
   genes: z.array(geneSchema).describe('The genes that were read.'),
+  deferred: z
+    .array(z.string())
+    .describe(
+      'Ensembl IDs of resolved genes past the 50-gene per-call cap that were not read. Pass them in genes to continue.',
+    ),
   next_offset: nextOffsetField.describe(
     'Offset of the next page of names. Absent when every list has ended.',
   ),

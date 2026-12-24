@@ -77,18 +77,21 @@ function describeValues(
       detected_in: values.filter(({ value }) => value >= detectionCutoff).length,
     }),
     values: pageOf(values, page),
-    ...(focus && { focus: focus.map(({ value }) => rankFocus(values, value)) }),
+    ...(focus && { focus: focus.map((name) => rankFocus(values, name)) }),
   };
 }
 
-function rankFocus(values: readonly NamedValue[], name: string): FocusRow {
-  const own = values.find((entry) => entry.name === name);
-  if (!own) return { name, measured: false };
-  const standing = standingOf(values, own);
+/** @param values Highest first, so the first member of a group has the group's value. */
+function rankFocus(values: readonly NamedValue[], focus: FocusName): FocusRow {
+  const names = focus.kind === 'group' ? focus.members : [focus.value];
+  const own = values.find((entry) => names.includes(entry.name));
+  if (!own) return { name: focus.value, measured: false };
+  const standing = standingOf(values, own.value, names);
   return {
-    name,
+    name: focus.value,
     measured: true,
     value: own.value,
+    ...(focus.kind === 'group' && { highest_member: own.name }),
     ...given({
       rank: standing?.rank,
       next_name: standing?.nextName,

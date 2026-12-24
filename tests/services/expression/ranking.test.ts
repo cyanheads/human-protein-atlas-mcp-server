@@ -10,7 +10,7 @@ const ranked = (values: Readonly<Record<string, number>>) =>
   rankValues(Object.entries(values).map(([name, value]) => ({ name, value })));
 
 const standing = (values: Readonly<Record<string, number>>, name: string) =>
-  standingOf(ranked(values), { name, value: values[name] ?? Number.NaN });
+  standingOf(ranked(values), values[name] ?? Number.NaN, [name]);
 
 it('values stand highest first, and equal ones by name whatever the letter case', () => {
   const names = ranked({ Zeta: 1, beta: 2, Alpha: 2, 'Müller glia': 1, muscle: 1 });
@@ -29,6 +29,22 @@ describe('a name', () => {
   it('has no fold over zero, and no next name when it stands alone', () => {
     expect(standing({ a: 3, b: 0 }, 'a')).toEqual({ rank: 1, nextName: 'b', nextValue: 0 });
     expect(standing({ a: 3 }, 'a')).toEqual({ rank: 1 });
+  });
+
+  it('of a group is compared with the names outside it alone', () => {
+    const values = ranked({ testis: 20, cerebellum: 10, 'cerebral cortex': 9, liver: 4 });
+    expect(standingOf(values, 10, ['cerebellum', 'cerebral cortex'])).toEqual({
+      rank: 2,
+      nextName: 'testis',
+      nextValue: 20,
+      foldOverNext: 0.5,
+    });
+    expect(standingOf(values, 20, ['testis', 'cerebellum', 'cerebral cortex'])).toEqual({
+      rank: 1,
+      nextName: 'liver',
+      nextValue: 4,
+      foldOverNext: 5,
+    });
   });
 
   it('has no standing where every value is 0', () => {

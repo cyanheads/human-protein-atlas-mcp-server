@@ -8,21 +8,25 @@ import type { McpError } from '@cyanheads/mcp-ts-core/errors';
 import { fold } from '@/services/vocabulary/fold.js';
 import { findHint } from '@/services/vocabulary/name-aliases.js';
 import { createNameList, missName, unknownName } from '@/services/vocabulary/name-resolver.js';
-import { missClassed, multiplexFilter } from '@/services/vocabulary/places.js';
+import {
+  findGroup,
+  MAX_NAMED_MEMBERS,
+  missClassed,
+  multiplexFilter,
+} from '@/services/vocabulary/places.js';
 import { LIVE_SOURCES, VALUE_SOURCES, type ValueSource } from '@/services/vocabulary/sources.js';
 import { findStandIn } from '@/services/vocabulary/stand-ins.js';
 import type { FoundName, NameList, NameMiss, Snapshot } from '@/services/vocabulary/types.js';
-import { everyOne, oneOf } from '@/utils/word-lists.js';
+import { everyOne, firstOf, oneOf } from '@/utils/word-lists.js';
 
 const DEFAULT_SOURCE: ValueSource = 'tissue_rna';
 
-/** One focus name as a source has it. */
-export interface FocusName {
+/** One focus name as a source has it. `value` is as the source spells it. */
+export type FocusName =
   /** `cell_type` only in staining, whose entries have a tissue and a cell type. */
-  readonly kind: 'cell_type' | 'name';
-  /** As the source spells it. */
-  readonly value: string;
-}
+  | { readonly kind: 'cell_type' | 'name'; readonly value: string }
+  /** A class group, such as Brain, which has the highest value of its members. */
+  | { readonly kind: 'group'; readonly members: readonly string[]; readonly value: string };
 
 /** A focus name that a source doesn't have. */
 export interface FocusMiss {
@@ -96,6 +100,9 @@ export function planReading(
     missing,
     notices: [
       ...describeAliases(sources.flatMap((source) => [...(found.get(source) ?? [])])),
+      ...sources.flatMap((source) => describeGroups(source, focus.get(source) ?? [])),
+      // The caller named no sources, and wouldn't know that these hold more on the name.
+      ...(named ? [] : describePassedOver(snapshot, asked, sources)),
       ...unread.map(
         (name) =>
           `"${name}" is in none of the sources read. To rank it, name ${oneOf.format(holdersOf(name))} in sources.`,
@@ -104,34 +111,36 @@ export function planReading(
   };
 }
 
-interface FoundFocus extends FocusName {
-  readonly how: FoundName['how'];
-}
+type FoundFocus = FocusName & { readonly how: FoundName['how'] };
 
-/** The names one source has, by what the caller wrote. */
+/** The names one source has, by what the caller wrote. A class group counts where no name fits. */
 function findFocus(
   { names }: Snapshot,
   source: ValueSource,
   asked: readonly string[],
 ): Map<string, FoundFocus[]> {
-  const lists: readonly (readonly [FocusName['kind'], NameList])[] = [
+  const lists: readonly (readonly ['cell_type' | 'name', NameList])[] = [
     ['name', names.values[source]],
     ...(source === 'tissue_protein_ihc' ? [['cell_type', names.stainedCellTypes] as const] : []),
   ];
   return new Map(
     asked.flatMap((name) => {
-      const found = lists.flatMap(([kind, list]) => {
+      const found = lists.flatMap(([kind, list]): FoundFocus[] => {
         const match = list.find(name);
-        return match ? { kind, value: match.entry.value, how: match.how } : [];
+        return match ? [{ kind, value: match.entry.value, how: match.how }] : [];
       });
-      return found.length > 0 ? [[name, found]] : [];
+      if (found.length > 0) return [[name, found]];
+      const group = findGroup(source, name);
+      return group
+        ? [[name, [{ kind: 'group', value: group.group, members: group.members, how: group.how }]]]
+        : [];
     }),
   );
 }
 
 /** `heart` and `heart muscle` are one name. */
 const distinct = (names: readonly FocusName[]): FocusName[] => [
-  ...new Map(names.map(({ kind, value }) => [`${kind} ${value}`, { kind, value }])).values(),
+  ...new Map(names.map((name) => [`${name.kind} ${name.value}`, name])).values(),
 ];
 
 // ── What to tell the caller ─────────────────────────────────────────────
@@ -142,6 +151,28 @@ function describeAliases(found: readonly (readonly [string, readonly FoundFocus[
   );
   return readAs.length > 0 ? [`Read ${everyOne.format(new Set(readAs))}.`] : [];
 }
+
+const describeGroups = (source: ValueSource, focus: readonly FocusName[]): string[] =>
+  focus.flatMap((name) =>
+    name.kind === 'group'
+      ? `${source} has no value for ${name.value} itself. It is given the highest of its ${name.members.length} members (${firstOf(name.members, MAX_NAMED_MEMBERS).join(', ')}), and ranked against the names outside it.`
+      : [],
+  );
+
+/** Sources left out because they split a focus name that another source holds whole. */
+const describePassedOver = (
+  { names }: Snapshot,
+  asked: readonly string[],
+  read: readonly ValueSource[],
+): string[] =>
+  LIVE_SOURCES.filter((source) => !read.includes(source)).flatMap((source) =>
+    asked.flatMap((name) => {
+      const hint = findHint(names.values[source], name);
+      return hint
+        ? `${source} was not read for "${name}". ${hint.note} Pass those names in focus to rank them.`
+        : [];
+    }),
+  );
 
 function unknownFocus(
   snapshot: Snapshot,
