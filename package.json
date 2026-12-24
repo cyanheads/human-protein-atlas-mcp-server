@@ -1,6 +1,6 @@
 {
   "name": "@cyanheads/human-protein-atlas-mcp-server",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "mcpName": "io.github.cyanheads/human-protein-atlas-mcp-server",
   "description": "Search the Human Protein Atlas for gene and protein expression by tissue and cell type, antibody staining images, cancer evidence, and plasma protein changes in disease via MCP. STDIO or Streamable HTTP.",
   "type": "module",
