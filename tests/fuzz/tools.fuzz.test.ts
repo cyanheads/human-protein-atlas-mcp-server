@@ -36,6 +36,7 @@ describe.each<ToolName>([
   'hpa_get_gene',
   'hpa_get_images',
   'hpa_get_cancer_evidence',
+  'hpa_find_cell_lines',
   'hpa_search_disease_proteins',
   'hpa_list_reference',
 ])('%s', (name) => {
@@ -48,7 +49,11 @@ describe.each<ToolName>([
 
   it('survives whatever it is sent', async () => {
     bench.atlas.on(SEARCH_URL, sends('[]', { headers: { 'x-total-results': '0' } }));
-    await bench.readFiles(['blood_pea_disease_de', PLASMA_TSV]);
+    await bench.readFiles(
+      ['blood_pea_disease_de', PLASMA_TSV],
+      'rna_cell_lines',
+      'rna_cell_line_tcga_comparison',
+    );
     const report = await run(
       fuzzTool(bench.tool, { numRuns: 60, numAdversarial: 40, seed: 20_261_224 }),
     );

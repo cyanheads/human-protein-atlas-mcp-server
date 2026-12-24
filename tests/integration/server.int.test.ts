@@ -67,7 +67,7 @@ function start(env: Record<string, string>): ChildProcess {
 /** What both transports must answer, given a way to send one request. */
 async function expectAnswers(send: Send): Promise<void> {
   const tools = (await send('tools/list')).result.tools as { name: string }[];
-  expect(tools).toHaveLength(7);
+  expect(tools).toHaveLength(8);
 
   const { result } = await send('tools/call', {
     name: 'hpa_list_reference',

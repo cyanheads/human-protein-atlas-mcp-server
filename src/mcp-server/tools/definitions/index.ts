@@ -3,6 +3,7 @@
  * @module mcp-server/tools/definitions
  */
 
+import { findCellLinesTool } from './find-cell-lines.tool.js';
 import { getCancerEvidenceTool } from './get-cancer-evidence.tool.js';
 import { getExpressionTool } from './get-expression.tool.js';
 import { getGeneTool } from './get-gene.tool.js';
@@ -17,6 +18,7 @@ export const allToolDefinitions = [
   getGeneTool,
   getImagesTool,
   getCancerEvidenceTool,
+  findCellLinesTool,
   searchDiseaseProteinsTool,
   listReferenceTool,
 ];

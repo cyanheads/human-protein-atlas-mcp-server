@@ -6,8 +6,9 @@
 import { expect, it } from 'vitest';
 import { allToolDefinitions } from '@/mcp-server/tools/definitions/index.js';
 
-it('registers seven read-only hpa_* tools', () => {
+it('registers eight read-only hpa_* tools', () => {
   expect(allToolDefinitions.map(({ name }) => name).toSorted()).toEqual([
+    'hpa_find_cell_lines',
     'hpa_get_cancer_evidence',
     'hpa_get_expression',
     'hpa_get_gene',
