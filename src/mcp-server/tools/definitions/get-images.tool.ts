@@ -25,6 +25,7 @@ import {
 import {
   describeDefaultAntibody,
   describeNoPictures,
+  describeOneEach,
   describePage,
   describeScope,
   describeSelection,
@@ -63,14 +64,14 @@ export const getImagesTool = tool(TOOL_NAME, {
     kind: choice(
       PICTURE_KINDS,
       'tissue',
-      'tissue is antibody staining in normal tissue, cancer the same in tumors, cell immunofluorescence in cell lines, multiplex staining that tells the cell types of a tissue apart. Default tissue.',
+      'tissue is antibody staining in normal tissue, cancer the same in tumors, cell immunofluorescence in cell lines, multiplex staining that tells the cell types of a tissue apart, western_blot a test of each antibody. Default tissue.',
     ),
     names: optionalTextList(
       20,
       'Tissues, cancers, or cell lines. Without it: the pictures HPA chose as representative, or for cancer the first of each cancer. Not for western_blot.',
     ),
     antibody: optionalText(
-      "Such as HPA076165. Default the antibody behind HPA's representative picture, or for a name it has no picture of, the next that has one.",
+      "Such as HPA076165. Default the antibody behind HPA's representative picture, or for a name it has no picture of, the next that has one; for western_blot, every antibody. For the tumors that hpa_get_cancer_evidence counted, pass its antibody_id.",
     ),
     level: optionalChoice(
       STAINING_LEVELS,
@@ -240,11 +241,7 @@ export const getImagesTool = tool(TOOL_NAME, {
         ...describeSize(selection, size, kind),
         ...describePage(downloaded),
       );
-      if (isOneEach && next !== undefined) {
-        notices.push(
-          `Pictures of this size come one per call. ${chosen.length} match: pass offset ${next} for the next.`,
-        );
-      }
+      if (isOneEach) notices.push(...describeOneEach(selection, size, kind, next));
       noteOffsetPastEnd(scope, offset, chosen.length);
 
       const shown = served.map((picture) => describePicture(picture, pictures, gene, release));

@@ -164,9 +164,13 @@ function groupWithoutName(
     ).filter((crop) => request.channel === undefined || findChannel(crop, request.channel));
     if (crops.length > 0) return { ...about, candidates: crops, isHandPicked: true };
   }
+  // A blot tests its antibody, so one that failed must not stand for the gene alone.
+  const isOfAnyAntibody = request.kind === 'western_blot' && request.antibody === undefined;
   return {
     ...about,
-    candidates: samplesOf(ofKind, request).filter((picture) => picture.antibodyId === antibodyId),
+    candidates: samplesOf(ofKind, request).filter(
+      (picture) => isOfAnyAntibody || picture.antibodyId === antibodyId,
+    ),
     isHandPicked: false,
   };
 }

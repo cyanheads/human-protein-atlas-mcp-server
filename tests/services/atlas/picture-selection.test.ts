@@ -46,6 +46,15 @@ describe('without a name', () => {
     expect(chosen.every(({ picture }) => picture.view === 'whole')).toBe(true);
   });
 
+  it('a blot is given for every antibody, so that a failed one does not stand for the gene', () => {
+    const [blot] = EGFR.filter(({ kind }) => kind === 'western_blot');
+    if (!blot) throw new Error('The record has no blot.');
+    const blotOf = (id: string): PictureRef => ({ ...blot, antibodyId: id, name: id, url: id });
+    const pictures = [blotOf('HPA2'), blotOf('CAB1'), blotOf('HPA3')];
+    expect(filesOf(pictures, { kind: 'western_blot' })).toEqual(['HPA2', 'CAB1', 'HPA3']);
+    expect(filesOf(pictures, { kind: 'western_blot', antibody: 'CAB1' })).toEqual(['CAB1']);
+  });
+
   it('a kind the gene has no picture of has no antibody either', () => {
     expect(selectPictures(EGFR, { kind: 'multiplex' })).toEqual({
       chosen: [],

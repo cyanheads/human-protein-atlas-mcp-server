@@ -44,7 +44,7 @@ const renderImages = (result: ImagesOutput): string =>
     ...result.pictures.map((picture, index) => renderPicture(picture, index + 1)),
     titled(
       3,
-      'Pictures that could not be shown',
+      'Unavailable pictures',
       table(
         ['Name', 'Reason', 'Retry with size', 'Retry with offset', 'Retry with limit', 'Address'],
         result.unavailable.map(({ name, reason, retry_with, image_url }) => [
@@ -59,7 +59,7 @@ const renderImages = (result: ImagesOutput): string =>
     ),
     titled(
       3,
-      'What HPA has for this gene',
+      'Available for this gene',
       table(
         ['Kind', 'Antibody', 'Pictures', 'Names'],
         [

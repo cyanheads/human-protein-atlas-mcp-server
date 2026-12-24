@@ -351,9 +351,7 @@ describe('hpa_get_images', () => {
         { kind: 'western_blot', antibody_id: 'CAB000035', pictures: 1 },
       ]);
       expect(answer.data.caveats).toEqual([]);
-      expect(answer.data.notice).toBe(
-        'HPA chose no representative western blot for this gene. This answer uses CAB000035, the first antibody with one; available lists them all.',
-      );
+      expect(answer.data).not.toHaveProperty('notice');
       expectSameContent(answer);
     });
   });
@@ -509,6 +507,7 @@ describe('hpa_get_images', () => {
       expect(answer.data.notice).toBe(
         'HPA has no tissue picture of spleen for this gene. available lists the names it has.',
       );
+      expect(answer.text).toContain('### Available for this gene');
       expect(answer.data.available).toEqual([
         {
           kind: 'tissue',
@@ -596,7 +595,7 @@ describe('hpa_get_images', () => {
       expect(first.data).toMatchObject({
         total: 2,
         next_offset: 1,
-        notice: 'Pictures of this size come one per call. 2 match: pass offset 1 for the next.',
+        notice: 'Pictures at full size come one per call. 2 match: pass offset 1 for the next.',
       });
       expectSameContent(first);
 
@@ -622,7 +621,7 @@ describe('hpa_get_images', () => {
       expect(answer.data.pictures.map(({ view }) => view)).toEqual(['crop']);
       expect(answer.data.pictures[0]).not.toHaveProperty('scale_um_per_px');
       expect(answer.data.notice).toBe(
-        'A crop has no larger copy. For a whole picture at full size, pass its name in names. Pictures of this size come one per call. 4 match: pass offset 1 for the next.',
+        'A crop has no larger copy. For a whole picture at full size, pass its name in names. Pictures at full size come one per call. 4 match: pass offset 1 for the next.',
       );
     });
 
@@ -633,7 +632,12 @@ describe('hpa_get_images', () => {
       expect(answer.data.pictures.map(({ name, view }) => [name, view])).toEqual([
         ['A-431', 'crop'],
       ]);
-      expect(answer.data).toMatchObject({ total: 3, next_offset: 1 });
+      expect(answer.data).toMatchObject({
+        total: 3,
+        next_offset: 1,
+        notice:
+          "HPA's representative cell pictures have one size and come one per call. To get smaller ones, several per call, pass cell lines in names. 3 match: pass offset 1 for the next.",
+      });
       expectSameContent(answer);
     });
   });
@@ -672,7 +676,7 @@ describe('hpa_get_images', () => {
         patient: { patient_id: '2557' },
       });
       expect(answer.data.notice).toBe(
-        'limit was 8; this tool returns at most 1 picture of this size per call. If the answer has a next_offset, pass it to continue.',
+        'limit was 8; this tool returns at most 1 picture of this size per call. If the answer has a next_offset, pass it to continue. HPA has whole multiplex samples at full size only, so they come one per call.',
       );
       expectSameContent(answer);
     });
@@ -688,7 +692,7 @@ describe('hpa_get_images', () => {
       expect(answer.data.pictures[0]?.channels).toEqual([{ color: 'green', marks: 'Antibody' }]);
       expect(answer.data.total).toBe(6);
       expect(answer.data.notice).toBe(
-        'HPA has no file of a whole multiplex sample with all its colors, so the antibody is shown alone. Pass channel for a cell type. Pictures of this size come one per call. 6 match: pass offset 1 for the next.',
+        'HPA has no file of a whole multiplex sample with all its colors, so the antibody is shown alone. Pass channel for a cell type. HPA has whole multiplex samples at full size only, so they come one per call. 6 match: pass offset 1 for the next.',
       );
     });
   });

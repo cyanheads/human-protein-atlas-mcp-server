@@ -67,8 +67,8 @@ export function describeNoPictures(
 
 /**
  * Says whose pictures these are when the default antibody isn't one HPA chose a
- * representative picture from. Tumors and blots have none of their own, so there
- * the antibody of the representative tissue picture counts.
+ * representative picture from. Tumors have none of their own, so there the antibody
+ * of the representative tissue picture counts. Blots are shown for every antibody.
  */
 export function describeDefaultAntibody(
   pictures: readonly PictureRef[],
@@ -76,6 +76,7 @@ export function describeDefaultAntibody(
   antibodyId: string,
 ): string[] {
   const leadOf = (of: PictureKind) => pictures.find((picture) => picture.kind === of);
+  if (kind === 'western_blot') return [];
   const tissue = leadOf('tissue');
   if (leadOf(kind)?.representative) return [];
   if (tissue?.representative && tissue.antibodyId === antibodyId) return [];
@@ -146,6 +147,29 @@ export function describeSize(
     );
   }
   return sentences;
+}
+
+/**
+ * For pictures that each fill a call: why, and how to get smaller ones.
+ *
+ * @param next Offset of the next one.
+ */
+export function describeOneEach(
+  { chosen }: PictureSelection,
+  size: PictureSize,
+  kind: PictureKind,
+  next: number | undefined,
+): string[] {
+  const more =
+    next === undefined ? [] : [`${chosen.length} match: pass offset ${next} for the next.`];
+  if (size === 'full') {
+    return more.length > 0 ? ['Pictures at full size come one per call.', ...more] : [];
+  }
+  const why =
+    kind === 'multiplex'
+      ? 'HPA has whole multiplex samples at full size only, so they come one per call.'
+      : "HPA's representative cell pictures have one size and come one per call. To get smaller ones, several per call, pass cell lines in names.";
+  return [why, ...more];
 }
 
 /** What became of the page's downloads. */
