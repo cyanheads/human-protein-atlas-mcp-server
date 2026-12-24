@@ -184,6 +184,11 @@ describe('an everyday name', () => {
     [values.tissue_rna, 'fat', 'adipose tissue'],
     [values.tissue_protein_ihc, 'heart', 'heart muscle'],
     [values.immune_cell_rna, 'PBMC', 'total PBMC'],
+    [values.immune_cell_rna, '\u03b3\u03b4 T cells', 'gdT-cell'],
+    [values.immune_cell_rna, 'gamma-delta T cell', 'gdT-cell'],
+    [values.cell_type_protein_ms, 'CD8+ T cells', 'CD8 T-cells'],
+    [values.cell_type_protein_ms, 'CD4+ T-cell', 'CD4 T-cells'],
+    [locations, 'cell surface', 'Plasma membrane'],
     [DISEASES, 'ALS', 'Amyotrophic Lateral Sclerosis'],
     [DISEASES, 'SLE', 'Systemic lupus erythematosus'],
     [DISEASES, 'CLL', 'Chronic lymphocytic leukemia'],
@@ -291,6 +296,25 @@ describe('a name HPA lacks', () => {
       });
     },
   );
+
+  it.each([
+    ['CD8+ T cells', ['naive CD8 T-cell', 'memory CD8 T-cell']],
+    ['CD8 T-cell', ['naive CD8 T-cell', 'memory CD8 T-cell']],
+    ['cytotoxic T cells', ['naive CD8 T-cell', 'memory CD8 T-cell']],
+    ['CD4+ T cells', ['naive CD4 T-cell', 'memory CD4 T-cell']],
+  ])('leads to the kinds of T cell: %j', (name, nearest) => {
+    expect(miss(values.immune_cell_rna, name)).toMatchObject({
+      nearest,
+      note: `HPA holds these T cells separately here: ${nearest.join(' and ')}.`,
+    });
+  });
+
+  it('is like the names that have its word without a plus sign', () => {
+    expect(miss(values.immune_cell_rna, 'CD8+ lymphocytes').nearest.slice(0, 2).sort()).toEqual([
+      'memory CD8 T-cell',
+      'naive CD8 T-cell',
+    ]);
+  });
 
   it.each([
     [values.cell_type_rna, 'dendritic cells', ['cDCs', 'pDCs']],

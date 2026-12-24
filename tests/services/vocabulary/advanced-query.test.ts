@@ -213,6 +213,27 @@ describe('a field or value HPA does not list', () => {
     );
   });
 
+  it('is refused with the part that has the value, and the order of the parts', () => {
+    expect(() => textsOf('multiplex_tissue:Salivary gland,Testis')).toThrow(
+      refusal(
+        '"Testis" is not a value of multiplex_tissue (Antibody panel), but one of its part Tissue. The parts stand in the order Antibody panel; Tissue; Main location, and Any leaves one open.',
+        { field: 'multiplex_tissue', value: 'Testis' },
+      ),
+    );
+    expect(textsOf('multiplex_tissue:Any;Salivary gland,Testis')).toEqual([
+      'multiplex_tissue:Any;Salivary gland,Testis',
+    ]);
+  });
+
+  it('is refused with the class that pools it', () => {
+    expect(() => textsOf('tissue_category_rna:cerebellum')).toThrow(
+      refusal(
+        '"cerebellum" is not a value of tissue_category_rna (Tissue). HPA\'s class for it is Brain.',
+        { nearest: ['Brain'] },
+      ),
+    );
+  });
+
   it('is refused behind values that are listed', () => {
     expect(() => textsOf('chromosome:7,8,99')).toThrow(refusal('"99" is not a value'));
     expect(() => textsOf('chromosome:7 AND chromosome:99')).toThrow(refusal('"99" is not a value'));
@@ -257,7 +278,11 @@ describe('a field or value HPA does not list', () => {
       }),
     );
     expect(() => textsOf('subcell_location:Cytosol;Main location;x')).toThrow(
-      'subcell_location takes 2 parts',
+      'subcell_location takes 2 parts (Location; Searches), separated by semicolons, and "x" is one too many.',
+    );
+    // The parts are the wrong way round.
+    expect(() => textsOf('tissue_category_rna:Tissue enriched;Liver')).toThrow(
+      'tissue_category_rna takes 2 parts (Tissue; Category), separated by semicolons, and "Liver" is one too many.',
     );
   });
 });

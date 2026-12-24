@@ -25,6 +25,9 @@ const ALIASES: ReadonlyMap<string, readonly string[]> = new Map(
       ['hippocampal formation', ['hippocampus']],
       // Cell types
       ['T-reg', ['regulatory T cells', 'Treg cells']],
+      ['gdT-cell', ['gamma delta T cells']],
+      ['CD4 T-cells', ['CD4+ T cells']],
+      ['CD8 T-cells', ['CD8+ T cells']],
       ['total PBMC', ['PBMC']],
       ['NK-cell', ['natural killer cells']],
       ['NK-cells', ['natural killer cells']],
@@ -76,7 +79,7 @@ const ALIASES: ReadonlyMap<string, readonly string[]> = new Map(
       ['Golgi apparatus', ['Golgi']],
       ['Mitochondria', ['mitochondrion']],
       ['Nucleoli', ['nucleolus']],
-      ['Plasma membrane', ['cell membrane']],
+      ['Plasma membrane', ['cell membrane', 'cell surface']],
       // Protein classes
       ['G-protein coupled receptors', ['GPCRs']],
       ['Predicted intracellular proteins', ['intracellular proteins']],
@@ -117,6 +120,16 @@ const HINTS: readonly NameHint[] = [
     nearest: ['cDCs', 'pDCs', 'myeloid DC', 'plasmacytoid DC'],
     note: (kinds: readonly string[]) =>
       `HPA holds kinds of dendritic cell separately: ${kinds.join(' and ')}.`,
+  })),
+  ...[
+    { kind: 'CD8', asked: ['CD8 T cells', 'CD8+ T cells', 'cytotoxic T cells'] },
+    { kind: 'CD4', asked: ['CD4 T cells', 'CD4+ T cells', 'helper T cells'] },
+  ].map(({ asked, kind }) => ({
+    topic: 'immune_cells' as const,
+    asked,
+    nearest: [`naive ${kind} T-cell`, `memory ${kind} T-cell`],
+    note: (kinds: readonly string[]) =>
+      `HPA holds these T cells separately here: ${kinds.join(' and ')}.`,
   })),
   {
     topic: 'tissues',

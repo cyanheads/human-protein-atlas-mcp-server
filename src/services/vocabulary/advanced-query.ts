@@ -5,6 +5,8 @@
 
 import { type McpError, validationError } from '@cyanheads/mcp-ts-core/errors';
 import { everyOne, oneOf } from '@/utils/word-lists.js';
+import { CLASS_GROUPS } from './class-groups.js';
+import { fold } from './fold.js';
 import { createNameList, missName } from './name-resolver.js';
 import type {
   Clause,
@@ -143,7 +145,7 @@ function readParts(field: SearchField, body: string): QueryPart[] {
     const slots = field.slots.slice(slotIndex, current ? slotIndex + 1 : undefined);
     if (slots.length === 0) {
       throw badQuery(
-        `${field.name} takes ${field.slots.length === 1 ? 'one part' : `${field.slots.length} parts`}, separated by semicolons, and "${rest}" is one too many.`,
+        `${field.name} takes ${field.slots.length === 1 ? 'one part' : `${field.slots.length} parts (${orderOf(field)})`}, separated by semicolons, and "${rest}" is one too many.`,
         { field: field.name, value: rest },
       );
     }
@@ -226,16 +228,37 @@ function unknownValue(
 ): McpError {
   const value = upTo(text, /[,;]/).trim();
   const [slot] = slots;
-  const { nearest } = missName(
-    createSearchNameList(slots.flatMap(({ values }) => values ?? [])),
-    value,
-  );
   const part = field.slots.length > 1 && slot ? ` (${slot.label})` : '';
+  const miss = `"${value}" is not a value of ${field.name}${part}`;
+  const holder = field.slots.find(
+    ({ values = [] }) => createSearchNameList(values).find(value) !== undefined,
+  );
+  if (holder) {
+    const open = field.slots[0]?.values?.includes('Any') ? ', and Any leaves one open' : '';
+    return badQuery(
+      `${miss}, but one of its part ${holder.label}. The parts stand in the order ${orderOf(field)}${open}.`,
+      { field: field.name, value, nearest: [] },
+    );
+  }
+
+  const names = createSearchNameList(slots.flatMap(({ values }) => values ?? []));
+  const group = classGroupOf(names, value);
+  const nearest = group === undefined ? missName(names, value).nearest : [group];
   return badQuery(
-    `"${value}" is not a value of ${field.name}${part}.${suggest(nearest)}`,
+    `${miss}.${group === undefined ? suggest(nearest) : ` HPA's class for it is ${group}.`}`,
     { field: field.name, value, nearest },
     nearest,
   );
+}
+
+const orderOf = ({ slots }: SearchField): string => slots.map(({ label }) => label).join('; ');
+
+/** The group HPA classes a tissue in, when the list has it: cerebellum is in Brain. */
+function classGroupOf(names: NameList, value: string): string | undefined {
+  const key = fold(value);
+  const groups = Object.values(CLASS_GROUPS).flat();
+  const group = groups.find(({ members }) => members.some((member) => fold(member) === key));
+  return group && names.find(group.group)?.entry.value;
 }
 
 const suggest = (nearest: readonly string[]) =>

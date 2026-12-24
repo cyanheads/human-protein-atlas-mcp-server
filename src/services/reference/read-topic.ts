@@ -141,7 +141,15 @@ function describeNone(
     const names = filterNames(readContent(snapshot, other), filter).map(({ value }) => value);
     return names.length > 0 ? describeHolder(other, [...new Set(names)]) : [];
   });
-  if (note || elsewhere.length > 0) return [nothing, ...(note ? [note] : []), ...elsewhere];
+  if (note || elsewhere.length > 0) {
+    return [
+      nothing,
+      ...(note ? [note] : []),
+      ...elsewhere,
+      // Its names are in a file, which is not read for this.
+      ...(topic === 'diseases' ? [] : ['diseases was not searched.']),
+    ];
+  }
 
   const { nearest } = missName(createNameList(topic, content.entries), filter);
   return [

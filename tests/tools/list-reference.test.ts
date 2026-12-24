@@ -211,6 +211,14 @@ describe('a filter', () => {
     expect(new Set(lines.map(({ group }) => group))).toEqual(new Set(['Kidney cancer']));
   });
 
+  it.each([
+    ['CD8+ T cells', ['memory CD8 T-cell', 'naive CD8 T-cell']],
+    ['\u03b3\u03b4', ['gdT-cell']],
+  ])('finds an immune cell as papers write it: %j', async (filter, values) => {
+    const { data } = await bench.call({ topic: 'immune_cells', filter });
+    expect(data.entries.map(({ value }) => value).sort()).toEqual(values);
+  });
+
   it('that names a search field lists its values', async () => {
     const answer = await bench.call({ topic: 'search_fields', filter: 'Chromosome' });
     expect(answer.data.entries[0]).toMatchObject({ value: 'chromosome', count: 26 });
@@ -227,7 +235,7 @@ describe('a filter', () => {
     const beta = await bench.call({ topic: 'cell_types', filter: 'beta' });
     expect(beta.data).toMatchObject({ entries: [], total: 0 });
     expect(beta.data.notice).toBe(
-      'Nothing under cell_types contains "beta". "Beta cells" is listed under multiplex.',
+      'Nothing under cell_types contains "beta". "Beta cells" is listed under multiplex. diseases was not searched.',
     );
     expect(beta.text).toContain('**Entries that match:** 0');
     expectSameSurfaces(beta);
