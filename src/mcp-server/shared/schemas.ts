@@ -6,6 +6,7 @@
  */
 
 import { z } from '@cyanheads/mcp-ts-core';
+import type { CancerStaining } from '@/services/atlas/types.js';
 import { CLASS_SOURCES, STAINING_LEVELS, VALUE_SOURCES } from '@/services/vocabulary/sources.js';
 import type { GeneCandidate, GeneResolution, ResolvedGene } from '@/services/vocabulary/types.js';
 
@@ -160,7 +161,9 @@ export const optionalObjectList = <T extends z.ZodRawShape>(
 // ── Output ──────────────────────────────────────────────────────────────
 
 export const valueSourceField = z.enum(VALUE_SOURCES).describe('Where the values come from.');
-export const classSourceField = z.enum(CLASS_SOURCES).describe('What the class was set among.');
+export const classSourceField = z
+  .enum(CLASS_SOURCES)
+  .describe('Where the class is from. It compares the gene over the names of this source alone.');
 export const stainingLevelField = z.enum(STAINING_LEVELS);
 
 /** Fields that name a gene, spread into every row about one. */
@@ -258,6 +261,23 @@ export const unresolvedGenes = ({
     })),
   })),
   not_found: notFound.map(({ input, nearest }) => ({ input, nearest: [...nearest] })),
+});
+
+/** Patients of one cancer at each staining level, on every tool that counts them. */
+export const patientCountFields = {
+  high: z.number().describe('Patients with high staining.'),
+  medium: z.number().describe('Patients with medium staining.'),
+  low: z.number().describe('Patients with low staining.'),
+  not_detected: z.number().describe('Patients without staining.'),
+  patients: z.number().describe('Patients in all.'),
+};
+
+export const patientCounts = ({ high, low, medium, notDetected }: CancerStaining) => ({
+  high,
+  medium,
+  low,
+  not_detected: notDetected,
+  patients: high + medium + low + notDetected,
 });
 
 export const pageUrlField = z.string().describe("The gene's page in this HPA release, to cite.");

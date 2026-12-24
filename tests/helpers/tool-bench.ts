@@ -6,6 +6,7 @@
  */
 
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import type { z } from '@cyanheads/mcp-ts-core';
@@ -68,6 +69,13 @@ export interface ToolBench<D extends AnyTool> {
   publish(release: ReleaseId, changes?: Partial<Pick<Snapshot, 'columns' | 'genes'>>): void;
   /** Puts data files on disk and opens them, so that a call reads them at once. */
   readFiles(...files: readonly (IndexFile | readonly [IndexFile, string])[]): Promise<void>;
+  /**
+   * Runs a call that has a data file downloaded from this address. Requests leave one a
+   * second, and a file's can stand behind the search, so the clock moves by seconds.
+   * Between them the call looks on disk, which takes longer on a busy machine: each turn
+   * reads the same folder, and so waits behind the call's own reads.
+   */
+  runWithDownload(input: unknown, url: string): Promise<ToolAnswer<D> | ToolFailure>;
   /** Starts a call without moving the clock. End it with `finish`. */
   start(input: unknown, options?: CallOptions): Promise<ToolAnswer<D> | ToolFailure>;
   readonly tool: D;
@@ -213,6 +221,18 @@ export function useTool<D extends AnyTool>(
         await folder.place(file, tsv);
         await done(useFile(createScope(), file));
       }
+    },
+    async runWithDownload(input, url) {
+      const call = start(input);
+      for (let second = 0; !atlas.urls.includes(url); second += 1) {
+        if (second === 40) throw new Error(`Nothing asked for ${url}.`);
+        for (let turn = 0; turn < 50; turn += 1) {
+          await readdir(folder.path);
+          await flush();
+        }
+        await vi.advanceTimersByTimeAsync(1000);
+      }
+      return await settle(call);
     },
   };
 }

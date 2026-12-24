@@ -146,9 +146,9 @@ describe('what the values of a block can be compared with', () => {
 
 describe('the caveats', () => {
   const ENRICHED =
-    "Enriched means at least four times any other name in this source's class list, not absent elsewhere.";
+    "Enriched means at least four times any other name in this source's class list. Group enriched means that of a few names together against the rest, so one of them can be close to another. Neither means absent elsewhere.";
   const RELATIVE =
-    'A class is relative to its own list: a gene can be enriched among 37 tissue groups and unspecific among 155 cell types.';
+    'A class is relative to its own list of names: a gene can be enriched among tissues and unspecific among cell types.';
   const SECRETED =
     'A protein secreted to blood can give a signal far from the cells that make it. Check secretome_location for each gene.';
   const ANNOTATORS =

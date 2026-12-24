@@ -45,12 +45,12 @@ export function caveatsFor({ classes, secretedToBlood, sources }: AnswerFacts): 
   const caveats: string[] = [];
   if (classes.some((entry) => /\benriched$/i.test(entry.class))) {
     caveats.push(
-      "Enriched means at least four times any other name in this source's class list, not absent elsewhere.",
+      "Enriched means at least four times any other name in this source's class list. Group enriched means that of a few names together against the rest, so one of them can be close to another. Neither means absent elsewhere.",
     );
   }
   if (new Set(classes.map(({ source }) => source)).size > 1) {
     caveats.push(
-      'A class is relative to its own list: a gene can be enriched among 37 tissue groups and unspecific among 155 cell types.',
+      'A class is relative to its own list of names: a gene can be enriched among tissues and unspecific among cell types.',
     );
   }
   if (secretedToBlood && sources.some(isProtein)) {

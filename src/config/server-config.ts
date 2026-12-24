@@ -21,7 +21,7 @@ const ServerConfigSchema = z.object({
   clampLimits: z
     .stringbool()
     .default(true)
-    .describe("Lower a limit over a tool's cap instead of refusing it."),
+    .describe("Lower a limit or gene list over a tool's cap instead of refusing it."),
 });
 
 /** Parsed server settings. `indexDir` is always absolute. */

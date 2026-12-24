@@ -90,6 +90,61 @@ describe('a limit', () => {
       limits.applyLimit(scope, TOOL, 300, 10, 200, 'names for each gene and source'),
     ).toThrow('at most 200 names for each gene and source per call.');
   });
+
+  it('omits next_offset when the tool does not page by offset', () => {
+    const scope = createScope();
+    expect(limits.applyLimit(scope, 'hpa_get_cancer_evidence', 50, 5, 20, 'genes', false)).toBe(20);
+    expect(scope.notices).toEqual(['limit was 50; this tool returns at most 20 genes per call.']);
+  });
+});
+
+describe('a gene list cap', () => {
+  const resolved = (count: number) =>
+    Array.from({ length: count }, (_, index) => ({
+      gene: { ensemblId: `ENSG${String(index + 1).padStart(11, '0')}` },
+    }));
+
+  it.each([undefined, 'true', 'false'])(
+    'reads every gene at or below the cap, with HPA_CLAMP_LIMITS %s',
+    async (setting) => {
+      await load(setting);
+      const scope = createScope();
+      const input = resolved(20);
+      const result = limits.applyGeneCap(scope, 'hpa_get_gene', input, 20);
+      expect(result.read).toEqual(input);
+      expect(result.deferred).toEqual([]);
+      expect(logged(scope)).toEqual([]);
+    },
+  );
+
+  it.each([undefined, 'true', ''])(
+    'reads up to the cap and defers the rest in order, with HPA_CLAMP_LIMITS %j',
+    async (setting) => {
+      await load(setting);
+      const scope = createScope();
+      const input = resolved(23);
+      const result = limits.applyGeneCap(scope, 'hpa_get_gene', input, 20);
+      expect(result.read).toHaveLength(20);
+      expect(result.deferred).toEqual(['ENSG00000000021', 'ENSG00000000022', 'ENSG00000000023']);
+      expect(logged(scope)).toEqual(['info']);
+    },
+  );
+
+  it('refuses an over-cap list as too_many_genes when clamping is off', async () => {
+    await load('false');
+    const scope = createScope();
+    let error: unknown;
+    try {
+      limits.applyGeneCap(scope, 'hpa_get_gene', resolved(23), 20);
+    } catch (thrown) {
+      error = thrown;
+    }
+    if (!(error instanceof McpError)) throw new Error('Not refused.', { cause: error });
+    expect(error.code).toBe(JsonRpcErrorCode.ValidationError);
+    expect(error.message).toBe('23 genes were given, and this tool reads at most 20 per call.');
+    expect(error.data).toEqual({ reason: 'too_many_genes', requested: 23, cap: 20 });
+    expect(scope.notices).toEqual([]);
+  });
 });
 
 describe('the next offset', () => {
@@ -170,6 +225,20 @@ describe('the inputs', () => {
       minimum: 1,
       default: 25,
       description: 'Rows.',
+    });
+  });
+
+  it('leave optionalLimitInput without a static default', () => {
+    const optional = limits.optionalLimitInput('Genes.');
+    expect(optional.parse(undefined)).toBeUndefined();
+    expect(optional.parse('')).toBeUndefined();
+    expect(optional.parse('10')).toBe(10);
+    expect(optional.safeParse(0).success).toBe(false);
+    const schema = z.toJSONSchema(z.object({ limit: optional }), { io: 'input' });
+    expect(schema.properties?.limit).toEqual({
+      type: 'integer',
+      minimum: 1,
+      description: 'Genes.',
     });
   });
 

@@ -10,6 +10,7 @@ import type { ReleaseId } from '@/services/vocabulary/types.js';
 /** Data with a credit of its own beside HPA's. */
 export type CreditKey =
   | Source
+  | 'cell_line_tcga'
   | 'cell_pictures'
   | 'partners'
   | 'plasma'
@@ -44,6 +45,7 @@ const CREDITS: ReadonlyMap<CreditKey, string> = new Map<CreditKey, string>([
     'cell_line_rna',
     'Cell lines: Jin H et al., Nat Commun 2023, doi:10.1038/s41467-023-41132-w. Includes DepMap data.',
   ],
+  ['cell_line_tcga', 'Cell line tumor comparisons are based on TCGA data.'],
   ['subcellular', SUBCELLULAR],
   ['cell_pictures', SUBCELLULAR],
   ['cancer_rna', TCGA],

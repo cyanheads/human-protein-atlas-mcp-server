@@ -32,9 +32,16 @@ const readNumber = (value: unknown) => {
   return /^-?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(text) ? Number(text) : value;
 };
 
+/** Hard schema ceiling for gene lists on tools that read up to a per-call cap and defer the rest. */
+export const MAX_GENE_INPUT = 1000;
+
 /** @param description States the default and the cap, each once. */
 export const limitInput = (fallback: number, description: string, minimum: 0 | 1 = 1) =>
   z.preprocess(readNumber, wholeNumber(minimum).default(fallback)).describe(description);
+
+/** Optional whole-number limit with no static schema default, for tools whose default depends on another input. */
+export const optionalLimitInput = (description: string, minimum: 0 | 1 = 1) =>
+  z.preprocess(readNumber, wholeNumber(minimum).optional()).describe(description);
 
 export const offsetInput = (
   description = 'Rows to skip. Pass next_offset from the last response, with every other input unchanged.',
@@ -59,6 +66,7 @@ export const numberInput = <T extends z.ZodType>(schema: T) => z.preprocess(read
  * @param fallback The schema default.
  * @param counted What a limit counts, when it isn't the rows of the whole answer,
  *   such as `names for each gene and source`.
+ * @param hasOffset Whether the tool pages with `next_offset`. Defaults to true.
  * @throws {McpError} `limit_too_large` when clamping is off.
  */
 export function applyLimit(
@@ -68,6 +76,7 @@ export function applyLimit(
   fallback: number,
   cap: number,
   counted?: string,
+  hasOffset = true,
 ): number {
   if (requested <= cap) return requested;
   if (requested === fallback) return cap;
@@ -80,11 +89,45 @@ export function applyLimit(
   }
   scope.ctx.log.info('Lowered a limit to the cap.', { tool, requested, cap });
   clampedLimits.add(1, { tool });
+  const tail = hasOffset ? ' If the answer has a next_offset, pass it to continue.' : '';
   scope.notices.push(
-    `limit was ${format(requested)}; this tool returns at most ${most} per call. If the answer has a next_offset, pass it to continue.`,
+    `limit was ${format(requested)}; this tool returns at most ${most} per call.${tail}`,
   );
   return cap;
 }
+
+/**
+ * The resolved genes a tool reads in one call, and the Ensembl IDs deferred
+ * past its per-call cap. With `HPA_CLAMP_LIMITS=false`, a list over `cap` fails
+ * as `too_many_genes` before any upstream call.
+ *
+ * @throws {McpError} `too_many_genes` when clamping is off and `genes.length > cap`.
+ */
+export function applyGeneCap<T extends { readonly gene: { readonly ensemblId: string } }>(
+  scope: RequestScope,
+  tool: string,
+  genes: readonly T[],
+  cap: number,
+): { readonly read: readonly T[]; readonly deferred: readonly string[] } {
+  if (genes.length <= cap) return { read: genes, deferred: [] };
+  const requested = genes.length;
+  if (!getServerConfig().clampLimits) {
+    throw validationError(
+      `${format(requested)} genes were given, and this tool reads at most ${format(cap)} per call.`,
+      { reason: 'too_many_genes', requested, cap },
+    );
+  }
+  scope.ctx.log.info('Lowered a gene list to the cap.', { tool, requested, cap });
+  clampedLimits.add(1, { tool });
+  return {
+    read: genes.slice(0, cap),
+    deferred: genes.slice(cap).map(({ gene }) => gene.ensemblId),
+  };
+}
+
+/** Sentence for resolved genes deferred past a tool's per-call cap. */
+export const describeGeneCapDeferred = (cap: number, extra = ''): string =>
+  `This tool reads at most ${format(cap)} genes per call; the first ${format(cap)} were read. Repeat the call with the Ensembl IDs in deferred${extra} for the rest.`;
 
 const format = (count: number) => count.toLocaleString('en-US');
 
