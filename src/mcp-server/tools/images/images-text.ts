@@ -112,6 +112,13 @@ function renderPicture(picture: PictureRow, position: number): string {
         ['Location', patient.location],
         ['Pictures this reading covers', patient.pictures_read],
       ),
+    facts(
+      ['Patients of this cancer read with this antibody', picture.patients_by_level?.patients],
+      ['High', picture.patients_by_level?.high],
+      ['Medium', picture.patients_by_level?.medium],
+      ['Low', picture.patients_by_level?.low],
+      ['Not detected', picture.patients_by_level?.not_detected],
+    ),
     picture.cell_types &&
       sections(
         "HPA's reading of the whole tissue, not of this picture alone:",

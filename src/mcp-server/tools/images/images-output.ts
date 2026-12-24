@@ -4,7 +4,11 @@
  */
 
 import { z } from '@cyanheads/mcp-ts-core';
-import { geneIdentityFields, nextOffsetField } from '@/mcp-server/shared/schemas.js';
+import {
+  geneIdentityFields,
+  nextOffsetField,
+  patientCountFields,
+} from '@/mcp-server/shared/schemas.js';
 import { PICTURE_KINDS, PICTURE_SIZES } from '@/services/atlas/types.js';
 
 const kindField = z.enum(PICTURE_KINDS);
@@ -89,6 +93,12 @@ const pictureSchema = z
         "HPA's reading of the whole tissue with this antibody, over all its samples. It is not a reading of this picture alone.",
       ),
     patient: patientSchema.optional(),
+    patients_by_level: z
+      .object(patientCountFields)
+      .optional()
+      .describe(
+        'Tumors only: every patient of this cancer that HPA read with this antibody, by level. The picture is of one of them, so judge the cancer by these counts and not by the one shown. A few patients have a reading and no picture.',
+      ),
     locations: z
       .array(z.string())
       .optional()

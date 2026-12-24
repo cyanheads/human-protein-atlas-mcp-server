@@ -432,6 +432,42 @@ describe('hpa_get_images', () => {
       expectSameContent(answer);
     });
 
+    it("comes with HPA's count of every patient of its cancer, pictured or not", async () => {
+      // The record has pictures of three of the twelve patients. The other antibody has counts of its own.
+      hasRecord('EGFR');
+      hasPictures('18530/41188_A_2_3_medium.jpg');
+      const answer = await show(bench, { gene: 'EGFR', kind: 'cancer' });
+      expect(answer.data.pictures).toHaveLength(1);
+      expect(answer.data.pictures[0]).toMatchObject({
+        antibody_id: 'HPA018530',
+        patient: { patient_id: '1898', level: 'low' },
+        patients_by_level: { high: 0, medium: 9, low: 3, not_detected: 0, patients: 12 },
+      });
+      expect(answer.text).toContain(
+        '**Patients of this cancer read with this antibody:** 12 · **High:** 0 · **Medium:** 9 · **Low:** 3 · **Not detected:** 0',
+      );
+      expectSameContent(answer);
+    });
+
+    it('has the same counts beside every picture when all are asked for by level', async () => {
+      hasRecord('SLC30A8');
+      hasPictures('76165/166121_A_1_3_medium.jpg', '76165/166121_A_2_3_medium.jpg');
+      const answer = await show(bench, {
+        gene: 'SLC30A8',
+        kind: 'cancer',
+        names: ['carcinoid'],
+        level: 'medium',
+        limit: 1,
+      });
+      expect(answer.data.pictures[0]?.patients_by_level).toEqual({
+        high: 0,
+        medium: 1,
+        low: 0,
+        not_detected: 3,
+        patients: 4,
+      });
+    });
+
     it('can be asked for by its level', async () => {
       hasRecord('SLC30A8');
       hasPictures('76165/166121_A_1_3_medium.jpg');

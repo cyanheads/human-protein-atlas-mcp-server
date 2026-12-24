@@ -206,7 +206,8 @@ export const getImagesTool = tool(TOOL_NAME, {
           ? resolvePictureNames(snapshot, kind, input.names)
           : undefined;
 
-      const { pictures } = await readGeneRecord(scope, gene.ensemblId);
+      const record = await readGeneRecord(scope, gene.ensemblId);
+      const { pictures } = record;
       const selection = selectPictures(pictures, {
         kind,
         names,
@@ -246,7 +247,7 @@ export const getImagesTool = tool(TOOL_NAME, {
       if (isOneEach) notices.push(...describeOneEach(selection, size, kind, next));
       noteOffsetPastEnd(scope, offset, chosen.length);
 
-      const shown = served.map((picture) => describePicture(picture, pictures, gene, release));
+      const shown = served.map((picture) => describePicture(picture, record, gene, release));
       finishAnswer(scope, kind === 'cell' && served.length > 0 ? ['cell_pictures'] : []);
       return {
         ...geneIdentity(resolved),

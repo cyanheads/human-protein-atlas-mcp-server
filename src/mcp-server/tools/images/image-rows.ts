@@ -4,9 +4,12 @@
  */
 
 import { genePageUrl } from '@/mcp-server/shared/credits.js';
+import { patientCounts } from '@/mcp-server/shared/schemas.js';
 import { spellLevel } from '@/services/atlas/picture-selection.js';
 import {
+  type AntibodyRecord,
   type CellTypeReading,
+  type GeneRecord,
   PICTURE_KINDS,
   type PictureKind,
   type PicturePatient,
@@ -17,10 +20,10 @@ import { given } from '@/utils/given.js';
 import type { ImagesOutput, PictureRow } from './images-output.js';
 import type { MissingPicture, ServedPicture } from './read-page.js';
 
-/** @param pictures All of the gene's, to count the ones a tumor's reading covers. */
+/** @param record The gene's, for what a tumor's reading covers and how other patients were read. */
 export function describePicture(
   { channel, file, picture }: ServedPicture,
-  pictures: readonly PictureRef[],
+  { antibodies, pictures }: Pick<GeneRecord, 'antibodies' | 'pictures'>,
   gene: GeneEntry,
   release: ReleaseId,
 ): PictureRow {
@@ -38,6 +41,7 @@ export function describePicture(
         ...describePatient(picture.patient),
         ...(picture.kind === 'cancer' && { pictures_read: countOfTumor(picture, pictures) }),
       },
+      patients_by_level: patientsByLevel(picture, antibodies),
       locations: picture.locations && [...picture.locations],
       channels: channels?.map(({ color, marks }) => ({ color, marks })),
       // Full copies differ in width, so how far a medium one was shrunk isn't known.
@@ -101,6 +105,22 @@ const countOfTumor = (
       other.name === name &&
       other.patient?.patientId === patient?.patientId,
   ).length;
+
+/**
+ * How many patients of a tumor picture's cancer HPA read at each level, because one
+ * patient says little of the others. These are HPA's own counts: some patients have a
+ * reading and no picture to count. Undefined when HPA published none.
+ */
+function patientsByLevel(
+  { antibodyId, kind, name }: PictureRef,
+  antibodies: readonly AntibodyRecord[],
+): PictureRow['patients_by_level'] {
+  if (kind !== 'cancer') return;
+  const staining = antibodies
+    .find(({ id }) => id === antibodyId)
+    ?.tumorStaining.find(({ cancer }) => cancer === name);
+  return staining && patientCounts(staining);
+}
 
 export const describeMissing = ({
   picture,
