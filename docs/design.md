@@ -115,6 +115,7 @@ Inputs accept a symbol, synonym, Ensembl gene ID, UniProt accession, or a protei
 | `P-gp` | 102 synonyms are another gene's symbol once punctuation is ignored (ABCB1 and PGP). Returned under `candidates`, unless one gene has both |
 | `IFN-γ` | A Greek letter is spelled out first, then tried as its Latin initial |
 | `insulin` | HPA's description of a gene, folded. Tried last; one that several genes share is returned under `candidates` |
+| `novel protein` | HPA describes 267 genes so. A name that fits more than 20 genes is listed under `not_found`, and the notice gives the number and points to `query` |
 | `MATR3`, `PRODH`, `TBCE` | 10 symbols have two or three Ensembl records. Returned under `candidates` |
 | `P62805` | 74 UniProt accessions belong to several genes (this one to 14 histone genes). Returned under `candidates` |
 | `XIST` | Not held. Listed under `not_found` |
@@ -122,7 +123,7 @@ Inputs accept a symbol, synonym, Ensembl gene ID, UniProt accession, or a protei
 Every gene in a response carries `symbol`, `ensembl_id`, `uniprot[]`, and `inputs[]`, the strings that led to it. Two inputs for one gene give one row.
 
 - `candidates[]` { `input`, `matched_by` (symbol, synonym, uniprot, description), `matches[]` { `symbol`, `ensembl_id`, `description` } }
-- `not_found[]` { `input`, `nearest[]` }, up to three symbols within two edits, or one for a symbol under five letters, and none for a name under three
+- `not_found[]` { `input`, `nearest[]` }, up to three symbols within two edits, or one for a symbol under five letters, and none for a name under three. They are looked up for the first 100 unknown names of a list, and the notice says so when there are more
 
 Neither fails the rest of a batch. When nothing resolves the answer is still a success, with no rows, and a `genes` list that resolves to nothing matches nothing: it is never read as "no filter". When either list is non-empty the notice says: `"p21" names 3 genes; pass one of the Ensembl IDs in candidates.` and `HPA holds protein-coding genes only and has no record of "XIST".`, followed by `To search gene names and descriptions, use hpa_search_genes with query.` unless every miss is an Ensembl ID.
 
@@ -648,19 +649,19 @@ One module-level `createPacer({ name: 'proteinatlas', minStartGapMs: 1000, maxCo
 | `options` | the values of one search field, read only when a snapshot is built | 10 s | — | 4 MB |
 | `page` | `/`, `/about/help/dataaccess` | 10 s | 0.7–1.0 s, 0.5 MB | 4 MB |
 | `search` | `/api/search_download.php?search=…&format=json&columns=…&compress=no` | 25 s | 0.5–4.4 s | 64 MB |
-| `genome` | the same, for all genes | 40 s | 14–18.6 s | 64 MB |
-| `xml` | `/<Ensembl ID>.xml` | 20 s | 0.6–1.1 s, up to 5.6 MB | 32 MB |
+| `genome` | the same, for all genes | 40 s | 14–18.6 s, up to 66 MB | 80 MB |
+| `xml` | `/<Ensembl ID>.xml` | 20 s | 0.6–1.1 s, up to 5.6 MB | 16 MB |
 | `picture` | the URL in the gene XML | 15 s | 0.5–1.1 s | 4 MB |
-| `file` | `/download/tsv/<file>.tsv.zip`, `/download/proteinatlas.tsv.zip` | 45 s | 1.1–2.4 s | 64 MB zipped, 400 MB expanded |
+| `file` | `/download/tsv/<file>.tsv.zip`, `/download/proteinatlas.tsv.zip` | 45 s | 1.1–2.4 s | 64 MB zipped, 150 MB expanded |
 
 - **Columns** are sent as specifiers (`rnats`), and the JSON is keyed by column name (`RNA tissue specificity`). The snapshot maps one to the other.
 - **Deadline:** 50 s per tool call, time in the queue included, which leaves room inside a 60 s client timeout. `maxWaitMs` is the time left minus 3 s.
 - **Retries:** two, waiting 1 s then 2 s (an honored `Retry-After` up to 8 s), for network errors, timeouts, 429, 5xx, an HTML page where data was expected, and a cut-off body. Fetch and parse are retried together, so a bad body is thrown as `ServiceUnavailable` inside the attempt. Nothing else is retried.
 - **Reasons:** `http-client.ts` alone turns framework failures into the reasons above. A pacer shed (`pacer_shed`) or a last 429 is `upstream_busy`. A spent budget is `deadline_exceeded` in any of its shapes: `retry_deadline_exceeded`, `FetchSignalTimeout`, or the plain `TimeoutError` a queued call rejects with.
-- **Shared loads:** identical requests in flight share one, on a 50 s budget of its own. A caller that leaves doesn't stop it for the others, and it is aborted when the last one leaves. Data files, snapshots, and `genome` searches run to their own 120 s deadline whoever leaves, so a repeated call finds the result.
-- **Cache:** in memory, keyed by release and URL, least recently used out, 200 entries and 64 MB of body text. Parsed gene records: 20. Pictures are not cached. Failures never are.
+- **Shared loads:** identical requests in flight share one, on a 50 s budget of its own. A caller that leaves doesn't stop it for the others, and it is aborted when the last one leaves. A load that runs out of time while a later caller still has some is started again for that caller. Data files, snapshots, and one `genome` search at a time run to their own 120 s deadline whoever leaves, so a repeated call finds the result. A second `genome` search is stopped when its last caller leaves.
+- **Cache:** in memory, keyed by release and URL, least recently used out, 200 entries and 80 MB of body text. Parsed gene records: 20. Pictures are not cached. Failures never are.
 - **URL length:** HPA answers 414 at 9,708 bytes and accepts 5,608. Requests are split at 8,000 bytes, columns first, then genes in groups of 400. POST isn't supported.
-- **Redirects** are followed by `fetchWithTimeout`. An answer whose final `response.url` is not HTTPS on `proteinatlas.org` or a subdomain is `upstream_changed`. The versioned host redirects to `www`, so requests go to `www`, and blot URLs are rewritten to it.
+- **Redirects** are followed one at a time, at most five. Each target is checked before anything is sent to it: one that is not HTTPS on `proteinatlas.org` or a subdomain is `upstream_changed`. The versioned host redirects to `www`, so requests go to `www`, and blot URLs are rewritten to it.
 - **Encoding:** `+`, `&`, and the en dash in names are percent-encoded (checked with `LAMP5+ glycinergic inhibitory`, `Macrophages & Monocytes`, and `Midbrain–hindbrain inhibitory neurons`).
 
 ### Every upstream outcome
