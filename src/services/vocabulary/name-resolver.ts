@@ -47,7 +47,11 @@ export function createNameList(
     folded.set(form, folded.has(form) ? SHARED : entry);
   }
   for (const entry of entries) {
-    for (const alias of [withoutPossessive(entry.value), ...(entry.aliases ?? [])]) {
+    const candidates = [
+      withoutPossessive(entry.value),
+      ...(entry.aliases ?? []).flatMap((alias) => [alias, withoutPossessive(alias)]),
+    ];
+    for (const alias of candidates) {
       const form = fold(alias);
       if (!folded.has(form)) aliases.set(form, entry);
     }

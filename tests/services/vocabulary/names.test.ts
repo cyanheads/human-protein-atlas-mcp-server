@@ -23,6 +23,7 @@ import {
 import { findStandIn } from '@/services/vocabulary/stand-ins.js';
 import type { NameList } from '@/services/vocabulary/types.js';
 import { BUNDLED_SNAPSHOT as snapshot } from '../../helpers/bundled-snapshot.js';
+import { PLASMA_TSV } from '../../helpers/plasma-rows.js';
 
 const { classes, keywords, locations, proteinClasses, values } = snapshot.names;
 
@@ -203,8 +204,93 @@ describe('an everyday name', () => {
     [DISEASES, 'metabolic dysfunction-associated steatotic liver disease', 'MASLD'],
     [DISEASES, 'Metabolic dysfunction\u2013associated steatotic liver disease', 'MASLD'],
     [DISEASES, 'RA', 'Rheumatoid arthritis'],
+    [DISEASES, "Lou Gehrig's disease", 'Amyotrophic Lateral Sclerosis'],
+    [DISEASES, 'Lou Gehrig\u2019s disease', 'Amyotrophic Lateral Sclerosis'],
+    [DISEASES, 'Lou Gehrig disease', 'Amyotrophic Lateral Sclerosis'],
+    [DISEASES, "Sj\u00f6gren's disease", 'Sj\u00f6grens syndrome'],
+    [DISEASES, 'Sj\u00f6gren disease', 'Sj\u00f6grens syndrome'],
+    [values.cell_type_rna, 'AT1 cells', 'Alveolar cells type 1'],
+    [values.cell_type_rna, 'AT1 cell', 'Alveolar cells type 1'],
+    [values.cell_type_rna, 'type I pneumocytes', 'Alveolar cells type 1'],
+    [values.cell_type_rna, 'type 1 pneumocytes', 'Alveolar cells type 1'],
+    [values.cell_type_rna, 'AT2 cells', 'Alveolar cells type 2'],
+    [values.cell_type_rna, 'type II pneumocytes', 'Alveolar cells type 2'],
+    [values.cell_type_rna, 'type 2 pneumocytes', 'Alveolar cells type 2'],
+    [values.cell_type_protein_ms, 'AT2 cells', 'Alveolar cells type 2'],
+    [values.cell_type_rna, 'OPCs', 'Oligodendrocyte progenitor cells'],
+    [values.cell_type_rna, 'oligodendrocyte precursor cells', 'Oligodendrocyte progenitor cells'],
+    [values.cell_type_rna, 'ILCs', 'Innate lymphoid cells'],
+    [values.cell_type_rna, 'RPE cells', 'Retinal pigment epithelial cells'],
+    [values.cell_type_rna, 'VSMCs', 'Vascular smooth muscle cells'],
+    [values.cell_type_rna, 'fat cells', 'Adipocytes'],
+    [classes.cell_type_group_rna, 'fat cells', 'Adipocytes'],
+    [classes.cell_line_rna, 'urothelial cancer', 'Bladder cancer'],
+    [classes.cell_line_rna, 'cholangiocarcinoma', 'Bile duct cancer'],
+    [classes.cell_line_rna, 'oesophageal cancer', 'Esophageal cancer'],
+    [classes.cell_line_rna, 'breast carcinoma', 'Breast cancer'],
   ])('is an alias of the one it means: %#', (names, name, value) => {
     expect(read(names, name)).toEqual([value, 'alias']);
+  });
+
+  it('indexes unpossessed forms of possessive aliases in createNameList', () => {
+    const list = createNameList('diseases', [
+      { value: 'Amyotrophic Lateral Sclerosis', aliases: ["Lou Gehrig's disease"] },
+      { value: 'Sj\u00f6grens syndrome', aliases: ["Sj\u00f6gren's disease"] },
+    ]);
+    for (const typed of [
+      "Lou Gehrig's disease",
+      'Lou Gehrig\u2019s disease',
+      'Lou Gehrigs disease',
+      'Lou Gehrig disease',
+    ]) {
+      expect(read(list, typed)).toEqual(['Amyotrophic Lateral Sclerosis', 'alias']);
+    }
+    for (const typed of [
+      "Sj\u00f6gren's disease",
+      'Sj\u00f6gren\u2019s disease',
+      'Sjogrens disease',
+      'Sj\u00f6gren disease',
+      'sjogren disease',
+    ]) {
+      expect(read(list, typed)).toEqual(['Sj\u00f6grens syndrome', 'alias']);
+    }
+  });
+
+  it('has zero alias collisions across every snapshot list and all 72 plasma diseases', () => {
+    const allDiseases = createNameList(
+      'diseases',
+      withAliases(
+        new Set(
+          PLASMA_TSV.trim()
+            .split('\n')
+            .slice(1)
+            .map((line) => line.split('\t')[3] ?? ''),
+        ),
+      ),
+    );
+    expect(allDiseases.entries).toHaveLength(72);
+    const allLists = [
+      ...Object.values(values),
+      ...Object.values(classes),
+      ...Object.values(keywords),
+      locations,
+      proteinClasses,
+      snapshot.names.multiplexTissues,
+      snapshot.names.multiplexCellTypes,
+      snapshot.names.stainedCellTypes,
+      allDiseases,
+    ];
+    for (const names of allLists) {
+      for (const { value, aliases = [] } of names.entries) {
+        for (const alias of aliases) {
+          expect([names.topic, alias, names.find(alias)?.entry.value]).toEqual([
+            names.topic,
+            alias,
+            value,
+          ]);
+        }
+      }
+    }
   });
 
   it('is read as itself where a source has that very name', () => {
@@ -421,6 +507,45 @@ describe('a name HPA lacks', () => {
       'Nucleoli',
       'Nuclear membrane',
     ]);
+  });
+
+  it('refuses HSCs with a hint naming both hematopoietic stem cells and hepatic stellate cells', () => {
+    for (const typed of ['HSCs', 'HSC']) {
+      expect(miss(values.cell_type_rna, typed)).toMatchObject({
+        topic: 'cell_types',
+        nearest: ['Hematopoietic stem cells', 'Hepatic stellate cells'],
+        note: expect.stringContaining('Hematopoietic stem cells'),
+      });
+    }
+  });
+
+  it.each([
+    ['melanoma', ['Skin cancer']],
+    ['glioblastoma', ['Brain cancer']],
+    ['endometrial cancer', ['Uterine cancer']],
+    ['colon cancer', ['Colorectal cancer']],
+    ['osteosarcoma', ['Bone cancer']],
+    ['NSCLC', ['Lung cancer']],
+    ['DLBCL', ['Lymphoma']],
+    ['CML', ['Leukemia']],
+    ['TNBC', ['Breast cancer']],
+    ['PDAC', ['Pancreatic cancer']],
+    ['HCC', ['Liver cancer']],
+    ['RCC', ['Kidney cancer']],
+  ])(
+    'points cell_lines class misses like %s to the broader cell-line group without remapping',
+    (typed, nearest) => {
+      const m = miss(classes.cell_line_rna, typed);
+      expect(m.topic).toBe('cell_lines');
+      expect(m.nearest).toEqual(nearest);
+      expect(m.note).toContain(nearest[0]);
+      // Individual cell-line value lists do not hold group names, so the hint does not fire there.
+      expect(miss(values.cell_line_rna, typed).note).toBeUndefined();
+    },
+  );
+
+  it('keeps disease-scoped hints from firing on cell_lines', () => {
+    expect(read(classes.cell_line_rna, 'uterine cancer')).toEqual(['Uterine cancer', 'folded']);
   });
 
   it('comes with names that share a word before names with fewer edits', () => {

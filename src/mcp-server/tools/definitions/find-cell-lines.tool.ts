@@ -59,14 +59,14 @@ export const findCellLinesTool = tool(TOOL_NAME, {
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: true },
   input: z.object({
     cancer: textInput(
-      'HPA cell-line cancer group, such as pancreatic cancer, breast cancer, or lymphoma (all 30 groups including Non-cancerous and Uncategorized). hpa_list_reference with topic cell_lines lists them.',
+      'HPA cell-line cancer group, such as pancreatic cancer, breast cancer, or lymphoma (all 30 groups including Non-cancerous and Uncategorized); narrower cancer names and TCGA codes also resolve to their broader group. hpa_list_reference with topic cell_lines lists the groups.',
     ),
     genes: optionalGeneListInput(
       MAX_GENE_INPUT,
       'Optional human genes (symbol, synonym, Ensembl gene ID, or UniProt accession) to read nTPM expression for across this group. Reads up to 10 resolved genes per call; excess Ensembl IDs go to deferred, or fail when clamping is off.',
     ),
     compare_to: optionalText(
-      'TCGA study code (such as LUAD, KIRC, BRCA) or full TCGA study name (such as Lung Adenocarcinoma) used for rank sorting. Omit to pick the study covering the most lines in the group (breaking ties to KIRC, LUAD, COAD, or GBM).',
+      'TCGA study code (such as LUAD, KIRC, BRCA) or full TCGA study name (such as Lung Adenocarcinoma) used for rank sorting. Omit to pick the study covering the most lines in the group (breaking ties to KIRC, LUAD, COAD, or GBM), or the cohort matching a narrower cancer input.',
     ),
     sort: optionalChoice(
       CELL_LINE_SORTS,
@@ -175,7 +175,7 @@ export const findCellLinesTool = tool(TOOL_NAME, {
       const { offset } = input;
       const group = resolveCellLineGroup(snapshot, input.cancer);
       const limit = applyLimit(scope, TOOL_NAME, input.limit, DEFAULT_LIMIT, MAX_LIMIT);
-      const asked = resolveGenes(snapshot, input.genes ?? []);
+      const asked = resolveGenes(snapshot, input.genes ?? [], { max: MAX_GENE_INPUT });
       const { read, deferred } = applyGeneCap(scope, TOOL_NAME, asked.genes, MAX_GENES);
 
       const [cellLineReader, tcgaReader] = await Promise.all([
@@ -184,7 +184,17 @@ export const findCellLinesTool = tool(TOOL_NAME, {
       ]);
       const lines = cellLineReader.byDisease(group.name);
       const comparisonsByLine = tcgaReader.forLines(lines.map(({ cellLine }) => cellLine));
-      const selection = selectComparison(group.name, lines, comparisonsByLine, input.compare_to);
+      const effectiveCompareTo =
+        input.compare_to ??
+        (group.defaultCompareTo !== undefined &&
+        lines.some(({ cellLine }) =>
+          comparisonsByLine
+            .get(cellLine)
+            ?.some(({ tcgaCode }) => tcgaCode === group.defaultCompareTo),
+        )
+          ? group.defaultCompareTo
+          : undefined);
+      const selection = selectComparison(group.name, lines, comparisonsByLine, effectiveCompareTo);
 
       const { dropped, valuesByGene } = await readGroupExpression(scope, group, read);
       const resolution = dropGenes({ ...asked, genes: read }, dropped);
@@ -203,6 +213,7 @@ export const findCellLinesTool = tool(TOOL_NAME, {
       const hasExpression = page.some((line) => (line.expression?.length ?? 0) > 0);
 
       notices.push(
+        ...(group.notice ? [group.notice] : []),
         ...describeUnresolved(resolution),
         ...(deferred.length > 0
           ? [

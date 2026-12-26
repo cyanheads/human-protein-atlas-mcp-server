@@ -81,6 +81,26 @@ describe('a disease HPA profiled', () => {
     ['TB', 'Tuberculosis'],
     ['gastric cancer', 'Stomach cancer'],
     ['multiple myeloma', 'Myeloma'],
+    ['systemic scleroderma', 'Systemic sclerosis'],
+    ['CVT', 'Cerebral venous thrombosis'],
+    ['CVST', 'Cerebral venous thrombosis'],
+    ['cerebral venous sinus thrombosis', 'Cerebral venous thrombosis'],
+    ["Lou Gehrig's disease", 'Amyotrophic Lateral Sclerosis'],
+    ['Lou Gehrig\u2019s disease', 'Amyotrophic Lateral Sclerosis'],
+    ['Lou Gehrig disease', 'Amyotrophic Lateral Sclerosis'],
+    ['HIV infection', 'HIV'],
+    ['type II diabetes', 'Type 2 diabetes'],
+    ['type II diabetes mellitus', 'Type 2 diabetes'],
+    ['metabolic dysfunction-associated steatohepatitis', 'Nonalcoholic steatohepatitis'],
+    ['breast carcinoma', 'Breast cancer'],
+    ['PitNET', 'Pituitary neuroendocrine tumor'],
+    ['pituitary adenoma', 'Pituitary neuroendocrine tumor'],
+    ["Sj\u00f6gren's disease", 'Sj\u00f6grens syndrome'],
+    ['Sj\u00f6gren disease', 'Sj\u00f6grens syndrome'],
+    ['Sjogren disease', 'Sj\u00f6grens syndrome'],
+    ['manic depression', 'Bipolar disorder'],
+    ['PD', "Parkinson's disease"],
+    ['dengue', 'Dengue fever'],
   ])('is found by the name people use: %s', (typed, name) => {
     expect(requireDisease(reader, typed)).toBe(name);
   });
@@ -156,13 +176,120 @@ describe('a disease HPA did not profile', () => {
       ['Glioma', 'Meningioma'],
       'HPA names brain tumors by type here, such as Glioma and Meningioma.',
     ],
+    [
+      'scleroderma',
+      ['Systemic sclerosis'],
+      'HPA profiles Systemic sclerosis (systemic scleroderma), not localized scleroderma.',
+    ],
+    [
+      'VTE',
+      ['Acute venous thromboembolism', 'Previous venous thromboembolism'],
+      'HPA holds venous thromboembolism by phase here: Acute venous thromboembolism and Previous venous thromboembolism.',
+    ],
+    [
+      'DVT',
+      ['Acute venous thromboembolism', 'Previous venous thromboembolism'],
+      'HPA holds venous thromboembolism by phase here: Acute venous thromboembolism and Previous venous thromboembolism.',
+    ],
+    [
+      'deep vein thrombosis',
+      ['Acute venous thromboembolism', 'Previous venous thromboembolism'],
+      'HPA holds venous thromboembolism by phase here: Acute venous thromboembolism and Previous venous thromboembolism.',
+    ],
+    [
+      'pulmonary embolism',
+      ['Acute venous thromboembolism', 'Previous venous thromboembolism'],
+      'HPA holds venous thromboembolism by phase here: Acute venous thromboembolism and Previous venous thromboembolism.',
+    ],
+    [
+      'dermatomyositis',
+      ['Myositis'],
+      'HPA does not split myositis by subtype here. Myositis is the nearest, and is broader.',
+    ],
+    [
+      'polymyositis',
+      ['Myositis'],
+      'HPA does not split myositis by subtype here. Myositis is the nearest, and is broader.',
+    ],
+    [
+      'motor neuron disease',
+      ['Amyotrophic Lateral Sclerosis'],
+      'Amyotrophic Lateral Sclerosis is the one motor neuron disease HPA profiled here.',
+    ],
+    [
+      'motor neurone disease',
+      ['Amyotrophic Lateral Sclerosis'],
+      'Amyotrophic Lateral Sclerosis is the one motor neuron disease HPA profiled here.',
+    ],
+    [
+      'MND',
+      ['Amyotrophic Lateral Sclerosis'],
+      'Amyotrophic Lateral Sclerosis is the one motor neuron disease HPA profiled here.',
+    ],
+    [
+      'colon cancer',
+      ['Colorectal cancer'],
+      'HPA does not split colorectal cancer by site here. Colorectal cancer is the nearest, and is broader.',
+    ],
+    [
+      'rectal cancer',
+      ['Colorectal cancer'],
+      'HPA does not split colorectal cancer by site here. Colorectal cancer is the nearest, and is broader.',
+    ],
+    [
+      'uterine cancer',
+      ['Endometrial cancer'],
+      'Endometrial cancer is the one uterine cancer HPA profiled here.',
+    ],
+    [
+      'COVID-19',
+      ['Acute COVID', 'Pediatric long COVID'],
+      'HPA holds two COVID cohorts here: Acute COVID and Pediatric long COVID.',
+    ],
+    [
+      'COVID',
+      ['Acute COVID', 'Pediatric long COVID'],
+      'HPA holds two COVID cohorts here: Acute COVID and Pediatric long COVID.',
+    ],
+    [
+      'coronary heart disease',
+      ['Coronary artery disease'],
+      'Coronary artery disease is the nearest condition HPA profiled here.',
+    ],
+    [
+      'ischemic heart disease',
+      ['Coronary artery disease'],
+      'Coronary artery disease is the nearest condition HPA profiled here.',
+    ],
+    [
+      'ischaemic heart disease',
+      ['Coronary artery disease'],
+      'Coronary artery disease is the nearest condition HPA profiled here.',
+    ],
+    [
+      'unstable angina',
+      ['Acute coronary syndrome'],
+      'HPA does not hold unstable angina apart here. Acute coronary syndrome is the nearest, and is broader.',
+    ],
+    ['AIDS', ['HIV'], 'HPA profiled HIV rather than AIDS specifically. HIV is the nearest.'],
   ])('is told what HPA holds in its place: %s', (typed, nearest, note) => {
     const miss = missOf(typed);
     expect(miss.nearest).toEqual(nearest);
     expect(miss.message).toContain(` ${note} `);
   });
 
+  it.each(['colon cancer', 'rectal cancer', 'PDAC', 'NSCLC', 'LUAD', 'glioblastoma'])(
+    'stays refused for narrower cancer names handled by cell-line group resolution: %s',
+    (typed) => {
+      expect(() => requireDisease(reader, typed)).toThrow();
+    },
+  );
+
   it.each([
+    "Alzheimer's",
+    'IBD',
+    'heart failure',
+    'sepsis',
     'Crohn’s disease',
     'autism spectrum disorder',
     'Desmin-related myopathy',

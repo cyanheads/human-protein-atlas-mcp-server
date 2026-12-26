@@ -488,6 +488,90 @@ describe('hpa_find_cell_lines', () => {
       expectSameSurfaces(withGenes);
     });
   });
+
+  describe('aliases, broader-group resolution, and cohort pre-selection', () => {
+    it.each([
+      ['cholangiocarcinoma', 'Bile duct cancer', 'CHOL'],
+      ['oesophageal cancer', 'Esophageal cancer', 'ESCA'],
+      ['breast carcinoma', 'Breast cancer', 'BRCA'],
+    ])(
+      'resolves exact 1:1 alias %s to %s with no broader-group notice',
+      async (input, expectedGroup, expectedCode) => {
+        const answer = await bench.call({ cancer: input });
+        expect(answer.data.cancer).toBe(expectedGroup);
+        expect(answer.data.compared_to?.code).toBe(expectedCode);
+        expect(answer.data.notice ?? '').not.toContain('disease_subtype');
+        expectSameSurfaces(answer);
+      },
+    );
+
+    it.each([
+      ['rectal cancer', 'Colorectal cancer', 'READ', 'Rectum Adenocarcinoma', ['C170', 'C2BBe1']],
+      ['READ', 'Colorectal cancer', 'READ', 'Rectum Adenocarcinoma', ['C170', 'C2BBe1']],
+      ['LUSC', 'Lung cancer', 'LUSC', 'Lung Squamous Cell Carcinoma', ['A-427', 'A-549']],
+      [
+        'KIRP',
+        'Kidney cancer',
+        'KIRP',
+        'Kidney Renal Papillary Cell Carcinoma',
+        ['769-P', '786-O'],
+      ],
+      ['LGG', 'Brain cancer', 'LGG', 'Brain Lower Grade Glioma', ['8-MG-BA', '42-MG-BA']],
+    ])(
+      'pre-selects %s cohort %s on multi-cohort group %s with a broader-group notice',
+      async (input, expectedGroup, code, name, order) => {
+        const answer = await bench.call({ cancer: input });
+        expect(answer.data.cancer).toBe(expectedGroup);
+        expect(answer.data.compared_to).toEqual({ code, name });
+        expect(answer.data.cell_lines.map(({ cell_line }) => cell_line)).toEqual(order);
+        expect(answer.data.notice).toContain(expectedGroup);
+        expect(answer.data.notice).toContain('disease_subtype');
+        expect(answer.data).toMatchObject({
+          applied_filters: expect.stringContaining(`compare_to ${code} (${name})`),
+        });
+        expectSameSurfaces(answer);
+      },
+    );
+
+    it('lets explicit compare_to override the cohort pre-selected by a narrower cancer input', async () => {
+      const overridden = await bench.call({ cancer: 'rectal cancer', compare_to: 'COAD' });
+      expect(overridden.data.cancer).toBe('Colorectal cancer');
+      expect(overridden.data.compared_to).toEqual({ code: 'COAD', name: 'Colon Adenocarcinoma' });
+      expect(overridden.data.notice).toContain('disease_subtype');
+      expect(overridden.data.notice).not.toContain('Pass compare_to');
+      expectSameSurfaces(overridden);
+
+      const invalid = await bench.fail({ cancer: 'rectal cancer', compare_to: 'PAAD' });
+      expect(invalid).toMatchObject({
+        reason: 'invalid_compare_to',
+        data: { available: ['COAD', 'READ'] },
+      });
+    });
+
+    it('resolves common subtypes to their broader group and keeps uncompared groups working', async () => {
+      const nsclc = await bench.call({ cancer: 'NSCLC' });
+      expect(nsclc.data.cancer).toBe('Lung cancer');
+      expect(nsclc.data.compared_to?.code).toBe('LUAD');
+      expect(nsclc.data.notice).toContain('disease_subtype');
+      expectSameSurfaces(nsclc);
+
+      const dlbcl = await bench.call({ cancer: 'DLBCL' });
+      expect(dlbcl.data.cancer).toBe('Lymphoma');
+      expect(dlbcl.data.compared_to).toBeUndefined();
+      expect(dlbcl.data.notice).toContain('disease_subtype');
+      expect(dlbcl.data.notice).toContain('no TCGA tumor comparisons for Lymphoma');
+      expectSameSurfaces(dlbcl);
+    });
+
+    it('refuses carcinoid with unknown_name (topic cell_lines) and no misleading suggestion', async () => {
+      const failure = await bench.fail({ cancer: 'carcinoid' });
+      expect(failure).toMatchObject({
+        reason: 'unknown_name',
+        data: { field: 'cancer', value: 'carcinoid', topic: 'cell_lines', nearest: [] },
+      });
+      expect(failure.message).not.toContain('Did you mean');
+    });
+  });
 });
 
 describe('hpa_find_cell_lines with HPA_CLAMP_LIMITS=false', () => {

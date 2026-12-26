@@ -7,6 +7,8 @@
 import { McpError } from '@cyanheads/mcp-ts-core/errors';
 import { describe, expect, it } from 'vitest';
 import { resolveCellLineGroup } from '@/services/cell-lines/group-resolver.js';
+import { TCGA_STUDIES } from '@/services/cell-lines/tcga-studies.js';
+import { CANCERS, LABEL_ALIASES } from '@/services/vocabulary/cancer-crosswalk.js';
 import { missClassed } from '@/services/vocabulary/places.js';
 import { BUNDLED_SNAPSHOT } from '../../helpers/bundled-snapshot.js';
 
@@ -35,12 +37,119 @@ describe('resolveCellLineGroup', () => {
     ['leukaemia', 'Leukemia', 'cell_RNA_leukemia'],
     ['testicular cancer', 'Testis cancer', 'cell_RNA_testis_cancer'],
     ['multiple myeloma', 'Myeloma', 'cell_RNA_myeloma'],
+    ['urothelial cancer', 'Bladder cancer', 'cell_RNA_bladder_cancer'],
+    ['cholangiocarcinoma', 'Bile duct cancer', 'cell_RNA_bile_duct_cancer'],
+    ['oesophageal cancer', 'Esophageal cancer', 'cell_RNA_esophageal_cancer'],
+    ['breast carcinoma', 'Breast cancer', 'cell_RNA_breast_cancer'],
     ['non-cancerous', 'Non-cancerous', 'cell_RNA_non-cancerous'],
     ['uncategorized', 'Uncategorized', 'cell_RNA_uncategorized'],
-  ])('resolves %s -> %s (%s)', (input, expectedName, expectedColumn) => {
-    const resolved = resolveCellLineGroup(BUNDLED_SNAPSHOT, input);
-    expect(resolved.name).toBe(expectedName);
-    expect(resolved.column).toBe(expectedColumn);
+  ])(
+    'resolves %s -> %s (%s) with no broader-group notice',
+    (input, expectedName, expectedColumn) => {
+      const resolved = resolveCellLineGroup(BUNDLED_SNAPSHOT, input);
+      expect(resolved.name).toBe(expectedName);
+      expect(resolved.column).toBe(expectedColumn);
+      expect(resolved.notice).toBeUndefined();
+      expect(resolved.defaultCompareTo).toBeUndefined();
+    },
+  );
+
+  it.each([
+    ['melanoma', 'Skin cancer', 'SKCM'],
+    ['SKCM', 'Skin cancer', 'SKCM'],
+    ['glioma', 'Brain cancer', undefined],
+    ['glioblastoma', 'Brain cancer', 'GBM'],
+    ['GBM', 'Brain cancer', 'GBM'],
+    ['LGG', 'Brain cancer', 'LGG'],
+    ['lower grade glioma', 'Brain cancer', 'LGG'],
+    ['endometrial cancer', 'Uterine cancer', 'UCEC'],
+    ['UCEC', 'Uterine cancer', 'UCEC'],
+    ['colon cancer', 'Colorectal cancer', 'COAD'],
+    ['COAD', 'Colorectal cancer', 'COAD'],
+    ['rectal cancer', 'Colorectal cancer', 'READ'],
+    ['READ', 'Colorectal cancer', 'READ'],
+    ['hepatocellular carcinoma', 'Liver cancer', 'LIHC'],
+    ['HCC', 'Liver cancer', 'LIHC'],
+    ['LIHC', 'Liver cancer', 'LIHC'],
+    ['PDAC', 'Pancreatic cancer', 'PAAD'],
+    ['PAAD', 'Pancreatic cancer', 'PAAD'],
+    ['LUAD', 'Lung cancer', 'LUAD'],
+    ['LUSC', 'Lung cancer', 'LUSC'],
+    ['RCC', 'Kidney cancer', undefined],
+    ['ccRCC', 'Kidney cancer', 'KIRC'],
+    ['KIRC', 'Kidney cancer', 'KIRC'],
+    ['KIRP', 'Kidney cancer', 'KIRP'],
+    ['KICH', 'Kidney cancer', 'KICH'],
+    ['LAML', 'Leukemia', 'LAML'],
+    ['AML', 'Leukemia', 'LAML'],
+    ['NSCLC', 'Lung cancer', undefined],
+    ['SCLC', 'Lung cancer', undefined],
+    ['mesothelioma', 'Lung cancer', undefined],
+    ['osteosarcoma', 'Bone cancer', undefined],
+    ['Ewing sarcoma', 'Bone cancer', undefined],
+    ["Ewing's sarcoma", 'Bone cancer', undefined],
+    ['CML', 'Leukemia', undefined],
+    ['ALL', 'Leukemia', undefined],
+    ['CLL', 'Leukemia', undefined],
+    ['DLBCL', 'Lymphoma', undefined],
+    ['TNBC', 'Breast cancer', undefined],
+  ] as const)(
+    'maps narrower name %s -> %s (defaultCompareTo: %s) with a broader-group notice',
+    (input, expectedGroup, expectedCode) => {
+      const resolved = resolveCellLineGroup(BUNDLED_SNAPSHOT, input);
+      expect(resolved.name).toBe(expectedGroup);
+      expect(resolved.defaultCompareTo).toBe(expectedCode);
+      expect(resolved.notice).toContain(expectedGroup);
+      expect(resolved.notice).toContain('disease_subtype');
+    },
+  );
+
+  it('resolves every TCGA_STUDIES entry and every non-carcinoid cancer-crosswalk entry', () => {
+    for (const study of TCGA_STUDIES) {
+      for (const term of [study.code, study.name, ...(study.aliases ?? [])]) {
+        const resolved = resolveCellLineGroup(BUNDLED_SNAPSHOT, term);
+        expect(resolved.name).toBeTruthy();
+      }
+    }
+    for (const entry of CANCERS) {
+      if (entry.plain === 'carcinoid') continue;
+      for (const term of [
+        entry.plain,
+        ...(entry.aliases ?? []),
+        ...entry.tcga.map(({ label }) => label),
+        ...entry.cptac.flatMap(({ label, file }) => [label, file]),
+      ]) {
+        const resolved = resolveCellLineGroup(BUNDLED_SNAPSHOT, term);
+        expect(resolved.name).toBeTruthy();
+      }
+    }
+    for (const [label, aliases] of LABEL_ALIASES) {
+      for (const term of [label, ...aliases]) {
+        const resolved = resolveCellLineGroup(BUNDLED_SNAPSHOT, term);
+        expect(resolved.name).toBeTruthy();
+      }
+    }
+  });
+
+  it('refuses carcinoid and unrelated cancers without misleading suggestions via keepCouldMean', () => {
+    for (const bad of ['carcinoid', 'spleen cancer', 'chondrosarcoma', 'myelofibrosis']) {
+      let caught: unknown;
+      try {
+        resolveCellLineGroup(BUNDLED_SNAPSHOT, bad);
+      } catch (error) {
+        caught = error;
+      }
+      expect(caught, bad).toBeInstanceOf(McpError);
+      const err = caught as McpError;
+      expect(err.data, bad).toMatchObject({
+        reason: 'unknown_name',
+        field: 'cancer',
+        value: bad,
+        topic: 'cell_lines',
+        nearest: [],
+      });
+      expect(err.message, bad).not.toContain('Did you mean');
+    }
   });
 
   it('throws unknown_name with topic cell_lines and nearest groups for unknown cancer', () => {
