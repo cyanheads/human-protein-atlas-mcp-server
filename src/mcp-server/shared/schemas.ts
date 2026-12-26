@@ -91,21 +91,56 @@ export const optionalTextList = (max: number, description: string) =>
 
 const emptyAsUnset = (items: unknown[] | undefined) => (items?.length ? items : undefined);
 
-const GENE_SEPARATOR = /[,;\r\n]+/;
+const GENE_BREAK_SEPARATOR = /[;\r\n]+/;
+const COMMA_ONLY = /^[,\s]+$/;
 
-/** One to `max` genes. One string holding several is split on commas, semicolons, and line breaks. */
+/**
+ * One rule for lone strings and array entries: split on `;` and line breaks,
+ * drop blanks and comma-only blanks, and split comma-containing entries over
+ * `MAX_TEXT_LENGTH` (longer than any HPA protein description). Shorter
+ * comma-containing entries stay whole for `resolveGenes`, which checks whether
+ * the whole text matches a comma-containing description before splitting.
+ */
+const tidyGeneList = (value: unknown): unknown[] | undefined => {
+  if (value === undefined || value === null) return;
+  const raw =
+    typeof value === 'string'
+      ? (readJsonList(value) ?? [value])
+      : Array.isArray(value)
+        ? value
+        : [value];
+  const expanded: unknown[] = [];
+  for (const item of raw) {
+    if (typeof item !== 'string') {
+      if (item !== undefined) expanded.push(item);
+      continue;
+    }
+    for (const piece of item.split(GENE_BREAK_SEPARATOR)) {
+      const trimmed = piece.trim();
+      if (trimmed === '' || COMMA_ONLY.test(trimmed)) continue;
+      if (trimmed.length > MAX_TEXT_LENGTH && trimmed.includes(',')) {
+        for (const part of trimmed.split(',')) {
+          const clean = part.trim();
+          if (clean !== '') expanded.push(clean);
+        }
+      } else {
+        expanded.push(trimmed);
+      }
+    }
+  }
+  return [...new Set(expanded)];
+};
+
+/** One to `max` genes. Semicolons and line breaks split entries here; shorter comma lists split in `resolveGenes`. */
 export const geneListInput = (max: number, description: string) =>
   z
-    .preprocess(
-      (value) => tidyList(value, tidy, GENE_SEPARATOR),
-      z.array(z.string().max(MAX_TEXT_LENGTH)).min(1).max(max),
-    )
+    .preprocess(tidyGeneList, z.array(z.string().max(MAX_TEXT_LENGTH)).min(1).max(max))
     .describe(description);
 
 export const optionalGeneListInput = (max: number, description: string) =>
   z
     .preprocess(
-      (value) => emptyAsUnset(tidyList(value, tidy, GENE_SEPARATOR)),
+      (value) => emptyAsUnset(tidyGeneList(value)),
       z.array(z.string().max(MAX_TEXT_LENGTH)).max(max).optional(),
     )
     .describe(description);
@@ -215,6 +250,9 @@ export const unresolvedFields = {
                 .object({
                   symbol: z.string().describe('Gene symbol.'),
                   ensembl_id: z.string().describe('Pass this to choose the gene.'),
+                  uniprot: z
+                    .array(z.string())
+                    .describe('UniProt accessions. Empty when HPA links none.'),
                   description: z.string().describe('Gene description.'),
                 })
                 .describe('One gene the name fits.'),
@@ -242,7 +280,7 @@ export interface UnresolvedGenes {
   candidates: {
     input: string;
     matched_by: GeneCandidate['matchedBy'];
-    matches: { description: string; ensembl_id: string; symbol: string }[];
+    matches: { description: string; ensembl_id: string; symbol: string; uniprot: string[] }[];
   }[];
   not_found: { input: string; nearest: string[] }[];
 }
@@ -254,9 +292,10 @@ export const unresolvedGenes = ({
   candidates: candidates.map(({ input, matchedBy, matches }) => ({
     input,
     matched_by: matchedBy,
-    matches: matches.map(({ symbol, ensemblId, description }) => ({
+    matches: matches.map(({ symbol, ensemblId, uniprot, description }) => ({
       symbol,
       ensembl_id: ensemblId,
+      uniprot: [...uniprot],
       description,
     })),
   })),

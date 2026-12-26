@@ -1383,6 +1383,49 @@ describe('over-cap gene lists', () => {
     const failure = await bench.fail({ genes: tooManyRaw, sources: ['tissue_rna'] });
     expect(failure.code).toBe(JsonRpcErrorCode.InvalidParams);
     expect(bench.atlas.requests).toHaveLength(before);
+
+    const splitIds = [...BUNDLED_SNAPSHOT.genes.keys()].slice(0, 1002);
+    const pairs = Array.from(
+      { length: 501 },
+      (_, i) => `${splitIds[i * 2]}, ${splitIds[i * 2 + 1]}`,
+    );
+    const splitFailure = await bench.fail({ genes: pairs, sources: ['tissue_rna'] });
+    expect(splitFailure.code).toBe(JsonRpcErrorCode.InvalidParams);
+    expect(bench.atlas.requests).toHaveLength(before);
+  });
+
+  it('splits array comma lists, preserves lone comma descriptions, defers past 50 after splitting, and exposes candidate uniprot', async () => {
+    const MUC16 = 'ENSG00000181143';
+    const ids = pool.slice(0, 52);
+    bench.atlas.answerSearches({
+      ...ATLAS_TABLE,
+      rows: copiesOf('CYP3A4', [...ids, MUC16, ALB]),
+    });
+
+    const commaArray = await bench.call({
+      genes: ['Mucin 16, cell surface associated; ALB'],
+      sources: ['tissue_rna'],
+      limit: 1,
+    });
+    expect(commaArray.data.genes.map(({ symbol }) => symbol)).toEqual(['MUC16', 'ALB']);
+    expectSameSurfaces(commaArray);
+
+    const paired = Array.from({ length: 26 }, (_, i) => `${ids[i * 2]}, ${ids[i * 2 + 1]}`);
+    const capped = await bench.call({ genes: paired, sources: ['tissue_rna'], limit: 1 });
+    expect(capped.data.genes).toHaveLength(50);
+    expect(capped.data.deferred).toEqual(ids.slice(50));
+    expectSameSurfaces(capped);
+
+    const ambig = await bench.call({ genes: ['MATR3', 'TBCE'], sources: ['tissue_rna'] });
+    expect(ambig.data.candidates[0]?.matches[0]?.uniprot).toEqual(['P43243']);
+    expect(ambig.data.candidates[0]?.matches[1]?.uniprot).toEqual([]);
+    expect(ambig.data.notice).toContain(
+      '"MATR3" names 2 genes; pass one of the Ensembl IDs in candidates.',
+    );
+    expect(ambig.data.notice).toContain(
+      '"TBCE" names 2 records that HPA does not tell apart; pass both Ensembl IDs in candidates in one call.',
+    );
+    expectSameSurfaces(ambig);
   });
 });
 

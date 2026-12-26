@@ -5,7 +5,7 @@
 
 import { notFound, validationError } from '@cyanheads/mcp-ts-core/errors';
 import { oneOf } from '@/utils/word-lists.js';
-import { describeShared, resolveGenes } from './gene-resolver.js';
+import { areMatchesIndistinguishable, describeShared, resolveGenes } from './gene-resolver.js';
 import type { ResolvedGene, Snapshot } from './types.js';
 
 /**
@@ -13,24 +13,35 @@ import type { ResolvedGene, Snapshot } from './types.js';
  *   when it fits none, or too many to list.
  */
 export function requireGene(snapshot: Snapshot, input: string): ResolvedGene {
-  const { candidates, genes, notFound: missed } = resolveGenes(snapshot, [input]);
+  const { candidates, genes, notFound: missed } = resolveGenes(snapshot, [input], { split: false });
   const [gene] = genes;
   if (gene) return gene;
 
   const [candidate] = candidates;
   if (candidate) {
     const { matchedBy, matches } = candidate;
-    const listed = matches.map(({ ensemblId, symbol }) => `${symbol} (${ensemblId})`);
-    throw validationError(`"${input}" names ${matches.length} genes: ${listed.join(', ')}.`, {
-      reason: 'gene_ambiguous',
-      input,
-      matched_by: matchedBy,
-      matches: matches.map(({ symbol, ensemblId, description }) => ({
-        symbol,
-        ensembl_id: ensemblId,
-        description,
-      })),
-    });
+    const listed = matches.map(({ ensemblId, symbol, uniprot }) =>
+      uniprot.length > 0
+        ? `${symbol} (${ensemblId}, UniProt ${uniprot.join(', ')})`
+        : `${symbol} (${ensemblId})`,
+    );
+    const indistinguishable = areMatchesIndistinguishable(matches)
+      ? ' HPA does not tell these records apart.'
+      : '';
+    throw validationError(
+      `"${input}" names ${matches.length} genes: ${listed.join(', ')}.${indistinguishable}`,
+      {
+        reason: 'gene_ambiguous',
+        input,
+        matched_by: matchedBy,
+        matches: matches.map(({ symbol, ensemblId, uniprot, description }) => ({
+          symbol,
+          ensembl_id: ensemblId,
+          uniprot: [...uniprot],
+          description,
+        })),
+      },
+    );
   }
 
   const nearest = missed.flatMap((miss) => miss.nearest);

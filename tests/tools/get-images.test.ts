@@ -1052,6 +1052,63 @@ describe('hpa_get_images', () => {
       });
       expect(answer.data.total).toBe(3);
     });
+
+    it('never splits comma or semicolon lists and resolves comma-containing descriptions', async () => {
+      for (const multi of ['EGFR, KRAS', 'EGFR; KRAS']) {
+        const failure = await bench.fail({ gene: multi });
+        expect(failure).toMatchObject({
+          code: JsonRpcErrorCode.NotFound,
+          reason: 'gene_not_found',
+        });
+      }
+      expect(atlas.requests).toEqual([]);
+
+      atlas.on(
+        'https://www.proteinatlas.org/ENSG00000181143.xml',
+        sendsXml(geneRecordXml('OR4F5')),
+      );
+      const answer = await show(bench, { gene: 'Mucin 16, cell surface associated' });
+      expect(answer.data).toMatchObject({
+        symbol: 'MUC16',
+        ensembl_id: 'ENSG00000181143',
+        inputs: ['Mucin 16, cell surface associated'],
+      });
+    });
+
+    it('shows UniProt accessions on gene_ambiguous and notes indistinguishable records without claiming multi-ID calls', async () => {
+      const matr3 = await bench.fail({ gene: 'MATR3' });
+      expect(matr3).toMatchObject({
+        code: JsonRpcErrorCode.ValidationError,
+        reason: 'gene_ambiguous',
+        message:
+          '"MATR3" names 2 genes: MATR3 (ENSG00000015479, UniProt P43243), MATR3 (ENSG00000280987).',
+      });
+      expect(matr3.data.matches).toEqual([
+        {
+          symbol: 'MATR3',
+          ensembl_id: 'ENSG00000015479',
+          uniprot: ['P43243'],
+          description: 'Matrin 3',
+        },
+        {
+          symbol: 'MATR3',
+          ensembl_id: 'ENSG00000280987',
+          uniprot: [],
+          description: 'Matrin 3',
+        },
+      ]);
+
+      const tbce = await bench.fail({ gene: 'TBCE' });
+      expect(tbce).toMatchObject({
+        code: JsonRpcErrorCode.ValidationError,
+        reason: 'gene_ambiguous',
+        message:
+          '"TBCE" names 2 genes: TBCE (ENSG00000284770, UniProt Q15813), TBCE (ENSG00000285053, UniProt Q15813). HPA does not tell these records apart.',
+      });
+      expect(tbce.text).not.toContain('in one call');
+      expect(tbce.text).not.toContain('both Ensembl IDs');
+      expect(atlas.requests).toEqual([]);
+    });
   });
 
   describe('a failure of the whole call', () => {

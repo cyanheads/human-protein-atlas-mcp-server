@@ -4,6 +4,7 @@
  * @module tests/services/vocabulary/gene-resolver.test
  */
 
+import { JsonRpcErrorCode } from '@cyanheads/mcp-ts-core/errors';
 import { describe, expect, it } from 'vitest';
 import { otherTargets } from '@/services/vocabulary/antibody-targets.js';
 import {
@@ -95,6 +96,8 @@ describe('an input that means one gene', () => {
     ['a non-breaking space', '\u00a0TP53\u00a0', TP53],
     ['curly quotes around it', '\u201cTP53\u201d', TP53],
     ['a comma left behind it', 'TP53,', TP53],
+    ['trailing commas on a UniProt accession', 'P04637 ,,', TP53],
+    ['a trailing comma on an Ensembl ID', 'ENSG00000141510,', TP53],
     ['a curly apostrophe', 'CK2alpha\u2019', 'CSNK2A2 ENSG00000070770'],
     ['a non-breaking hyphen before the isoform', 'P04637\u20112', TP53],
     ['an en dash before the isoform', 'P04637\u20132', TP53],
@@ -311,6 +314,12 @@ describe('the sentences about what did not resolve', () => {
     expect(describeInputs('p21', 'ALB')).toEqual([
       '"p21" names 3 genes; pass one of the Ensembl IDs in candidates.',
     ]);
+    expect(describeInputs('MKKS')).toEqual([
+      '"MKKS" names 3 genes; pass one of the Ensembl IDs in candidates.',
+    ]);
+    expect(describeInputs('P62805')).toEqual([
+      '"P62805" names 14 genes; pass one of the Ensembl IDs in candidates.',
+    ]);
   });
 
   it('name several names together', () => {
@@ -378,12 +387,17 @@ describe('the one gene a tool needs', () => {
       gene: { ensemblId: 'ENSG00000163631' },
       inputs: [' alb '],
     });
+    expect(requireGene(snapshot, 'Mucin 16, cell surface associated')).toMatchObject({
+      gene: { ensemblId: 'ENSG00000181143', symbol: 'MUC16' },
+      inputs: ['Mucin 16, cell surface associated'],
+    });
   });
 
   it('is an error with every match when the name fits several', () => {
     expect(() => requireGene(snapshot, 'TBCE')).toThrow(
       expect.objectContaining({
-        message: '"TBCE" names 2 genes: TBCE (ENSG00000284770), TBCE (ENSG00000285053).',
+        message:
+          '"TBCE" names 2 genes: TBCE (ENSG00000284770, UniProt Q15813), TBCE (ENSG00000285053, UniProt Q15813). HPA does not tell these records apart.',
         data: {
           reason: 'gene_ambiguous',
           input: 'TBCE',
@@ -392,11 +406,13 @@ describe('the one gene a tool needs', () => {
             {
               symbol: 'TBCE',
               ensembl_id: 'ENSG00000284770',
+              uniprot: ['Q15813'],
               description: 'Tubulin folding cofactor E',
             },
             {
               symbol: 'TBCE',
               ensembl_id: 'ENSG00000285053',
+              uniprot: ['Q15813'],
               description: 'Tubulin folding cofactor E',
             },
           ],
@@ -426,6 +442,231 @@ describe('the one gene a tool needs', () => {
         data: { reason: 'gene_not_found', input: 'XIST', nearest: [] },
       }),
     );
+  });
+
+  it('never splits comma or semicolon lists into genes', () => {
+    for (const multi of ['EGFR, KRAS', 'EGFR; KRAS']) {
+      expect(catchError(() => requireGene(snapshot, multi))).toMatchObject({
+        data: { reason: 'gene_not_found', input: multi },
+      });
+    }
+  });
+
+  it('includes UniProt accessions on gene_ambiguous and notes indistinguishable records without claiming multi-ID calls', () => {
+    expect(catchError(() => requireGene(snapshot, 'MATR3'))).toMatchObject({
+      message:
+        '"MATR3" names 2 genes: MATR3 (ENSG00000015479, UniProt P43243), MATR3 (ENSG00000280987).',
+      data: {
+        reason: 'gene_ambiguous',
+        input: 'MATR3',
+        matched_by: 'symbol',
+        matches: [
+          {
+            symbol: 'MATR3',
+            ensembl_id: 'ENSG00000015479',
+            uniprot: ['P43243'],
+            description: 'Matrin 3',
+          },
+          {
+            symbol: 'MATR3',
+            ensembl_id: 'ENSG00000280987',
+            uniprot: [],
+            description: 'Matrin 3',
+          },
+        ],
+      },
+    });
+
+    const polr = catchError(() => requireGene(snapshot, 'POLR2J3'));
+    expect(polr).toMatchObject({
+      message:
+        '"POLR2J3" names 2 genes: POLR2J3 (ENSG00000168255), POLR2J3 (ENSG00000285437). HPA does not tell these records apart.',
+      data: {
+        reason: 'gene_ambiguous',
+        matches: [
+          { symbol: 'POLR2J3', ensembl_id: 'ENSG00000168255', uniprot: [] },
+          { symbol: 'POLR2J3', ensembl_id: 'ENSG00000285437', uniprot: [] },
+        ],
+      },
+    });
+    expect(polr.message).not.toContain('in one call');
+    expect(polr.message).not.toContain('both');
+  });
+});
+
+describe('comma-aware gene list splitting (#12)', () => {
+  it('splits comma-separated entries while preserving comma-containing descriptions', () => {
+    expect(resolve('EGFR, KRAS')).toEqual({
+      genes: [
+        ['EGFR ENSG00000146648', 'EGFR'],
+        ['KRAS ENSG00000133703', 'KRAS'],
+      ],
+      candidates: [],
+      notFound: [],
+    });
+    expect(resolve('Mucin 16, cell surface associated')).toEqual(
+      only('MUC16 ENSG00000181143', 'Mucin 16, cell surface associated'),
+    );
+    expect(resolve('Nuclear pore complex interacting protein family, member A9')).toEqual(
+      several(
+        'Nuclear pore complex interacting protein family, member A9',
+        'description',
+        'NPIPA9 ENSG00000183889',
+        'NPIPA9 ENSG00000233024',
+      ),
+    );
+  });
+
+  it('splits folded-concatenation pairs instead of matching non-comma symbols, synonyms, or descriptions', () => {
+    expect(resolve('NME1, NME2').genes.map(([g]) => g)).toEqual([
+      'NME1 ENSG00000239672',
+      'NME2 ENSG00000243678',
+    ]);
+    expect(resolve('TNF, AR').genes.map(([g]) => g)).toEqual([
+      'TNF ENSG00000232810',
+      'AR ENSG00000169083',
+    ]);
+    expect(resolve('MET, AXIN1').genes.map(([g]) => g)).toEqual([
+      'MET ENSG00000105976',
+      'AXIN1 ENSG00000103126',
+    ]);
+  });
+
+  it('keeps single-part trailing commas unsplit, reports partial misses, and deduplicates split parts', () => {
+    expect(resolve('TP53,')).toEqual(only(TP53, 'TP53,'));
+    expect(resolve('EGFR, XIST')).toEqual({
+      genes: [['EGFR ENSG00000146648', 'EGFR']],
+      candidates: [],
+      notFound: [{ input: 'XIST', nearest: [] }],
+    });
+    expect(resolve('EGFR, KRAS', 'EGFR')).toEqual({
+      genes: [
+        ['EGFR ENSG00000146648', 'EGFR'],
+        ['KRAS ENSG00000133703', 'KRAS'],
+      ],
+      candidates: [],
+      notFound: [],
+    });
+  });
+
+  it('preserves all 1,126 comma-containing descriptions in the bundled snapshot', () => {
+    const commaGenes = [...snapshot.genes.values()].filter((g) => g.description.includes(','));
+    expect(commaGenes).toHaveLength(1126);
+    let uniqueMatches = 0;
+    let candidateMatches = 0;
+    for (const g of commaGenes) {
+      const res = resolveGenes(snapshot, [g.description]);
+      if (res.genes.length === 1 && res.genes[0]?.gene.ensemblId === g.ensemblId) {
+        uniqueMatches += 1;
+      } else if (
+        res.candidates.length === 1 &&
+        res.candidates[0]?.matches.some((m) => m.ensemblId === g.ensemblId)
+      ) {
+        candidateMatches += 1;
+      } else {
+        throw new Error(`Comma description failed to resolve: ${g.symbol} (${g.description})`);
+      }
+    }
+    expect(uniqueMatches).toBe(1124);
+    expect(candidateMatches).toBe(2);
+  });
+
+  it('enforces max after comma splitting and deduplication with InvalidParams', () => {
+    const ids = [...snapshot.genes.keys()].slice(0, 1002);
+    const pairs = Array.from({ length: 501 }, (_, i) => `${ids[i * 2]}, ${ids[i * 2 + 1]}`);
+    const failure = catchError(() => resolveGenes(snapshot, pairs, { max: 1000 }));
+    expect(failure).toMatchObject({ code: JsonRpcErrorCode.InvalidParams });
+
+    // Exactly 1,000 deduplicated names (500 pairs + duplicates) succeeds.
+    const within = [...pairs.slice(0, 500), ids[0]!, `${ids[0]}, ${ids[1]}`];
+    expect(resolveGenes(snapshot, within, { max: 1000 }).genes).toHaveLength(1000);
+  });
+
+  it('respects split: false', () => {
+    expect(resolveGenes(snapshot, ['EGFR, KRAS'], { split: false })).toEqual({
+      genes: [],
+      candidates: [],
+      notFound: [{ input: 'EGFR, KRAS', nearest: [] }],
+    });
+  });
+});
+
+describe('multi-Ensembl notices (#17)', () => {
+  it('keeps the standard candidate notice for the 6 symbols distinguished by UniProt', () => {
+    for (const [symbol, count] of [
+      ['MATR3', 2],
+      ['PRODH', 2],
+      ['MKKS', 3],
+      ['HERC3', 2],
+      ['TMSB15B', 2],
+      ['PINX1', 2],
+    ] as const) {
+      const res = resolveGenes(snapshot, [symbol]);
+      expect(res.candidates).toHaveLength(1);
+      const withAcc = res.candidates[0]?.matches.filter((m) => m.uniprot.length > 0) ?? [];
+      const withoutAcc = res.candidates[0]?.matches.filter((m) => m.uniprot.length === 0) ?? [];
+      expect(withAcc).toHaveLength(1);
+      expect(withoutAcc).toHaveLength(count - 1);
+      expect(describeUnresolved(res)).toEqual([
+        `"${symbol}" names ${count} genes; pass one of the Ensembl IDs in candidates.`,
+      ]);
+    }
+  });
+
+  it('notes indistinguishable records for POLR2J3, NPIPA9, NOX5, and TBCE regardless of matchedBy', () => {
+    for (const input of [
+      'POLR2J3',
+      'NPIPA9',
+      'Nuclear pore complex interacting protein family, member A9',
+      'NOX5',
+      'Q96PH1',
+      'TBCE',
+      'Q15813',
+      'Tubulin folding cofactor E',
+    ]) {
+      const res = resolveGenes(snapshot, [input]);
+      expect(res.candidates).toHaveLength(1);
+      expect(describeUnresolved(res)).toEqual([
+        `"${input}" names 2 records that HPA does not tell apart; pass both Ensembl IDs in candidates in one call.`,
+      ]);
+    }
+  });
+
+  it('handles >2 indistinguishable records and mixed batches without contradiction', () => {
+    const identical = {
+      symbol: 'DUP3',
+      description: 'Duplicate gene',
+      uniprot: [],
+      synonyms: [],
+      antibodies: [],
+    };
+    expect(
+      describeUnresolved({
+        candidates: [
+          {
+            input: 'DUP3',
+            matchedBy: 'symbol',
+            matches: [
+              { ...identical, ensemblId: 'ENSG00000000001' },
+              { ...identical, ensemblId: 'ENSG00000000002' },
+              { ...identical, ensemblId: 'ENSG00000000003' },
+            ],
+          },
+        ],
+        notFound: [],
+      }),
+    ).toEqual([
+      '"DUP3" names 3 records that HPA does not tell apart; pass all 3 Ensembl IDs in candidates in one call.',
+    ]);
+
+    expect(describeUnresolved(resolveGenes(snapshot, ['p21', 'TBCE']))).toEqual([
+      '"p21" names 3 genes; pass one of the Ensembl IDs in candidates.',
+      '"TBCE" names 2 records that HPA does not tell apart; pass both Ensembl IDs in candidates in one call.',
+    ]);
+
+    expect(describeUnresolved(resolveGenes(snapshot, ['TBCE', 'NOX5']))).toEqual([
+      '"TBCE" and "NOX5" each name 2 records that HPA does not tell apart; pass both Ensembl IDs in candidates for each in one call.',
+    ]);
   });
 });
 

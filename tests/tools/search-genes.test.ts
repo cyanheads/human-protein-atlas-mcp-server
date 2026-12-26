@@ -1817,3 +1817,79 @@ describe('hpa_search_genes with bundled dependent advanced_query options on a ne
     );
   });
 });
+
+describe('hpa_search_genes comma-aware gene lists (#12) and candidate UniProt (#17)', () => {
+  const bench = useSearch();
+  const MUC16 = 'ENSG00000181143';
+  const EGFR = 'ENSG00000146648';
+  const KRAS = 'ENSG00000133703';
+
+  it('resolves array comma lists, lone comma descriptions, mixed delimiters, and rejects >1,000 post-split names', async () => {
+    const rows = copiesOf('ALB', [EGFR, KRAS, MUC16]);
+    bench.atlas.on(SEARCH_URL, finding({}, rows));
+
+    const fromArray = await bench.call({ genes: ['EGFR, KRAS'] });
+    expect(symbolsOf(fromArray)).toEqual(['EGFR', 'KRAS']);
+    expectSameSurfaces(fromArray);
+
+    const loneDesc = await bench.call({ genes: 'Mucin 16, cell surface associated' as never });
+    expect(symbolsOf(loneDesc)).toEqual(['MUC16']);
+    expectSameSurfaces(loneDesc);
+
+    const mixed = await bench.call({ genes: ['Mucin 16, cell surface associated; EGFR'] });
+    expect(symbolsOf(mixed)).toEqual(['EGFR', 'MUC16']);
+    expectSameSurfaces(mixed);
+
+    bench.atlas.requests.length = 0;
+    const ids = [...BUNDLED_SNAPSHOT.genes.keys()].slice(0, 1002);
+    const pairs = Array.from({ length: 501 }, (_, i) => `${ids[i * 2]}, ${ids[i * 2 + 1]}`);
+    const failure = await bench.fail({ genes: pairs });
+    expect(failure.code).toBe(JsonRpcErrorCode.InvalidParams);
+    expect(bench.atlas.requests).toEqual([]);
+  });
+
+  it('exposes candidate uniprot, omits empty UniProt columns, and partitions indistinguishable notices', async () => {
+    const matr3 = await bench.call({ genes: ['MATR3'] });
+    expect(matr3.data.candidates).toEqual([
+      {
+        input: 'MATR3',
+        matched_by: 'symbol',
+        matches: [
+          {
+            symbol: 'MATR3',
+            ensembl_id: 'ENSG00000015479',
+            uniprot: ['P43243'],
+            description: 'Matrin 3',
+          },
+          {
+            symbol: 'MATR3',
+            ensembl_id: 'ENSG00000280987',
+            uniprot: [],
+            description: 'Matrin 3',
+          },
+        ],
+      },
+    ]);
+    expect(matr3.text).toContain('| UniProt |');
+    expect(matr3.data.notice).toContain(
+      '"MATR3" names 2 genes; pass one of the Ensembl IDs in candidates.',
+    );
+    expectSameSurfaces(matr3);
+
+    const polr = await bench.call({ genes: ['POLR2J3'] });
+    expect(polr.text).not.toContain('| UniProt |');
+    expect(polr.data.notice).toContain(
+      '"POLR2J3" names 2 records that HPA does not tell apart; pass both Ensembl IDs in candidates in one call.',
+    );
+    expectSameSurfaces(polr);
+
+    const mixed = await bench.call({ genes: ['p21', 'TBCE'] });
+    expect(mixed.data.notice).toContain(
+      '"p21" names 3 genes; pass one of the Ensembl IDs in candidates.',
+    );
+    expect(mixed.data.notice).toContain(
+      '"TBCE" names 2 records that HPA does not tell apart; pass both Ensembl IDs in candidates in one call.',
+    );
+    expectSameSurfaces(mixed);
+  });
+});

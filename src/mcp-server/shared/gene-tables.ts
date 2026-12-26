@@ -27,13 +27,14 @@ export const unresolvedTables = ({ candidates, not_found }: UnresolvedGenes): st
       2,
       'Names that fit several genes',
       table(
-        ['Requested name', 'Matched by', 'Symbol', 'Ensembl ID', 'Description'],
+        ['Requested name', 'Matched by', 'Symbol', 'Ensembl ID', 'UniProt', 'Description'],
         candidates.flatMap(({ input, matched_by, matches }) =>
-          matches.map(({ symbol, ensembl_id, description }) => [
+          matches.map(({ symbol, ensembl_id, uniprot, description }) => [
             input,
             matched_by,
             symbol,
             ensembl_id,
+            uniprot,
             description,
           ]),
         ),

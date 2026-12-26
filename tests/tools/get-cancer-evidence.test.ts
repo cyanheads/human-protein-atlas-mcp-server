@@ -928,6 +928,50 @@ describe('paging by gene and gene caps', () => {
     const tooManyRaw = [...BUNDLED_SNAPSHOT.genes.keys()].slice(0, 1001);
     const failure = await bench.fail({ genes: tooManyRaw });
     expect(failure.code).toBe(JsonRpcErrorCode.InvalidParams);
+
+    const splitIds = [...BUNDLED_SNAPSHOT.genes.keys()].slice(0, 1002);
+    const pairs = Array.from(
+      { length: 501 },
+      (_, i) => `${splitIds[i * 2]}, ${splitIds[i * 2 + 1]}`,
+    );
+    const before = atlas.requests.length;
+    const splitFailure = await bench.fail({ genes: pairs });
+    expect(splitFailure.code).toBe(JsonRpcErrorCode.InvalidParams);
+    expect(atlas.requests).toHaveLength(before);
+  });
+
+  it('splits array comma lists, preserves lone comma descriptions, defers past 20 after splitting, and exposes candidate uniprot', async () => {
+    const MUC16 = 'ENSG00000181143';
+    const ids = pool.slice(0, 22);
+    atlas.answerSearches({ ...CANCER_TABLE, rows: cancerCopies([...ids, MUC16, ALB]) });
+
+    const mixed = await bench.call({
+      genes: ['Mucin 16, cell surface associated; ALB'],
+      cancer: 'pancreatic cancer',
+      evidence: ['survival', 'rna'],
+    });
+    expect(mixed.data.genes.map(({ symbol }) => symbol)).toEqual(['MUC16', 'ALB']);
+    expectSameSurfaces(asShown(mixed));
+
+    const pairs = Array.from({ length: 11 }, (_, i) => `${ids[i * 2]}, ${ids[i * 2 + 1]}`);
+    const capped = await bench.call({
+      genes: pairs,
+      cancer: 'pancreatic cancer',
+      evidence: ['survival', 'rna'],
+    });
+    expect(capped.data.genes).toHaveLength(20);
+    expect(capped.data.deferred).toEqual(ids.slice(20));
+    expectSameSurfaces(asShown(capped));
+
+    const ambig = await bench.call({ genes: ['MATR3', 'TBCE'] });
+    expect(ambig.data.candidates[0]?.matches[0]?.uniprot).toEqual(['P43243']);
+    expect(ambig.data.notice).toContain(
+      '"MATR3" names 2 genes; pass one of the Ensembl IDs in candidates.',
+    );
+    expect(ambig.data.notice).toContain(
+      '"TBCE" names 2 records that HPA does not tell apart; pass both Ensembl IDs in candidates in one call.',
+    );
+    expectSameSurfaces(asShown(ambig));
   });
 });
 
@@ -977,6 +1021,13 @@ describe('with HPA_CLAMP_LIMITS=false', () => {
       });
       expect(String(failure.recovery)).toContain('20');
     }
+    const splitPairs = Array.from({ length: 11 }, (_, i) => `${ids[i * 2]}, ${ids[i * 2 + 1]}`);
+    const splitFailure = await strict.fail({ genes: splitPairs, evidence: ['survival', 'rna'] });
+    expect(splitFailure).toMatchObject({
+      code: JsonRpcErrorCode.ValidationError,
+      reason: 'too_many_genes',
+      data: { requested: 22, cap: 20 },
+    });
     expect(strict.atlas.requests).toEqual([]);
   });
 

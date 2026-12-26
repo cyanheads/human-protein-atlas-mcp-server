@@ -4,6 +4,7 @@
  * @module services/vocabulary/gene-resolver
  */
 
+import { invalidParams } from '@cyanheads/mcp-ts-core/errors';
 import { everyOne, firstOf, oneOf } from '@/utils/word-lists.js';
 import { fold } from './fold.js';
 import { type GeneIndex, geneIndexOf } from './gene-index.js';
@@ -22,12 +23,49 @@ const MAX_MATCHES = 20;
 /** Names of one list that are compared with every symbol, to suggest close ones. */
 const MAX_COMPARED = 100;
 
+export interface ResolveGenesOptions {
+  /** Reject deduplicated names past this ceiling with `InvalidParams` before matching. */
+  readonly max?: number;
+  /** Split comma-separated entries unless the whole entry names a comma-containing description. Default true. */
+  readonly split?: boolean;
+}
+
 /**
  * Finds the genes a list of names means. A name that fits several genes is a
  * candidate: none is chosen.
+ *
+ * @throws {McpError} `InvalidParams` when `options.max` is set and the deduplicated
+ *   input count after comma splitting exceeds it.
  */
-export function resolveGenes(snapshot: Snapshot, inputs: readonly string[]): GeneResolution {
+export function resolveGenes(
+  snapshot: Snapshot,
+  inputs: readonly string[],
+  options?: ResolveGenesOptions,
+): GeneResolution {
   const index = geneIndexOf(snapshot);
+  const split = options?.split ?? true;
+  const max = options?.max;
+  const seen = new Set<string>();
+  for (const entry of inputs) {
+    if (split && entry.includes(',')) {
+      const parts = entry
+        .split(',')
+        .map((part) => part.trim())
+        .filter((part) => part !== '');
+      if (parts.length >= 2 && !isCommaDescription(index, entry)) {
+        for (const part of parts) seen.add(part);
+        continue;
+      }
+    }
+    seen.add(entry);
+  }
+  if (max !== undefined && seen.size > max) {
+    throw invalidParams(
+      `genes: ${seen.size.toLocaleString('en-US')} names were given after splitting, and at most ${max.toLocaleString('en-US')} are accepted per call.`,
+      { requested: seen.size, max },
+    );
+  }
+
   const genes = new Map<
     string,
     { alsoSynonymOf?: readonly string[]; gene: GeneEntry; inputs: string[] }
@@ -36,7 +74,7 @@ export function resolveGenes(snapshot: Snapshot, inputs: readonly string[]): Gen
   const notFound: GeneMiss[] = [];
   let compared = 0;
 
-  for (const input of new Set(inputs)) {
+  for (const input of seen) {
     const match = matchGene(snapshot, index, input);
     const [gene, ...others] = match?.matches ?? [];
     if (!match || !gene) {
@@ -76,7 +114,8 @@ const ISOFORM = /-\d+$/;
  */
 const spellingOf = (name: string): string =>
   name
-    .replace(/^[\s"“”„«»]+|[\s"“”„«»]+$/g, '')
+    .replace(/^[\s,"“”„«»]+/g, '')
+    .replace(/[\s,"“”„«»]+$/g, '')
     .toUpperCase()
     .replace(/[\p{Pd}−\s]+/gu, '-')
     .replace(/[‘’ʼ′]/g, "'");
@@ -178,20 +217,67 @@ const quote = (inputs: readonly { input: string }[], words: Intl.ListFormat): st
     ),
   );
 
+const isCommaDescription = (index: GeneIndex, entry: string): boolean => {
+  const key = fold(entry);
+  if (key === '') return false;
+  return index.descriptions.get(key).some((gene) => gene.description.includes(','));
+};
+
+const sortedAccessions = (uniprot: readonly string[]): string =>
+  [...new Set(uniprot)].sort().join('\0');
+
+/** True when every candidate record carries the same symbol, description, and UniProt accessions. */
+export function areMatchesIndistinguishable(matches: readonly GeneEntry[]): boolean {
+  const [first, ...rest] = matches;
+  if (!first || rest.length === 0) return false;
+  const accessions = sortedAccessions(first.uniprot);
+  return rest.every(
+    (other) =>
+      other.symbol === first.symbol &&
+      other.description === first.description &&
+      sortedAccessions(other.uniprot) === accessions,
+  );
+}
+
 /** A sentence for each kind of input that didn't resolve to one gene. */
 export function describeUnresolved({
   candidates,
   notFound,
 }: Pick<GeneResolution, 'candidates' | 'notFound'>): string[] {
   const sentences: string[] = [];
-  const [first, ...others] = candidates;
+  const distinguishable: GeneCandidate[] = [];
+  const indistinguishable: GeneCandidate[] = [];
+  for (const candidate of candidates) {
+    (areMatchesIndistinguishable(candidate.matches) ? indistinguishable : distinguishable).push(
+      candidate,
+    );
+  }
+  const [first, ...others] = distinguishable;
   if (first) {
-    const names = quote(candidates, everyOne);
+    const names = quote(distinguishable, everyOne);
     sentences.push(
       others.length === 0
         ? `${names} names ${first.matches.length} genes; pass one of the Ensembl IDs in candidates.`
         : `${names} each name several genes; pass one of the Ensembl IDs in candidates for each.`,
     );
+  }
+  const [firstSame, ...otherSame] = indistinguishable;
+  if (firstSame) {
+    const names = quote(indistinguishable, everyOne);
+    if (otherSame.length === 0) {
+      const count = firstSame.matches.length;
+      const ids = count === 2 ? 'both Ensembl IDs' : `all ${count} Ensembl IDs`;
+      sentences.push(
+        `${names} names ${count} records that HPA does not tell apart; pass ${ids} in candidates in one call.`,
+      );
+    } else {
+      const allPairs = indistinguishable.every(({ matches }) => matches.length === 2);
+      sentences.push(
+        allPairs
+          ? `${names} each name 2 records that HPA does not tell apart; pass both Ensembl IDs in candidates for each in one call.`
+          : `${names} each name several records that HPA does not tell apart; pass all Ensembl IDs in candidates for each in one call.`,
+      );
+    }
   }
   const shared = notFound.filter(({ sharedBy }) => sharedBy !== undefined);
   if (shared.length > 0) sentences.push(describeShared(shared));

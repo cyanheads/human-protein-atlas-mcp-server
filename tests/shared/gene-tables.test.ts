@@ -27,7 +27,10 @@ describe('genes in a table', () => {
         {
           input: 'matr3',
           matched_by: 'symbol',
-          matches: [one, other].map((gene) => ({ ...gene, description: 'Matrin 3' })),
+          matches: [
+            { ...one, uniprot: ['P43243'], description: 'Matrin 3' },
+            { ...other, uniprot: [], description: 'Matrin 3' },
+          ],
         },
       ],
       not_found: [{ input: 'ALBB', nearest: ['ALB', 'ALPP'] }],
@@ -36,10 +39,10 @@ describe('genes in a table', () => {
       [
         '## Names that fit several genes',
         '',
-        '| Requested name | Matched by | Symbol | Ensembl ID | Description |',
-        '| :-- | :-- | :-- | :-- | :-- |',
-        '| matr3 | symbol | MATR3 | ENSG00000015479 | Matrin 3 |',
-        '| matr3 | symbol | MATR3 | ENSG00000280987 | Matrin 3 |',
+        '| Requested name | Matched by | Symbol | Ensembl ID | UniProt | Description |',
+        '| :-- | :-- | :-- | :-- | :-- | :-- |',
+        '| matr3 | symbol | MATR3 | ENSG00000015479 | P43243 | Matrin 3 |',
+        '| matr3 | symbol | MATR3 | ENSG00000280987 |  | Matrin 3 |',
         '',
         '## Names without a gene',
         '',
@@ -48,6 +51,17 @@ describe('genes in a table', () => {
         '| ALBB | ALB; ALPP |',
       ].join('\n'),
     );
+    const noUniprot = unresolvedTables({
+      candidates: [
+        {
+          input: 'polr2j3',
+          matched_by: 'symbol',
+          matches: [one, other].map((gene) => ({ ...gene, uniprot: [], description: 'Matrin 3' })),
+        },
+      ],
+      not_found: [],
+    });
+    expect(noUniprot).not.toContain('| UniProt |');
     expect(unresolvedTables({ candidates: [], not_found: [] })).toBe('');
   });
 });

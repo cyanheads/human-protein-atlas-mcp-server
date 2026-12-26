@@ -158,7 +158,7 @@ export const getCancerEvidenceTool = tool(TOOL_NAME, {
     withRelease(ctx, async (scope) => {
       const { notices, release, snapshot } = scope;
       const plan = planEvidence(input.evidence, input.cancer);
-      const asked = resolveGenes(snapshot, input.genes);
+      const asked = resolveGenes(snapshot, input.genes, { max: MAX_GENE_INPUT });
       const { read: capped, deferred: capDeferred } = applyGeneCap(
         scope,
         TOOL_NAME,

@@ -301,7 +301,7 @@ export const searchGenesTool = tool(TOOL_NAME, {
       const { offset } = input;
       const limit = applyLimit(scope, TOOL_NAME, input.limit, DEFAULT_LIMIT, MAX_LIMIT);
 
-      const asked = resolveGenes(snapshot, input.genes ?? []);
+      const asked = resolveGenes(snapshot, input.genes ?? [], { max: MAX_GENE_INPUT });
       const search = planSearch(snapshot, {
         query: input.query,
         geneIds: input.genes && asked.genes.map(({ gene }) => gene.ensemblId),
