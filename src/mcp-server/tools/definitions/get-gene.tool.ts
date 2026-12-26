@@ -8,9 +8,21 @@ import { tool, z } from '@cyanheads/mcp-ts-core';
 import { JsonRpcErrorCode } from '@cyanheads/mcp-ts-core/errors';
 import type { CreditKey } from '@/mcp-server/shared/credits.js';
 import { baseEnrichment, baseTrailer, finishAnswer } from '@/mcp-server/shared/enrichment.js';
-import { applyGeneCap, MAX_GENE_INPUT } from '@/mcp-server/shared/limits.js';
+import {
+  applyGeneCap,
+  applyLimit,
+  limitInput,
+  MAX_GENE_INPUT,
+  noteOffsetPastEnd,
+  offsetInput,
+} from '@/mcp-server/shared/limits.js';
 import { geneListInput, optionalChoiceList, unresolvedGenes } from '@/mcp-server/shared/schemas.js';
-import { describeDeferred, describeMissing } from '@/mcp-server/tools/gene/gene-notices.js';
+import {
+  describeDeferred,
+  describeIgnoredPartnerPaging,
+  describeMissing,
+  describeTruncatedPartners,
+} from '@/mcp-server/tools/gene/gene-notices.js';
 import {
   GENE_SECTIONS,
   type GeneProfile,
@@ -33,6 +45,8 @@ import { withRelease } from '@/services/vocabulary/release.js';
 
 const TOOL_NAME = 'hpa_get_gene';
 const MAX_GENES = 20;
+const DEFAULT_PARTNER_LIMIT = 25;
+const MAX_PARTNER_LIMIT = 1000;
 
 export const getGeneTool = tool(TOOL_NAME, {
   title: 'Get gene',
@@ -46,7 +60,14 @@ export const getGeneTool = tool(TOOL_NAME, {
     ),
     sections: optionalChoiceList(
       GENE_SECTIONS,
-      "More to read for each gene. staining and subcellular: HPA's summaries and what they rest on. antibodies: each one's validation, stained cell lines, and other targets. isoforms: transcripts with their tissue class. orthologs: counterparts in other species. interactions: protein partners. The first five genes get sections; the rest are listed in deferred.",
+      "More to read for each gene. staining and subcellular: HPA's summaries and what they rest on. antibodies: each one's validation, stained cell lines, and other targets. isoforms: transcripts with their tissue class. orthologs: counterparts in other species. interactions: protein partners (default 25 per gene; page with partner_limit and partner_offset). The first five genes get sections; the rest are listed in deferred.",
+    ),
+    partner_limit: limitInput(
+      DEFAULT_PARTNER_LIMIT,
+      'Consensus interaction partners per gene when sections includes interactions, most datasets first then by symbol. Default 25; a larger value returns at most 1,000 and says so.',
+    ),
+    partner_offset: offsetInput(
+      'Consensus interaction partners to skip per gene when sections includes interactions. Pass interactions.next_offset from the last response, with every other input unchanged.',
     ),
   }),
   output: geneOutput,
@@ -58,6 +79,14 @@ export const getGeneTool = tool(TOOL_NAME, {
       code: JsonRpcErrorCode.ValidationError,
       when: 'More than 20 resolved genes were given and clamping is off.',
       recovery: 'Split genes into batches of at most 20 per call and repeat.',
+      thrownBy: 'service',
+    },
+    {
+      reason: 'limit_too_large',
+      code: JsonRpcErrorCode.ValidationError,
+      when: 'partner_limit is over 1,000 and clamping is off.',
+      recovery:
+        'Repeat the call with partner_limit at or below 1,000, then continue with partner_offset.',
       thrownBy: 'service',
     },
     {
@@ -101,13 +130,28 @@ export const getGeneTool = tool(TOOL_NAME, {
     withRelease(ctx, async (scope) => {
       const { notices, snapshot } = scope;
       const sections = input.sections ?? [];
-      const asked = resolveGenes(snapshot, input.genes);
+      const wantsInteractions = sections.includes('interactions');
+      const partnerOffset = input.partner_offset;
+      const asked = resolveGenes(snapshot, input.genes, { max: MAX_GENE_INPUT });
       const { read: capped, deferred: unreadDeferred } = applyGeneCap(
         scope,
         TOOL_NAME,
         asked.genes,
         MAX_GENES,
       );
+      const partnerLimit = wantsInteractions
+        ? applyLimit(
+            scope,
+            TOOL_NAME,
+            input.partner_limit,
+            DEFAULT_PARTNER_LIMIT,
+            MAX_PARTNER_LIMIT,
+            'partners per gene',
+            true,
+            'partner_limit',
+            'partner_offset',
+          )
+        : DEFAULT_PARTNER_LIMIT;
       const entries = capped.map(({ gene }) => gene);
       const detailed = sections.length > 0 ? entries.slice(0, MAX_GENES_WITH_SECTIONS) : [];
 
@@ -142,7 +186,10 @@ export const getGeneTool = tool(TOOL_NAME, {
             ...describeProfile(scope, resolved, row),
             ...(record && describeRecord(snapshot, gene, record, recordSections)),
             ...(hasPartners && {
-              interactions: describePartners(snapshot, partners.partners(gene.ensemblId)),
+              interactions: describePartners(snapshot, partners.partners(gene.ensemblId), {
+                limit: partnerLimit,
+                offset: partnerOffset,
+              }),
             }),
           },
         ];
@@ -152,7 +199,18 @@ export const getGeneTool = tool(TOOL_NAME, {
         ...describeUnresolved(resolution),
         ...describeDeferred(sectionDeferred.length, unreadDeferred.length, MAX_GENES),
         ...describeMissing(failures, entries),
+        ...(wantsInteractions
+          ? describeTruncatedPartners(genes)
+          : describeIgnoredPartnerPaging(
+              input.partner_limit,
+              DEFAULT_PARTNER_LIMIT,
+              partnerOffset,
+            )),
       );
+      if (wantsInteractions) {
+        const longest = Math.max(0, ...genes.map((gene) => gene.interactions?.total ?? 0));
+        noteOffsetPastEnd(scope, partnerOffset, longest, 'partner_offset');
+      }
       finishAnswer(scope, creditsFor(genes));
       return {
         genes,

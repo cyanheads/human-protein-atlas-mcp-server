@@ -83,8 +83,8 @@ const renderGene = (gene: GeneProfile, label: string): string =>
       3,
       'Expression clusters',
       table(
-        ['Resource', 'Cluster'],
-        gene.clusters.map(({ cluster, resource }) => [resource, cluster]),
+        ['Resource', 'Cluster', 'Search'],
+        gene.clusters.map(({ cluster, resource, search }) => [resource, cluster, search]),
       ),
     ),
     renderStaining(gene.staining),
@@ -202,7 +202,10 @@ const renderInteractions = (interactions: GeneProfile['interactions']) =>
   interactions &&
   section(
     'Consensus partners',
-    facts(['Partners in the consensus set', interactions.total]),
+    facts(
+      ['Partners in the consensus set', interactions.total],
+      ['Next offset', interactions.next_offset],
+    ),
     table(
       ['Symbol', 'Ensembl ID', 'Datasets'],
       interactions.partners.map(({ datasets, ensembl_id, symbol }) => [

@@ -96,6 +96,53 @@ describe('a limit', () => {
     expect(limits.applyLimit(scope, 'hpa_get_cancer_evidence', 50, 5, 20, 'genes', false)).toBe(20);
     expect(scope.notices).toEqual(['limit was 50; this tool returns at most 20 genes per call.']);
   });
+
+  it('names a custom limit and offset field in notices and limit_too_large', async () => {
+    const scope = createScope();
+    expect(
+      limits.applyLimit(
+        scope,
+        'hpa_get_gene',
+        1500,
+        25,
+        1000,
+        'partners per gene',
+        true,
+        'partner_limit',
+        'partner_offset',
+      ),
+    ).toBe(1000);
+    expect(scope.notices).toEqual([
+      'partner_limit was 1,500; this tool returns at most 1,000 partners per gene per call. If the answer has a next_offset, pass it as partner_offset to continue.',
+    ]);
+    expect(logged(scope)).toEqual(['info']);
+
+    await load('false');
+    const strictScope = createScope();
+    let error: unknown;
+    try {
+      limits.applyLimit(
+        strictScope,
+        'hpa_get_gene',
+        1500,
+        25,
+        1000,
+        'partners per gene',
+        true,
+        'partner_limit',
+        'partner_offset',
+      );
+    } catch (thrown) {
+      error = thrown;
+    }
+    if (!(error instanceof McpError)) throw new Error('Not refused.', { cause: error });
+    expect(error.code).toBe(JsonRpcErrorCode.ValidationError);
+    expect(error.message).toBe(
+      'partner_limit was 1,500, and this tool returns at most 1,000 partners per gene per call.',
+    );
+    expect(error.data).toEqual({ reason: 'limit_too_large', requested: 1500, cap: 1000 });
+    expect(strictScope.notices).toEqual([]);
+  });
 });
 
 describe('a gene list cap', () => {
@@ -183,6 +230,15 @@ describe('an offset past the end', () => {
     const scope = createScope();
     limits.noteOffsetPastEnd(scope, offset, total);
     expect(scope.notices).toEqual(notices);
+  });
+
+  it('names a custom offset field when given', () => {
+    const scope = createScope();
+    limits.noteOffsetPastEnd(scope, 250, 242, 'partner_offset');
+    expect(scope.notices).toEqual(['partner_offset 250 is past the end: the total is 242.']);
+    const empty = createScope();
+    limits.noteOffsetPastEnd(empty, 25, 0, 'partner_offset');
+    expect(empty.notices).toEqual([]);
   });
 });
 

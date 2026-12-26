@@ -17,7 +17,12 @@ import {
   SOURCES,
   STAINING_RELIABILITY_COLUMN,
 } from '@/services/vocabulary/sources.js';
-import type { ColumnId, RequestScope, ResolvedGene } from '@/services/vocabulary/types.js';
+import type {
+  ColumnId,
+  RequestScope,
+  ResolvedGene,
+  Snapshot,
+} from '@/services/vocabulary/types.js';
 import { given } from '@/utils/given.js';
 import { CLUSTER_RESOURCES, type ClusterResource, type GeneProfile } from './gene-output.js';
 
@@ -43,6 +48,16 @@ const CLUSTER_COLUMN: Readonly<Record<ClusterResource, ColumnId>> = {
   blood: 'ecblood',
   cell_line: 'eccellline',
 };
+
+const CLUSTER_FIELD: Readonly<Record<ClusterResource, string>> = {
+  tissue: 'expressionclustertissue',
+  brain: 'expressionclusterbrain',
+  single_cell: 'expressionclustersinglecell',
+  blood: 'expressionclusterblood',
+  cell_line: 'expressionclustercellline',
+};
+
+const CLUSTER_TEXT = /^Cluster (\d+): (.+)$/;
 
 /** A source with classes among neurons alone has two lists. */
 const CLASS_LISTS: readonly ClassList[] = CLASS_SOURCES.flatMap((source) => [
@@ -123,12 +138,31 @@ export function describeProfile(
     antibody_ids: [...gene.antibodies],
     clusters: CLUSTER_RESOURCES.flatMap((resource) => {
       const cluster = textOf(row.get(CLUSTER_COLUMN[resource]));
-      return cluster === undefined ? [] : { resource, cluster };
+      if (cluster === undefined) return [];
+      return {
+        resource,
+        cluster,
+        ...given({ search: clusterSearch(snapshot, resource, cluster) }),
+      };
     }),
     classes: CLASS_LISTS.flatMap((classList) => describeClass(row, classList)),
     ...given({ partner_count: numberOf(row.get(COLUMN.partners)) }),
     page_url: genePageUrl(release, gene),
   };
+}
+
+function clusterSearch(
+  snapshot: Snapshot,
+  resource: ClusterResource,
+  cluster: string,
+): string | undefined {
+  const match = CLUSTER_TEXT.exec(cluster);
+  if (!match) return;
+  const field = CLUSTER_FIELD[resource];
+  const value = `${match[1]}:${match[2]}`;
+  return snapshot.fields.get(field)?.slots[0]?.values?.includes(value)
+    ? `${field}:${value}`
+    : undefined;
 }
 
 function describeClass(

@@ -7,11 +7,53 @@ import { describeGeneCapDeferred } from '@/mcp-server/shared/limits.js';
 import { whenToAskAgain } from '@/mcp-server/shared/settle-parts.js';
 import type { GeneEntry } from '@/services/vocabulary/types.js';
 import { everyOne } from '@/utils/word-lists.js';
-import type { SectionFailure } from './gene-output.js';
+import type { GeneProfile, SectionFailure } from './gene-output.js';
 import { MAX_GENES_WITH_SECTIONS } from './read-genes.js';
 
 /** Asking again gives the same. */
 const LASTING: ReadonlySet<string> = new Set(['gene_not_found', 'upstream_changed']);
+
+const format = (count: number) => count.toLocaleString('en-US');
+
+export function describeIgnoredPartnerPaging(
+  partnerLimit: number,
+  defaultPartnerLimit: number,
+  partnerOffset: number,
+): string[] {
+  const names = [
+    ...(partnerLimit !== defaultPartnerLimit ? ['partner_limit'] : []),
+    ...(partnerOffset > 0 ? ['partner_offset'] : []),
+  ];
+  if (names.length === 0) return [];
+  return names.length === 1
+    ? [`${names[0]} needs interactions in sections, so it was not applied.`]
+    : [`${names.join(' and ')} need interactions in sections, so they were not applied.`];
+}
+
+/** Names each gene whose consensus partners were cut, with its total, next offset, and search clause. */
+export function describeTruncatedPartners(genes: readonly GeneProfile[]): string[] {
+  const cut = genes.flatMap((gene) =>
+    gene.interactions?.next_offset !== undefined
+      ? [{ gene, total: gene.interactions.total, next: gene.interactions.next_offset }]
+      : [],
+  );
+  const [first] = cut;
+  if (!first) return [];
+  if (cut.length === 1) {
+    return [
+      `More consensus partners remain for ${first.gene.symbol} (${format(first.total)} total). Pass partner_offset ${first.next} to continue, or pass interaction:${first.gene.ensembl_id} as advanced_query to hpa_search_genes.`,
+    ];
+  }
+  const listed = everyOne.format(
+    cut.map(
+      ({ gene, total }) =>
+        `${gene.symbol} (${format(total)} total, interaction:${gene.ensembl_id})`,
+    ),
+  );
+  return [
+    `More consensus partners remain for ${listed}. Pass partner_offset ${first.next} to continue, or pass an interaction clause above as advanced_query to hpa_search_genes.`,
+  ];
+}
 
 export function describeDeferred(
   sectionDeferredCount: number,

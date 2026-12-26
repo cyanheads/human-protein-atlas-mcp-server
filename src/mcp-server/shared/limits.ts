@@ -67,6 +67,8 @@ export const numberInput = <T extends z.ZodType>(schema: T) => z.preprocess(read
  * @param counted What a limit counts, when it isn't the rows of the whole answer,
  *   such as `names for each gene and source`.
  * @param hasOffset Whether the tool pages with `next_offset`. Defaults to true.
+ * @param field Input parameter name in notices and `limit_too_large`. Defaults to `'limit'`.
+ * @param offsetField Input parameter name to pass `next_offset` into when it isn't `'offset'`.
  * @throws {McpError} `limit_too_large` when clamping is off.
  */
 export function applyLimit(
@@ -77,21 +79,24 @@ export function applyLimit(
   cap: number,
   counted?: string,
   hasOffset = true,
+  field = 'limit',
+  offsetField?: string,
 ): number {
   if (requested <= cap) return requested;
   if (requested === fallback) return cap;
   const most = counted ? `${format(cap)} ${counted}` : format(cap);
   if (!getServerConfig().clampLimits) {
     throw validationError(
-      `limit was ${format(requested)}, and this tool returns at most ${most} per call.`,
+      `${field} was ${format(requested)}, and this tool returns at most ${most} per call.`,
       { reason: 'limit_too_large', requested, cap },
     );
   }
   scope.ctx.log.info('Lowered a limit to the cap.', { tool, requested, cap });
   clampedLimits.add(1, { tool });
-  const tail = hasOffset ? ' If the answer has a next_offset, pass it to continue.' : '';
+  const asOffset = offsetField ? ` as ${offsetField}` : '';
+  const tail = hasOffset ? ` If the answer has a next_offset, pass it${asOffset} to continue.` : '';
   scope.notices.push(
-    `limit was ${format(requested)}; this tool returns at most ${most} per call.${tail}`,
+    `${field} was ${format(requested)}; this tool returns at most ${most} per call.${tail}`,
   );
   return cap;
 }
@@ -136,8 +141,15 @@ export const nextOffset = (offset: number, returned: number, total: number): num
   returned > 0 && offset + returned < total ? offset + returned : undefined;
 
 /** Says how many rows there are when `offset` is past the last one. */
-export function noteOffsetPastEnd(scope: RequestScope, offset: number, total: number): void {
+export function noteOffsetPastEnd(
+  scope: RequestScope,
+  offset: number,
+  total: number,
+  field = 'offset',
+): void {
   if (offset > 0 && offset >= total && total > 0) {
-    scope.notices.push(`offset ${format(offset)} is past the end: the total is ${format(total)}.`);
+    scope.notices.push(
+      `${field} ${format(offset)} is past the end: the total is ${format(total)}.`,
+    );
   }
 }

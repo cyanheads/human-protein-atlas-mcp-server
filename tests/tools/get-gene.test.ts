@@ -6,8 +6,11 @@
 
 import { JsonRpcErrorCode } from '@cyanheads/mcp-ts-core/errors';
 import { describe, expect, it } from 'vitest';
+import { describeProfile } from '@/mcp-server/tools/gene/gene-profile.js';
 import { describePartners, describeRecord } from '@/mcp-server/tools/gene/gene-sections.js';
 import { parseGeneRecord } from '@/services/atlas/record-parser.js';
+import type { SearchRow } from '@/services/atlas/types.js';
+import { parseAdvancedQuery } from '@/services/vocabulary/advanced-query.js';
 import { ATLAS_TABLE, atlasRow, copiesOf } from '../helpers/atlas-rows.js';
 import { BUNDLED_SNAPSHOT } from '../helpers/bundled-snapshot.js';
 import { settle, until } from '../helpers/clock.js';
@@ -78,13 +81,27 @@ describe('a profile', () => {
           staining_reliability: 'Enhanced',
           antibody_ids: ['HPA065953', 'HPA076165'],
           clusters: [
-            { resource: 'tissue', cluster: 'Cluster 8: Pancreas - Proteolysis' },
-            { resource: 'brain', cluster: 'Cluster 37: Neurons - Mixed function' },
+            {
+              resource: 'tissue',
+              cluster: 'Cluster 8: Pancreas - Proteolysis',
+              search: 'expressionclustertissue:8:Pancreas - Proteolysis',
+            },
+            {
+              resource: 'brain',
+              cluster: 'Cluster 37: Neurons - Mixed function',
+              search: 'expressionclusterbrain:37:Neurons - Mixed function',
+            },
             {
               resource: 'single_cell',
               cluster: 'Cluster 34: Pancreatic endocrine cells - Endocrine signaling',
+              search:
+                'expressionclustersinglecell:34:Pancreatic endocrine cells - Endocrine signaling',
             },
-            { resource: 'cell_line', cluster: 'Cluster 65: Non-specific - Unknown function' },
+            {
+              resource: 'cell_line',
+              cluster: 'Cluster 65: Non-specific - Unknown function',
+              search: 'expressionclustercellline:65:Non-specific - Unknown function',
+            },
           ],
           classes: [
             {
@@ -726,13 +743,14 @@ describe('what a section holds', () => {
     expect(antibodies?.map(({ also_targets }) => also_targets)).toEqual([['ALB', CEACAM5], []]);
   });
 
-  it('orders partners by the number of datasets, then by symbol or ID', () => {
-    const { partners, total } = describePartners(TEST_SNAPSHOT, [
+  it('orders partners by the number of datasets, then by symbol or ID, and pages cleanly', () => {
+    const raw = [
       { ensemblId: TP53, datasets: ['intact', 'biogrid'] },
       { ensemblId: 'ENSG00000999999', datasets: ['intact', 'biogrid'] },
       { ensemblId: ALB, datasets: ['intact', 'biogrid'] },
       { ensemblId: SLC30A8, datasets: ['intact', 'biogrid', 'bioplex'] },
-    ]);
+    ] as const;
+    const { partners, total } = describePartners(TEST_SNAPSHOT, raw);
     expect(total).toBe(4);
     expect(partners.map(({ ensembl_id, symbol }) => symbol ?? ensembl_id)).toEqual([
       'SLC30A8',
@@ -741,6 +759,382 @@ describe('what a section holds', () => {
       'TP53',
     ]);
     expect(partners[2]).not.toHaveProperty('symbol');
+
+    const page1 = describePartners(TEST_SNAPSHOT, raw, { limit: 2, offset: 0 });
+    expect(page1).toEqual({
+      partners: partners.slice(0, 2),
+      total: 4,
+      next_offset: 2,
+    });
+    const page2 = describePartners(TEST_SNAPSHOT, raw, { limit: 2, offset: 2 });
+    expect(page2).toEqual({
+      partners: partners.slice(2, 4),
+      total: 4,
+    });
+    expect(page2).not.toHaveProperty('next_offset');
+
+    const pastEnd = describePartners(TEST_SNAPSHOT, raw, { limit: 2, offset: 4 });
+    expect(pastEnd).toEqual({ partners: [], total: 4 });
+    expect(pastEnd).not.toHaveProperty('next_offset');
+  });
+});
+
+// ── Expression cluster searches (#15) ───────────────────────────────────
+
+describe('expression cluster searches', () => {
+  const clusterSpecs = [
+    { resource: 'tissue', column: 'ectissue', field: 'expressionclustertissue' },
+    { resource: 'brain', column: 'ecbrain', field: 'expressionclusterbrain' },
+    { resource: 'single_cell', column: 'ecsinglecell', field: 'expressionclustersinglecell' },
+    { resource: 'blood', column: 'ecblood', field: 'expressionclusterblood' },
+    { resource: 'cell_line', column: 'eccellline', field: 'expressionclustercellline' },
+  ] as const;
+
+  const headerOf = (column: string): string => {
+    const header = BUNDLED_SNAPSHOT.columns.get(column)?.[0];
+    if (!header) throw new Error(`Missing header for ${column}.`);
+    return header;
+  };
+
+  const searchRow = (ensemblId: string, cells: ReadonlyMap<string, string>): SearchRow => ({
+    ensemblId,
+    get: (column) => cells.get(column) ?? null,
+    has: (column) => cells.has(column),
+    read: () => null,
+  });
+
+  it('emits search for all 366 release 26.0 clusters and each passes parseAdvancedQuery', () => {
+    const gene = BUNDLED_SNAPSHOT.genes.get(SLC30A8);
+    if (!gene) throw new Error('Missing SLC30A8 in bundled snapshot.');
+    const resolved = { gene, inputs: ['SLC30A8'] };
+    const scope = { release: BUNDLED_SNAPSHOT.release, snapshot: BUNDLED_SNAPSHOT };
+
+    let totalClusters = 0;
+    const emitted: string[] = [];
+    for (const { column, field, resource } of clusterSpecs) {
+      const values = BUNDLED_SNAPSHOT.fields.get(field)?.slots[0]?.values ?? [];
+      expect(values.length).toBeGreaterThan(0);
+      for (const value of values) {
+        const colon = value.indexOf(':');
+        expect(colon).toBeGreaterThan(0);
+        const clusterText = `Cluster ${value.slice(0, colon)}: ${value.slice(colon + 1)}`;
+        const row = searchRow(SLC30A8, new Map([[column, clusterText]]));
+        const profile = describeProfile(scope, resolved, row);
+        expect(profile.clusters).toEqual([
+          { resource, cluster: clusterText, search: `${field}:${value}` },
+        ]);
+        const search = profile.clusters[0]?.search;
+        if (!search) throw new Error(`Missing search for ${field}:${value}.`);
+        const parsed = parseAdvancedQuery(BUNDLED_SNAPSHOT, search);
+        expect(parsed.unchecked).toEqual([]);
+        expect(parsed.clauses).toHaveLength(1);
+        expect(parsed.clauses[0]?.text).toBe(search);
+        emitted.push(search);
+        totalClusters += 1;
+      }
+    }
+    expect(totalClusters).toBe(366);
+    expect(emitted).toContain('expressionclustercellline:35:RS4;11 - Unknown function');
+  });
+
+  it('renders RS4;11 cluster search with a semicolon across both surfaces', async () => {
+    const row = atlasRow('SLC30A8', {
+      [headerOf('eccellline')]: 'Cluster 35: RS4;11 - Unknown function',
+    });
+    atlas.answerSearches({ ...ATLAS_TABLE, rows: [row] });
+    const answer = await bench.call({ genes: ['SLC30A8'] });
+    expect(only(answer).clusters).toContainEqual({
+      resource: 'cell_line',
+      cluster: 'Cluster 35: RS4;11 - Unknown function',
+      search: 'expressionclustercellline:35:RS4;11 - Unknown function',
+    });
+    expect(answer.text).toContain('| Resource | Cluster | Search |');
+    expectSameSurfaces(answer);
+  });
+
+  it('omits search when the snapshot lacks cluster fields', () => {
+    const gene = TEST_SNAPSHOT.genes.get(SLC30A8);
+    if (!gene) throw new Error('Missing SLC30A8 in test snapshot.');
+    const row = searchRow(
+      SLC30A8,
+      new Map([
+        ['ectissue', 'Cluster 8: Pancreas - Proteolysis'],
+        ['eccellline', 'Cluster 35: RS4;11 - Unknown function'],
+      ]),
+    );
+    const profile = describeProfile(
+      { release: TEST_SNAPSHOT.release, snapshot: TEST_SNAPSHOT },
+      { gene, inputs: ['SLC30A8'] },
+      row,
+    );
+    expect(profile.clusters).toEqual([
+      { resource: 'tissue', cluster: 'Cluster 8: Pancreas - Proteolysis' },
+      { resource: 'cell_line', cluster: 'Cluster 35: RS4;11 - Unknown function' },
+    ]);
+    for (const entry of profile.clusters) expect(entry).not.toHaveProperty('search');
+  });
+
+  it('omits search and drops the Search column when cluster text is unrecognized or unlisted', async () => {
+    const row = atlasRow('SLC30A8', {
+      [headerOf('ectissue')]: 'Group 8: Pancreas - Proteolysis',
+      [headerOf('ecbrain')]: 'Cluster 999: Not in HPA',
+      [headerOf('ecsinglecell')]: null,
+      [headerOf('ecblood')]: null,
+      [headerOf('eccellline')]: null,
+    });
+    atlas.answerSearches({ ...ATLAS_TABLE, rows: [row] });
+    const answer = await bench.call({ genes: ['SLC30A8'] });
+    expect(only(answer).clusters).toEqual([
+      { resource: 'tissue', cluster: 'Group 8: Pancreas - Proteolysis' },
+      { resource: 'brain', cluster: 'Cluster 999: Not in HPA' },
+    ]);
+    expect(answer.text).toContain('| Resource | Cluster |');
+    expect(answer.text).not.toContain('| Search |');
+    expectSameSurfaces(answer);
+  });
+
+  it('keeps Search column when some clusters match and others do not', async () => {
+    const row = atlasRow('SLC30A8', {
+      [headerOf('ectissue')]: 'Cluster 8: Pancreas - Proteolysis',
+      [headerOf('ecbrain')]: 'Cluster 999: Not in HPA',
+      [headerOf('ecsinglecell')]: null,
+      [headerOf('ecblood')]: null,
+      [headerOf('eccellline')]: null,
+    });
+    atlas.answerSearches({ ...ATLAS_TABLE, rows: [row] });
+    const answer = await bench.call({ genes: ['SLC30A8'] });
+    expect(only(answer).clusters).toEqual([
+      {
+        resource: 'tissue',
+        cluster: 'Cluster 8: Pancreas - Proteolysis',
+        search: 'expressionclustertissue:8:Pancreas - Proteolysis',
+      },
+      { resource: 'brain', cluster: 'Cluster 999: Not in HPA' },
+    ]);
+    expect(answer.text).toContain('| Resource | Cluster | Search |');
+    expectSameSurfaces(answer);
+  });
+});
+
+// ── Interaction partner paging (#16) ────────────────────────────────────
+
+describe('interaction partner paging', () => {
+  const pool = [...BUNDLED_SNAPSHOT.genes.keys()].filter(
+    (id) => id !== EGFR && id !== SLC30A8 && id !== ALB && id !== CYP3A4,
+  );
+
+  const partnersTsv = (entries: readonly (readonly [string, string, string])[]): string =>
+    [
+      'ensembl_gene_id_1\tensembl_gene_id_2\tdatasets',
+      ...entries.map(([a, b, datasets]) => `${a}\t${b}\t${datasets}`),
+    ].join('\n') + '\n';
+
+  const buildPartnerEntries = (
+    geneId: string,
+    partnerIds: readonly string[],
+  ): readonly (readonly [string, string, string])[] =>
+    partnerIds.map((partnerId, index) => [
+      geneId,
+      partnerId,
+      index < 5
+        ? 'intact_biogrid_bioplex_opencell'
+        : index < 15
+          ? 'intact_biogrid_bioplex'
+          : 'intact_biogrid',
+    ]);
+
+  it('caps consensus partners at 25 by default, emits the cut notice, and pages in order', async () => {
+    const thirty = pool.slice(0, 30);
+    await bench.readFiles([
+      'interaction_consensus',
+      partnersTsv(buildPartnerEntries(EGFR, thirty)),
+    ]);
+    atlas.answerSearches(ATLAS_TABLE);
+
+    const page1 = await bench.call({ genes: ['EGFR'], sections: ['interactions'] });
+    const gene1 = only(page1);
+    expect(gene1.partner_count).toBe(1540);
+    expect(gene1.interactions?.partners).toHaveLength(25);
+    expect(gene1.interactions?.total).toBe(30);
+    expect(gene1.interactions?.next_offset).toBe(25);
+    expect(page1.data.notice).toBe(
+      `More consensus partners remain for EGFR (30 total). Pass partner_offset 25 to continue, or pass interaction:${EGFR} as advanced_query to hpa_search_genes.`,
+    );
+    expect(page1.text).toContain('**Partners in the consensus set:** 30 · **Next offset:** 25');
+    expectSameSurfaces(page1, EMPTY);
+
+    const page2 = await bench.call({
+      genes: ['EGFR'],
+      sections: ['interactions'],
+      partner_offset: 25,
+    });
+    const gene2 = only(page2);
+    expect(gene2.interactions?.partners).toHaveLength(5);
+    expect(gene2.interactions?.total).toBe(30);
+    expect(gene2.interactions).not.toHaveProperty('next_offset');
+    expect(page2.data.notice).toBeUndefined();
+    expectSameSurfaces(page2, EMPTY);
+
+    // Every partner across both pages matches the full sorted order without duplicates or gaps.
+    const combined = [
+      ...(gene1.interactions?.partners ?? []),
+      ...(gene2.interactions?.partners ?? []),
+    ];
+    expect(combined).toHaveLength(30);
+    expect(new Set(combined.map(({ ensembl_id }) => ensembl_id)).size).toBe(30);
+    expect(combined.slice(0, 5).every(({ datasets }) => datasets.length === 4)).toBe(true);
+    expect(combined.slice(5, 15).every(({ datasets }) => datasets.length === 3)).toBe(true);
+    expect(combined.slice(15).every(({ datasets }) => datasets.length === 2)).toBe(true);
+  });
+
+  it('pages multiple genes together: shorter genes end while longer genes continue, and names past-end offset', async () => {
+    const thirty = pool.slice(0, 30);
+    const two = pool.slice(30, 32);
+    await bench.readFiles([
+      'interaction_consensus',
+      partnersTsv([...buildPartnerEntries(EGFR, thirty), ...buildPartnerEntries(SLC30A8, two)]),
+    ]);
+    atlas.answerSearches(ATLAS_TABLE);
+
+    // Page 1 (limit 10): SLC30A8 finishes (2), EGFR continues (10 of 30), ALB has 0.
+    const page1 = await bench.call({
+      genes: ['SLC30A8', 'EGFR', 'ALB'],
+      sections: ['interactions'],
+      partner_limit: 10,
+    });
+    const [slc1, egfr1, alb1] = page1.data.genes;
+    expect(slc1?.interactions?.partners).toHaveLength(2);
+    expect(slc1?.interactions?.total).toBe(2);
+    expect(slc1?.interactions).not.toHaveProperty('next_offset');
+    expect(egfr1?.interactions?.partners).toHaveLength(10);
+    expect(egfr1?.interactions?.total).toBe(30);
+    expect(egfr1?.interactions?.next_offset).toBe(10);
+    expect(alb1?.interactions).toEqual({ partners: [], total: 0 });
+    expect(page1.data.notice).toBe(
+      `More consensus partners remain for EGFR (30 total). Pass partner_offset 10 to continue, or pass interaction:${EGFR} as advanced_query to hpa_search_genes.`,
+    );
+    expectSameSurfaces(page1, EMPTY);
+
+    // Page 2 (offset 10): SLC30A8 is ended (partners: [], full total), EGFR continues, no past-end notice.
+    const page2 = await bench.call({
+      genes: ['SLC30A8', 'EGFR', 'ALB'],
+      sections: ['interactions'],
+      partner_limit: 10,
+      partner_offset: 10,
+    });
+    const [slc2, egfr2, alb2] = page2.data.genes;
+    expect(slc2?.interactions).toEqual({ partners: [], total: 2 });
+    expect(egfr2?.interactions?.partners).toHaveLength(10);
+    expect(egfr2?.interactions?.total).toBe(30);
+    expect(egfr2?.interactions?.next_offset).toBe(20);
+    expect(alb2?.interactions).toEqual({ partners: [], total: 0 });
+    expect(page2.data.notice).not.toContain('past the end');
+    expectSameSurfaces(page2, EMPTY);
+
+    // Offset past all genes' totals emits a past-end notice naming partner_offset.
+    const pastEnd = await bench.call({
+      genes: ['SLC30A8', 'EGFR', 'ALB'],
+      sections: ['interactions'],
+      partner_limit: 10,
+      partner_offset: 30,
+    });
+    expect(pastEnd.data.genes.map(({ interactions }) => interactions)).toEqual([
+      { partners: [], total: 2 },
+      { partners: [], total: 30 },
+      { partners: [], total: 0 },
+    ]);
+    expect(pastEnd.data.notice).toBe('partner_offset 30 is past the end: the total is 30.');
+    expectSameSurfaces(pastEnd, EMPTY);
+  });
+
+  it('names every cut gene in the notice when multiple genes are truncated', async () => {
+    const thirty = pool.slice(0, 30);
+    const twelve = pool.slice(30, 42);
+    await bench.readFiles([
+      'interaction_consensus',
+      partnersTsv([...buildPartnerEntries(EGFR, thirty), ...buildPartnerEntries(SLC30A8, twelve)]),
+    ]);
+    atlas.answerSearches(ATLAS_TABLE);
+
+    const answer = await bench.call({
+      genes: ['EGFR', 'SLC30A8'],
+      sections: ['interactions'],
+      partner_limit: 10,
+    });
+    expect(answer.data.notice).toBe(
+      `More consensus partners remain for EGFR (30 total, interaction:${EGFR}) and SLC30A8 (12 total, interaction:${SLC30A8}). Pass partner_offset 10 to continue, or pass an interaction clause above as advanced_query to hpa_search_genes.`,
+    );
+    expectSameSurfaces(answer, EMPTY);
+  });
+
+  it('emits no past-end notice when every gene has zero consensus partners', async () => {
+    await bench.readFiles('interaction_consensus');
+    atlas.answerSearches(ATLAS_TABLE);
+    const answer = await bench.call({
+      genes: ['ALB'],
+      sections: ['interactions'],
+      partner_offset: 10,
+    });
+    expect(only(answer).interactions).toEqual({ partners: [], total: 0 });
+    expect(answer.data.notice).toBeUndefined();
+    expectSameSurfaces(answer, EMPTY);
+  });
+
+  it('clamps partner_limit above 1,000 with a partner_limit notice when clamping is on', async () => {
+    await bench.readFiles('interaction_consensus');
+    atlas.answerSearches(ATLAS_TABLE);
+    const answer = await bench.call({
+      genes: ['EGFR'],
+      sections: ['interactions'],
+      partner_limit: 1500,
+    });
+    expect(only(answer).interactions).toMatchObject({ total: 2 });
+    expect(answer.data.notice).toBe(
+      'partner_limit was 1,500; this tool returns at most 1,000 partners per gene per call. If the answer has a next_offset, pass it as partner_offset to continue.',
+    );
+    expectSameSurfaces(answer, EMPTY);
+  });
+
+  it('emits an ignored-parameter notice when sections omits interactions', async () => {
+    atlas.answerSearches(ATLAS_TABLE);
+
+    const limitOnly = await bench.call({ genes: ['SLC30A8'], partner_limit: 10 });
+    expect(limitOnly.data.notice).toBe(
+      'partner_limit needs interactions in sections, so it was not applied.',
+    );
+    expectSameSurfaces(limitOnly, EMPTY);
+
+    const offsetOnly = await bench.call({ genes: ['SLC30A8'], partner_offset: 5 });
+    expect(offsetOnly.data.notice).toBe(
+      'partner_offset needs interactions in sections, so it was not applied.',
+    );
+    expectSameSurfaces(offsetOnly, EMPTY);
+
+    const both = await bench.call({
+      genes: ['SLC30A8'],
+      partner_limit: 2000,
+      partner_offset: 5,
+    });
+    expect(both.data.notice).toBe(
+      'partner_limit and partner_offset need interactions in sections, so they were not applied.',
+    );
+    expectSameSurfaces(both, EMPTY);
+  });
+
+  it('refuses invalid partner_limit and partner_offset values', async () => {
+    const zeroLimit = await bench.fail({
+      genes: ['EGFR'],
+      sections: ['interactions'],
+      partner_limit: 0,
+    });
+    expect(zeroLimit.code).toBe(JsonRpcErrorCode.InvalidParams);
+
+    const negOffset = await bench.fail({
+      genes: ['EGFR'],
+      sections: ['interactions'],
+      partner_offset: -1,
+    });
+    expect(negOffset.code).toBe(JsonRpcErrorCode.InvalidParams);
   });
 });
 
@@ -856,5 +1250,37 @@ describe('with HPA_CLAMP_LIMITS=false', () => {
     const answer = await strict.call({ genes: raw });
     expect(answer.data.genes).toHaveLength(20);
     expect(answer.data.deferred).toEqual([]);
+  });
+
+  it('refuses partner_limit > 1,000 as limit_too_large before any upstream call', async () => {
+    const failure = await strict.fail({
+      genes: ['EGFR'],
+      sections: ['interactions'],
+      partner_limit: 1001,
+    });
+    expect(failure).toMatchObject({
+      code: JsonRpcErrorCode.ValidationError,
+      reason: 'limit_too_large',
+      message:
+        'partner_limit was 1,001, and this tool returns at most 1,000 partners per gene per call.',
+      data: { requested: 1001, cap: 1000 },
+    });
+    expect(String(failure.recovery)).toContain('partner_limit');
+    expect(String(failure.recovery)).toContain('1,000');
+    expect(String(failure.recovery)).toContain('partner_offset');
+    expect(strict.atlas.requests).toEqual([]);
+  });
+
+  it('ignores partner_limit > 1,000 without throwing limit_too_large when sections omits interactions', async () => {
+    strict.atlas.answerSearches(ATLAS_TABLE);
+    const answer = await strict.call({
+      genes: ['SLC30A8'],
+      partner_limit: 2000,
+    });
+    expect(only(answer).symbol).toBe('SLC30A8');
+    expect(answer.data.notice).toBe(
+      'partner_limit needs interactions in sections, so it was not applied.',
+    );
+    expectSameSurfaces(answer, EMPTY);
   });
 });

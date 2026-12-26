@@ -174,7 +174,10 @@ const interactionsSchema = z
           .describe('One partner.'),
       )
       .describe('Partners in the most datasets first, then by symbol.'),
-    total: z.number().describe('Partners in the consensus set, all listed.'),
+    total: z.number().describe('Partners in the consensus set.'),
+    next_offset: optionalNumber(
+      'Pass as partner_offset for the next page of partners. Absent on the last page.',
+    ),
   })
   .describe(
     "Protein partners in HPA's consensus set, pairs that at least two datasets hold. A smaller set than partner_count.",
@@ -226,10 +229,15 @@ const geneSchema = z
               .describe(
                 'Number of the group, then where its genes are expressed and what they do.',
               ),
+            search: optionalText(
+              'Pass as advanced_query to hpa_search_genes to list every gene in this cluster. Absent when HPA does not list this cluster in its search form.',
+            ),
           })
           .describe('One group.'),
       )
-      .describe('Groups of genes with similar expression that this one is in.'),
+      .describe(
+        'Groups of genes with similar expression that this one is in. Pass search as advanced_query to hpa_search_genes to list cluster members.',
+      ),
     classes: z
       .array(classSchema)
       .describe(

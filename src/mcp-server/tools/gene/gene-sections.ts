@@ -3,6 +3,7 @@
  * @module mcp-server/tools/gene/gene-sections
  */
 
+import { nextOffset } from '@/mcp-server/shared/limits.js';
 import type { AntibodyRecord, GeneRecord } from '@/services/atlas/types.js';
 import type { InteractionPartner } from '@/services/index/types.js';
 import { otherTargets } from '@/services/vocabulary/antibody-targets.js';
@@ -65,10 +66,16 @@ const describeAntibody = (
   also_targets: otherTargets(snapshot, id, gene),
 });
 
+export interface PartnerPage {
+  readonly limit: number;
+  readonly offset: number;
+}
+
 /** The best supported pairs come first: those in the most datasets, then by symbol. */
 export function describePartners(
   { genes }: Snapshot,
   partners: readonly InteractionPartner[],
+  page?: PartnerPage,
 ): NonNullable<GeneProfile['interactions']> {
   const named = partners.map(({ datasets, ensemblId }) => ({
     ...given({ symbol: genes.get(ensemblId)?.symbol }),
@@ -76,10 +83,23 @@ export function describePartners(
     datasets: [...datasets],
   }));
   const nameOf = ({ ensembl_id, symbol = ensembl_id }: (typeof named)[number]) => symbol;
+  named.sort(
+    (a, b) =>
+      b.datasets.length - a.datasets.length ||
+      (nameOf(a) < nameOf(b)
+        ? -1
+        : nameOf(a) > nameOf(b)
+          ? 1
+          : a.ensembl_id < b.ensembl_id
+            ? -1
+            : 1),
+  );
+  const total = named.length;
+  if (!page) return { partners: named, total };
+  const slice = named.slice(page.offset, page.offset + page.limit);
   return {
-    partners: named.sort(
-      (a, b) => b.datasets.length - a.datasets.length || (nameOf(a) < nameOf(b) ? -1 : 1),
-    ),
-    total: named.length,
+    partners: slice,
+    total,
+    ...given({ next_offset: nextOffset(page.offset, slice.length, total) }),
   };
 }

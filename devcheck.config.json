@@ -16,7 +16,7 @@
     "allowlist": ["fast-check"]
   },
   "lint": {
-    "truncationAllowlist": ["hpa_get_cancer_evidence"]
+    "truncationAllowlist": ["hpa_get_cancer_evidence", "hpa_get_gene"]
   },
   "packaging": {
     "pluginManifests": true
