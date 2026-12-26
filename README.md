@@ -19,6 +19,12 @@
 
 </div>
 
+<div align="center">
+
+**Public Hosted Server:** [https://human-protein-atlas.caseyjhand.com/mcp](https://human-protein-atlas.caseyjhand.com/mcp)
+
+</div>
+
 ---
 
 ## Overview
@@ -79,8 +85,8 @@ Coverage in release 26.0:
 
 ### `hpa_get_gene` <sub>tool</sub>
 
-- Up to 20 resolved genes per call (excess Ensembl IDs go to `deferred`), each with its protein classes, specificity classes, place in the cell, published blood concentration, antibody IDs, and reliability scores
-- `sections` adds `staining`, `subcellular`, `antibodies`, `isoforms`, `orthologs`, or `interactions` for the first five genes; remaining genes are listed in `deferred`
+- Up to 20 resolved genes per call (excess Ensembl IDs go to `deferred`), each with its protein classes, specificity classes, expression clusters (each carrying a ready-to-use `search` string for `hpa_search_genes`), place in the cell, published blood concentration, antibody IDs, and reliability scores
+- `sections` adds `staining`, `subcellular`, `antibodies`, `isoforms`, `orthologs`, or `interactions` (paged at 25 consensus partners per gene by default via `partner_limit` and `partner_offset`, up to 1,000) for the first five genes; remaining genes are listed in `deferred`
 
 ---
 
@@ -104,17 +110,18 @@ Coverage in release 26.0:
 
 ### `hpa_search_disease_proteins` <sub>tool</sub>
 
-- `disease` (one of 72 conditions), `genes` (up to 100 resolved per call; excess Ensembl IDs go to `deferred`), or both. Filter by `platform` (`olink`, `somascan`), `direction`, and `max_adjusted_p` (0.05 by default)
+- `disease` (one of 72 conditions), `genes` (up to 100 resolved per call; excess Ensembl IDs go to `deferred`), or both. Filter by `platform` (`olink`, `somascan`), `direction`, and `max_adjusted_p` (0.05 by default for `fold_change` and `adjusted_p`; omitted under `importance` unless passed)
 - `control` is `healthy`, `class`, or `all_other`. Unset, it is `healthy` when HPA has any healthy row for the request, else `all_other`; `applied_control` says which
-- One row per assay with log2 fold change, adjusted p, Olink `panel` (`Explore 1536` or `Explore HT`) when applicable, and `model_runs` (100 for Explore 1536, 10 for Explore HT and SomaScan), 25 per page by default, up to 1,000. Olink Explore 1536, Olink Explore HT, and SomaScan fold changes come from separate cohorts and scales
+- `sort` orders inside each platform and Olink `panel` (`Explore 1536` or `Explore HT`) by `fold_change`, `adjusted_p`, or `importance`. Pass `min_platforms` (2 or 3) with `disease` to find proteins replicating in the same direction (adjusted p < 0.05, |log2 fold change| ≥ 0.5) across Olink Explore 1536, Olink Explore HT, and SomaScan under `all_other`, paged by protein
+- One row per assay with log2 fold change, adjusted p, Olink `panel` when applicable, and `model_runs` (100 for Explore 1536, 10 for Explore HT and SomaScan), 25 per page by default, up to 1,000. Olink Explore 1536, Olink Explore HT, and SomaScan fold changes come from separate cohorts and scales
 
 ---
 
 ### `hpa_find_cell_lines` <sub>tool</sub>
 
-- `cancer` (one of HPA's 30 cell-line groups, including Non-cancerous and Uncategorized) and optional `genes` (up to 10 resolved per call; excess Ensembl IDs go to `deferred`)
+- `cancer` (one of HPA's 30 cell-line groups, including Non-cancerous and Uncategorized; narrower cancer names and TCGA codes also resolve to their broader group with a notice) and optional `genes` (up to 10 resolved per call; excess Ensembl IDs go to `deferred`)
 - Returns cell line metadata (subtype, primary/metastasis origin, patient, collection site, Cellosaurus ID), TCGA primary-tumor similarity rankings across 26 cohorts (`rank`, `enrichment_score`, `correlation`), and optional nTPM expression across the group in one search call
-- Optional `compare_to` picks a TCGA study code or full name for ranking; `sort` orders by `rank`, `expression`, or `name`. 25 lines per page by default, up to 1,000; continue with `next_offset`
+- Optional `compare_to` picks a TCGA study code or full name for ranking (omitted, pre-selects the cohort matching a narrower `cancer` input when applicable); `sort` orders by `rank`, `expression`, or `name`. 25 lines per page by default, up to 1,000; continue with `next_offset`
 
 ---
 
@@ -147,7 +154,13 @@ Agent-friendly output:
 
 ## Getting started
 
-Add it to Claude Code:
+Connect to the hosted instance, no install:
+
+```sh
+claude mcp add --transport http human-protein-atlas-mcp-server https://human-protein-atlas.caseyjhand.com/mcp
+```
+
+Or run it locally. Add it to Claude Code:
 
 ```sh
 claude mcp add human-protein-atlas-mcp-server -- npx -y @cyanheads/human-protein-atlas-mcp-server

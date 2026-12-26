@@ -4,7 +4,7 @@ description: Gates and workflows for the hpa_* tools over the Human Protein Atla
 license: Apache-2.0
 metadata:
   author: "cyanheads"
-  version: "1.2"
+  version: "1.3"
 ---
 
 ## Scope
@@ -20,7 +20,7 @@ The tools cover human protein-coding genes: RNA and protein across tissues, cell
 | Names of tissues, cell types, cancers, cell-line groups, diseases | `hpa_list_reference` | filters, `focus`, and `cancer` in `hpa_find_cell_lines` |
 | TCGA study code or name | `available_comparisons` in `hpa_find_cell_lines` | `compare_to` in `hpa_find_cell_lines` |
 
-- Some names fit several genes: synonyms such as PSA and p21, and a few symbols that have two or three Ensembl records (MATR3, PRODH, TBCE). They come back under `candidates` with nothing chosen. Pick by description, and repeat with the Ensembl ID.
+- Some names fit several genes: synonyms such as PSA and p21, and a few symbols that have two or three Ensembl records (MATR3, PRODH, TBCE). They come back under `candidates` with nothing chosen. Pick by `description` for a shared synonym such as PSA, by `uniprot` accession for one symbol with several records, or pass all listed Ensembl IDs in one list call when HPA does not distinguish them.
 - HPA knows a gene by its symbol, synonyms, and full name, and often not by the protein name a paper uses. E-cadherin is CDH1, α-SMA ACTA2, and claudin-18.2 CLDN18: pass the symbol. A name under `not_found` says nothing about what HPA holds on the gene.
 - A symbol can be the everyday name of another protein. TTF1 is a gene, and the lung marker TTF-1 is NKX2-1. Compare `description` with what was meant, and read `also_synonym_of`, which names the other genes.
 - Values are listed by tissue and specificity classes by tissue group. Colon has its own RNA value, but its class is Intestine, which it shares with duodenum, rectum, and small intestine. Say which one a claim rests on. In `focus`, a group such as Brain or Intestine counts as its highest member, named in `highest_member`, and is ranked against the tissues outside it.
@@ -48,9 +48,9 @@ The tools cover human protein-coding genes: RNA and protein across tissues, cell
 
 **Report tumor staining as counts of patients with a named antibody,** never as percentages: at most 12 were read for each cancer. The counts HPA publishes for a gene are from one antibody, and `other_antibodies` can disagree completely. If they do, say so. To show those tumors, pass the same `antibody_id` to `hpa_get_images`, which can default to another antibody.
 
-**With every plasma fold change, name the comparison, the platform, and `panel` when present.** The same protein can differ between healthy controls and all other diseases, and Olink `Explore 1536` and `Explore HT` are separate cohorts. When quoting `model_selected_in`, give it against `model_runs` (100 for `Explore 1536`, 10 for `Explore HT` and SomaScan), and note that `Explore HT` and SomaScan models compared each disease against healthy controls even though their rows are labeled `all_other`. A disease outside the list, or a protein no assay covers, is unknown, not unchanged.
+**With every plasma fold change, name the comparison, the platform, and `panel` when present.** The same protein can differ between healthy controls and all other diseases, and Olink `Explore 1536` and `Explore HT` are separate cohorts. When quoting `model_selected_in`, give it against `model_runs` (100 for `Explore 1536`, 10 for `Explore HT` and SomaScan), and note that `Explore HT` and SomaScan models compared each disease against healthy controls even though their rows are labeled `all_other`. When sorting by `importance`, read `model_selected_in` and `adjusted_p` beside `model_importance`: `importance` drops the default `max_adjusted_p` cutoff unless given, and a high importance from one run can still have a high adjusted p. Under `min_platforms`, `total`, `limit`, and `offset` count proteins, and `not_measured_on` names profiled technologies that lack the protein. A disease outside the list, or a protein no assay covers, is unknown, not unchanged.
 
-**Before recommending a cell line model,** check both TCGA tumor similarity in `comparisons` and target-gene `expression`. A top-ranked tumor match can express zero target RNA, and uncompared groups (such as Lymphoma or Non-cancerous) have empty `comparisons`. For multi-cohort groups, note `compared_to` and check `available_comparisons` rather than assuming which subtype was ranked.
+**Before recommending a cell line model,** check both TCGA tumor similarity in `comparisons` and target-gene `expression`. Narrower cancer names (such as melanoma or glioblastoma) resolve to a broader HPA cell-line group, so check `disease_subtype` on each line. A top-ranked tumor match can express zero target RNA, and uncompared groups (such as Lymphoma or Non-cancerous) have empty `comparisons`. For multi-cohort groups, note `compared_to` and check `available_comparisons` rather than assuming which subtype was ranked.
 
 ## Workflows
 
@@ -70,7 +70,7 @@ The tools cover human protein-coding genes: RNA and protein across tissues, cell
 
 ### From a disease to the proteins and where they are made
 
-1. Search plasma changes for the disease, and note which comparison was used. Rank inside one platform and Olink `panel`.
+1. Search plasma changes for the disease, and note which comparison was used. Rank inside one platform and Olink `panel` with `sort` (`fold_change`, `adjusted_p`, or `importance`), or pass `min_platforms` (2 or 3) to find proteins replicating in the same direction across technologies under `all_other`.
 2. Pass the top genes to `hpa_search_genes` to see their classes, and which are secreted to blood.
 3. Read expression for the secreted ones to find the tissue that makes them. A protein that isn't secreted may be in plasma because cells were damaged.
 
