@@ -9,10 +9,21 @@ import type {
   DiseasePage,
   DiseaseQuery,
   DiseaseReader,
+  DiseaseSort,
   DiseaseSubject,
+  MinPlatforms,
   PlasmaPlatform,
 } from '@/services/index/types.js';
 import type { GeneEntry } from '@/services/vocabulary/types.js';
+
+export interface MultiPlatformQuestion {
+  readonly direction: DiseaseQuery['direction'];
+  /** As the file spells it. */
+  readonly disease: string;
+  /** Empty for a list that led to no gene, which matches nothing. */
+  readonly genes?: readonly GeneEntry[] | undefined;
+  readonly minPlatforms: MinPlatforms;
+}
 
 export interface PlasmaRequest {
   /** Undefined to have it settled. */
@@ -22,8 +33,9 @@ export interface PlasmaRequest {
   readonly disease?: string | undefined;
   /** Empty for a list that led to no gene, which matches nothing. */
   readonly genes?: readonly GeneEntry[] | undefined;
-  readonly maxAdjustedP: number;
+  readonly maxAdjustedP?: number | undefined;
   readonly platform?: PlasmaPlatform | undefined;
+  readonly sort?: DiseaseSort | undefined;
 }
 
 /** A request with its one comparison. */
@@ -57,12 +69,13 @@ export const findChanges = (
   question: PlasmaQuestion,
   { limit, offset }: Pick<DiseaseQuery, 'limit' | 'offset'>,
 ): DiseasePage => {
-  const { control, direction, maxAdjustedP } = question;
+  const { control, direction, maxAdjustedP, sort } = question;
   return reader.search({
     ...subjectOf(question),
     control,
     direction,
     maxAdjustedP,
+    sort,
     limit,
     offset,
   });

@@ -219,6 +219,88 @@ describe('a search', () => {
     expect(assays(page.rows)).toEqual(['OID44389', 'OID42508', 'OID43110', 'OID41875', 'OID42750']);
   });
 
+  it('sorts by adjusted_p ascending then abs(log2fc) descending inside each platform and panel', async () => {
+    const page = (await plasma()).search(query({ disease: 'Vasculitis', sort: 'adjusted_p' }));
+    expect(assays(page.rows)).toEqual([
+      'OID44389',
+      'OID42508',
+      'OID41875',
+      'OID42750',
+      'OID43110',
+      'seq.19437.61',
+      'seq.2597.8',
+      'seq.4867.15',
+      'seq.14032.2',
+      'seq.27201.39',
+      'seq.27211.20',
+      'seq.20126.19',
+      'seq.3034.1',
+      'seq.15306.20',
+      'seq.35282.1',
+    ]);
+    // Tie in adjusted_p breaks by larger abs(log2fc), then assay_id.
+    const header = dataFile('blood_pea_disease_de').split('\n')[0];
+    const tieTsv = [
+      header,
+      `GFAP\t${GFAP}\tOID20002\tGlioma\tCancer\tAll other diseases\t0.5\t1.00E-5\t\t\t\t\t`,
+      `GFAP\t${GFAP}\tOID20001\tGlioma\tCancer\tAll other diseases\t-0.5\t1.00E-5\t\t\t\t\t`,
+      `VEGFA\t${VEGFA}\tOID20003\tGlioma\tCancer\tAll other diseases\t-1.2\t1.00E-5\t\t\t\t\t`,
+    ].join('\n');
+    const tied = (await plasma(`${tieTsv}\n`)).search(
+      query({ disease: 'Glioma', sort: 'adjusted_p' }),
+    );
+    expect(assays(tied.rows)).toEqual(['OID20003', 'OID20001', 'OID20002']);
+  });
+
+  it('sorts by importance dropping NULL, retaining 0, and breaking ties by seeds, fold change, p, and assay', async () => {
+    // Glioma all_other: OID21247 (importance 100), OID20650 (NULL, seeds 0), OID21005 (0.0, p 0.107).
+    const noCutoff = (await plasma()).search(
+      query({ disease: 'Glioma', sort: 'importance', maxAdjustedP: undefined }),
+    );
+    expect(assays(noCutoff.rows)).toEqual(['OID21247', 'OID21005']);
+    expect(noCutoff.rows[1]).toMatchObject({ assayId: 'OID21005', modelImportance: 0 });
+    expect(noCutoff.total).toBe(2);
+
+    const withCutoff = (await plasma()).search(
+      query({ disease: 'Glioma', sort: 'importance', maxAdjustedP: 0.05 }),
+    );
+    expect(assays(withCutoff.rows)).toEqual(['OID21247']);
+    expect(withCutoff.total).toBe(1);
+
+    // Full tie-breaker chain inside one panel, keeping (platform, panel) outer grouping.
+    const header = dataFile('blood_pea_disease_de').split('\n')[0];
+    const tsv = [
+      header,
+      `GFAP\t${GFAP}\tOID40001\tGlioma\tCancer\tAll other diseases\t0.1\t0.9\t10\t99.9\t\t\t`,
+      `GFAP\t${GFAP}\tOID20005\tGlioma\tCancer\tAll other diseases\t-2.0\t0.02\t50\t10.0\t\t\t`,
+      `GFAP\t${GFAP}\tOID20004\tGlioma\tCancer\tAll other diseases\t2.0\t0.01\t50\t10.0\t\t\t`,
+      `GFAP\t${GFAP}\tOID20003\tGlioma\tCancer\tAll other diseases\t2.0\t0.01\t50\t10.0\t\t\t`,
+      `GFAP\t${GFAP}\tOID20002\tGlioma\tCancer\tAll other diseases\t-3.0\t0.5\t50\t10.0\t\t\t`,
+      `GFAP\t${GFAP}\tOID20001\tGlioma\tCancer\tAll other diseases\t0.1\t0.9\t60\t10.0\t\t\t`,
+      `GFAP\t${GFAP}\tOID20006\tGlioma\tCancer\tAll other diseases\t5.0\t1.00E-9\t0\t\t\t\t`,
+      `GFAP\t${GFAP}\tOID20007\tGlioma\tCancer\tAll other diseases\t0.1\t0.9\t1\t0.0\t\t\t`,
+      `GFAP\t${GFAP}\tseq.100.1\tGlioma\tCancer\tAll other diseases\t0.1\t0.9\t10\t100.0\t\t\t`,
+    ].join('\n');
+    const ranked = (await plasma(`${tsv}\n`)).search(
+      query({ disease: 'Glioma', sort: 'importance', maxAdjustedP: undefined }),
+    );
+    expect(assays(ranked.rows)).toEqual([
+      'OID20001',
+      'OID20002',
+      'OID20003',
+      'OID20004',
+      'OID20005',
+      'OID20007',
+      'OID40001',
+      'seq.100.1',
+    ]);
+    expect(ranked.groups).toEqual([
+      { platform: 'olink', panel: 'Explore 1536', total: 6 },
+      { platform: 'olink', panel: 'Explore HT', total: 1 },
+      { platform: 'somascan', total: 1 },
+    ]);
+  });
+
   it.each<[Partial<DiseaseQuery>]>([
     [{ disease: 'Gout' }],
     // Names are matched before the search, so it takes them exactly.
@@ -403,5 +485,250 @@ describe('the list of diseases', () => {
     }
     expect(found('Gout')).toBeUndefined();
     expect(list).toMatchObject({ topic: 'diseases', holds: '4 conditions' });
+  });
+});
+
+describe('cross-platform agreement (searchByPlatforms)', () => {
+  const header = dataFile('blood_pea_disease_de').split('\n')[0];
+  const row = (
+    gene: string,
+    ensemblId: string,
+    binder: string,
+    log2fc: number,
+    p: string,
+    disease = 'Ovarian cancer',
+    control = 'All other diseases',
+  ) =>
+    `${gene}\t${ensemblId}\t${binder}\t${disease}\tCancer\t${control}\t${log2fc}\t${p}\t\t\t\t\t`;
+
+  const G1 = 'ENSG00000100001'; // 3-tech up agreeing (high fc)
+  const G2 = 'ENSG00000100002'; // 2-up + 1-down (huge discordant 3rd row)
+  const G3 = 'ENSG00000100003'; // 2-up (Explore HT + SomaScan; lacks Explore 1536), exact boundary |fc|=0.5, p=0.0499
+  const G4 = 'ENSG00000100004'; // fails p == 0.05 on one of two techs -> only 1 qualifying
+  const G5 = 'ENSG00000100005'; // multi-assay on SomaScan: lowest p fails |fc| >= 0.5, higher p would pass -> excluded
+  const G6 = 'ENSG00000100006'; // 2-down (Explore 1536 + Explore HT; lacks SomaScan) + unknown OID9 ignored
+
+  const SYNTHETIC_TSV = `${[
+    header,
+    // G1: 3 technologies agreeing up, plus healthy rows that must be ignored.
+    row('G1', G1, 'OID20001', 1.2, '1.00E-5'),
+    row('G1', G1, 'OID40001', 2.0, '1.00E-8'),
+    row('G1', G1, 'seq.1.1', 0.8, '1.00E-4'),
+    row('G1', G1, 'OID20001', 9.9, '1.00E-99', 'Ovarian cancer', 'Healthy'),
+    // G2: 2 up (max agreeing |fc| = 1.5) + 1 down (|fc| = 5.0 must NOT inflate rank).
+    row('G2', G2, 'OID20002', 1.5, '1.00E-6'),
+    row('G2', G2, 'OID40002', 0.9, '1.00E-4'),
+    row('G2', G2, 'seq.2.1', -5.0, '1.00E-20'),
+    // G3: 2 up at exact boundary |fc| == 0.5 and p < 0.05; missing Explore 1536.
+    row('G3', G3, 'OID40003', 2.5, '1.00E-3'),
+    row('G3', G3, 'seq.3.1', 0.5, '4.99E-2'),
+    // G4: p == 0.05 fails strict p < 0.05, so only 1 tech qualifies.
+    row('G4', G4, 'OID20004', 2.0, '1.00E-5'),
+    row('G4', G4, 'OID40004', 2.0, '5.00E-2'),
+    // G5: multi-assay SomaScan picks lowest p FIRST (fc=0.2 fails >=0.5), even though seq.5.2 has fc=3.0, p=0.01.
+    row('G5', G5, 'OID40005', 1.5, '1.00E-5'),
+    row('G5', G5, 'seq.5.1', 0.2, '1.00E-4'),
+    row('G5', G5, 'seq.5.2', 3.0, '1.00E-2'),
+    // G6: 2 down (Explore 1536 + Explore HT, missing SomaScan) + OID9 ignored.
+    row('G6', G6, 'OID20006', -1.8, '1.00E-6'),
+    row('G6', G6, 'OID40006', -0.5, '1.00E-3'),
+    row('G6', G6, 'OID90006', -9.0, '1.00E-50'),
+  ].join('\n')}\n`;
+
+  it('applies exact cutoffs, representative selection, ordering, notMeasuredOn, and excludes unknown OID prefixes', async () => {
+    const reader = await plasma(SYNTHETIC_TSV);
+    const page = reader.searchByPlatforms({
+      disease: 'Ovarian cancer',
+      direction: 'any',
+      minPlatforms: 2,
+      limit: 25,
+      offset: 0,
+    });
+    expect(page.profiledTechnologies).toEqual([
+      'Olink Explore 1536',
+      'Olink Explore HT',
+      'SomaScan',
+    ]);
+    expect(page.total).toBe(4);
+    expect(page.proteinsReturned).toBe(4);
+    // Protein order: G1 (3 agreeing), then G3 (2 agreeing, max 2.5), G6 (2 agreeing, max 1.8), G2 (2 agreeing, max 1.5 — NOT 5.0!).
+    expect(page.rows.map((r) => `${r.ensemblId}:${r.assayId}`)).toEqual([
+      `${G1}:OID20001`,
+      `${G1}:OID40001`,
+      `${G1}:seq.1.1`,
+      `${G3}:OID40003`,
+      `${G3}:seq.3.1`,
+      `${G6}:OID20006`,
+      `${G6}:OID40006`,
+      `${G2}:OID20002`,
+      `${G2}:OID40002`,
+      `${G2}:seq.2.1`,
+    ]);
+    // G1 has all 3 -> notMeasuredOn omitted; G3 lacks Explore 1536; G6 lacks SomaScan (OID9 ignored); G2 includes discordant 3rd row.
+    expect(page.rows[0]).toMatchObject({ platformsAgreeing: 3 });
+    expect(page.rows[0]).not.toHaveProperty('notMeasuredOn');
+    expect(page.rows[3]).toMatchObject({
+      platformsAgreeing: 2,
+      notMeasuredOn: ['Olink Explore 1536'],
+    });
+    expect(page.rows[5]).toMatchObject({
+      platformsAgreeing: 2,
+      notMeasuredOn: ['SomaScan'],
+    });
+    expect(page.rows[7]).toMatchObject({ platformsAgreeing: 2 });
+    expect(page.rows[7]).not.toHaveProperty('notMeasuredOn');
+    expect(page.rows[9]).toMatchObject({
+      assayId: 'seq.2.1',
+      log2FoldChange: -5.0,
+      platformsAgreeing: 2,
+    });
+    // groups counts rows across all 4 kept proteins: 3 Explore 1536, 4 Explore HT, 3 SomaScan = 10 rows.
+    expect(page.groups).toEqual([
+      { platform: 'olink', panel: 'Explore 1536', total: 3 },
+      { platform: 'olink', panel: 'Explore HT', total: 4 },
+      { platform: 'somascan', total: 3 },
+    ]);
+  });
+
+  it('filters mixed 2-up + 1-down proteins cleanly by direction and minPlatforms', async () => {
+    const reader = await plasma(SYNTHETIC_TSV);
+    const up = reader.searchByPlatforms({
+      disease: 'Ovarian cancer',
+      direction: 'up',
+      minPlatforms: 2,
+      limit: 25,
+      offset: 0,
+    });
+    expect([...new Set(up.rows.map((r) => r.ensemblId))]).toEqual([G1, G3, G2]);
+    const down = reader.searchByPlatforms({
+      disease: 'Ovarian cancer',
+      direction: 'down',
+      minPlatforms: 2,
+      limit: 25,
+      offset: 0,
+    });
+    expect([...new Set(down.rows.map((r) => r.ensemblId))]).toEqual([G6]);
+    const three = reader.searchByPlatforms({
+      disease: 'Ovarian cancer',
+      direction: 'any',
+      minPlatforms: 3,
+      limit: 25,
+      offset: 0,
+    });
+    expect([...new Set(three.rows.map((r) => r.ensemblId))]).toEqual([G1]);
+  });
+
+  it('breaks representative-assay ties by abs(log2fc) DESC then assay_id ASC, and protein ties by min p then ensembl_id', async () => {
+    const tsv = `${[
+      header,
+      // Multi-assay tie on p: seq.b has larger |fc| than seq.a -> seq.b wins.
+      // Same p & same |fc|: seq.a < seq.b -> seq.a wins.
+      row('A', 'ENSG00000200002', 'OID20001', 1.0, '1.00E-5'),
+      row('A', 'ENSG00000200002', 'seq.b', 1.0, '1.00E-4'),
+      row('A', 'ENSG00000200002', 'seq.a', -1.0, '1.00E-4'),
+      // B ties A on platformsAgreeing=2, maxAbsFc=1.0, minP=1e-5 -> ENSG00000200001 < ENSG00000200002.
+      row('B', 'ENSG00000200001', 'OID20002', 1.0, '1.00E-5'),
+      row('B', 'ENSG00000200001', 'seq.c', 0.6, '1.00E-3'),
+      row('B', 'ENSG00000200001', 'seq.d', 1.0, '1.00E-3'),
+    ].join('\n')}\n`;
+    const reader = await plasma(tsv);
+    const page = reader.searchByPlatforms({
+      disease: 'Ovarian cancer',
+      direction: 'any',
+      minPlatforms: 2,
+      limit: 25,
+      offset: 0,
+    });
+    // For A: seq.a wins tie over seq.b (same p, same |fc|, seq.a < seq.b) and is down -> A has 1 up + 1 down -> excluded!
+    // For B: seq.d wins tie over seq.c (same p, larger |fc|=1.0) -> B qualifies with OID20002 + seq.d!
+    expect(page.total).toBe(1);
+    expect(page.rows.map((r) => `${r.ensemblId}:${r.assayId}`)).toEqual([
+      'ENSG00000200001:OID20002',
+      'ENSG00000200001:seq.d',
+    ]);
+  });
+
+  it('pages by protein without splitting a protein, and keeps full groups counts on every page', async () => {
+    const reader = await plasma(SYNTHETIC_TSV);
+    const seen: string[] = [];
+    for (let offset = 0; offset < 4; offset += 2) {
+      const page = reader.searchByPlatforms({
+        disease: 'Ovarian cancer',
+        direction: 'any',
+        minPlatforms: 2,
+        limit: 2,
+        offset,
+      });
+      expect(page.total).toBe(4);
+      expect(page.proteinsReturned).toBe(2);
+      expect(page.groups).toEqual([
+        { platform: 'olink', panel: 'Explore 1536', total: 3 },
+        { platform: 'olink', panel: 'Explore HT', total: 4 },
+        { platform: 'somascan', total: 3 },
+      ]);
+      seen.push(...page.rows.map((r) => `${r.ensemblId}:${r.assayId}`));
+    }
+    expect(seen).toHaveLength(10);
+    // Past end returns 0 rows & proteinsReturned 0 while preserving total and groups.
+    const pastEnd = reader.searchByPlatforms({
+      disease: 'Ovarian cancer',
+      direction: 'any',
+      minPlatforms: 2,
+      limit: 2,
+      offset: 4,
+    });
+    expect(pastEnd.rows).toEqual([]);
+    expect(pastEnd.proteinsReturned).toBe(0);
+    expect(pastEnd.total).toBe(4);
+    expect(pastEnd.groups).toHaveLength(3);
+  });
+
+  it('reports profiledTechnologies and returns empty for diseases with fewer than minPlatforms technologies', async () => {
+    const reader = await plasma();
+    // Glioma has Explore 1536 only.
+    const glioma = reader.searchByPlatforms({
+      disease: 'Glioma',
+      direction: 'any',
+      minPlatforms: 2,
+      limit: 25,
+      offset: 0,
+    });
+    expect(glioma).toEqual({
+      groups: [],
+      profiledTechnologies: ['Olink Explore 1536'],
+      proteinsReturned: 0,
+      rows: [],
+      total: 0,
+    });
+    // Vasculitis has Explore HT + SomaScan.
+    const vasculitis = reader.searchByPlatforms({
+      disease: 'Vasculitis',
+      direction: 'any',
+      minPlatforms: 3,
+      limit: 25,
+      offset: 0,
+    });
+    expect(vasculitis).toEqual({
+      groups: [],
+      profiledTechnologies: ['Olink Explore HT', 'SomaScan'],
+      proteinsReturned: 0,
+      rows: [],
+      total: 0,
+    });
+    // Empty ensemblIds returns empty while preserving profiledTechnologies.
+    const emptyGenes = (await plasma(SYNTHETIC_TSV)).searchByPlatforms({
+      disease: 'Ovarian cancer',
+      ensemblIds: [],
+      direction: 'any',
+      minPlatforms: 2,
+      limit: 25,
+      offset: 0,
+    });
+    expect(emptyGenes.total).toBe(0);
+    expect(emptyGenes.profiledTechnologies).toEqual([
+      'Olink Explore 1536',
+      'Olink Explore HT',
+      'SomaScan',
+    ]);
   });
 });

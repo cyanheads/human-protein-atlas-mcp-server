@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import type { DiseaseReader } from '@/services/index/types.js';
 import { findChanges, type PlasmaRequest, settleControl } from '@/services/plasma/comparison.js';
-import { explainAnswer } from '@/services/plasma/explain-answer.js';
+import { explainAnswer, explainMultiPlatformAnswer } from '@/services/plasma/explain-answer.js';
 import type { GeneEntry } from '@/services/vocabulary/types.js';
 import { BUNDLED_SNAPSHOT } from '../../helpers/bundled-snapshot.js';
 import { closeReadersAfterEach, readerOf } from '../../helpers/data-files.js';
@@ -146,6 +146,180 @@ describe('later groups on a page', () => {
     ]);
     expect(explain(reader, request, { limit: 2, offset: 4 })).toEqual([
       'Later groups follow: 1 Olink row (pass offset 7) and 3 SomaScan rows (pass platform somascan).',
+    ]);
+  });
+});
+
+describe('sort by importance', () => {
+  it('notes omitted max_adjusted_p, keeps full healthy coverage, and counts all_other importance on empty healthy', async () => {
+    const reader = await without(/^$/);
+    // Ovarian cancer healthy settled with sort: importance and no maxAdjustedP.
+    const whole = explain(reader, {
+      disease: 'Ovarian cancer',
+      sort: 'importance',
+      maxAdjustedP: undefined,
+    });
+    expect(whole).toEqual([
+      'control was not given, so these rows compare with healthy people.',
+      'Healthy controls cover 5 Olink assays.',
+      'Against all other diseases, 8 assays have published model importance; repeat with control all_other.',
+      'sort is importance without max_adjusted_p, so no adjusted p cutoff was applied.',
+    ]);
+
+    // CRHR1 in Ovarian cancer: healthy row has no importance, all_other row has importance 3.2.
+    const emptyHealthy = explain(reader, {
+      disease: 'Ovarian cancer',
+      genes: genes(CRHR1),
+      sort: 'importance',
+      maxAdjustedP: undefined,
+    });
+    expect(emptyHealthy).toEqual([
+      'control was not given, so these rows compare with healthy people.',
+      'Against all other diseases, 1 row has published model importance; repeat with control all_other.',
+      'sort is importance without max_adjusted_p, so no adjusted p cutoff was applied.',
+      'CRHR1 was measured in Ovarian cancer against healthy controls; none had published model importance.',
+    ]);
+    expect(emptyHealthy.join(' ')).not.toContain('undefined');
+  });
+
+  it('distinguishes missing model importance from direction and max_adjusted_p filtering', async () => {
+    const reader = await without(/^$/);
+    // Zero hits because direction filtered out the 3 positive importance rows.
+    const wrongDir = explain(reader, {
+      disease: 'Ovarian cancer',
+      control: 'healthy',
+      direction: 'down',
+      sort: 'importance',
+      maxAdjustedP: undefined,
+    });
+    expect(wrongDir).toEqual([
+      'sort is importance without max_adjusted_p, so no adjusted p cutoff was applied.',
+      '5 assays were measured in Ovarian cancer against healthy controls; none with published model importance went down. 3 rows went up: repeat with direction up.',
+    ]);
+
+    // Zero hits because explicit maxAdjustedP filtered out the 3 importance rows.
+    const tightP = explain(reader, {
+      disease: 'Ovarian cancer',
+      control: 'healthy',
+      sort: 'importance',
+      maxAdjustedP: 1e-80,
+    });
+    expect(tightP).toEqual([
+      '5 assays were measured in Ovarian cancer against healthy controls; none with published model importance passed adjusted p 1e-80. 3 rows have published model importance; repeat without max_adjusted_p.',
+    ]);
+
+    // Mixed per-gene: MUC16 passes, CRHR1 has no importance in healthy, PAEP has importance (p=2.63e-53) filtered by maxAdjustedP=1e-60.
+    const mixed = explain(reader, {
+      disease: 'Ovarian cancer',
+      control: 'healthy',
+      genes: genes(PLASMA_GENES.GFAP, PLASMA_GENES.PAEP, 'ENSG00000063854'),
+      sort: 'importance',
+      maxAdjustedP: 1e-60,
+    });
+    expect(mixed).toEqual([
+      'GFAP was measured in this comparison, and has no published model importance.',
+      'PAEP was measured in this comparison, and no row with model importance passed adjusted p 1e-60.',
+    ]);
+  });
+});
+
+describe('cross-platform agreement notices', () => {
+  it('names profiled technologies when fewer than min_platforms exist', async () => {
+    const reader = await without(/^$/);
+    const gliomaPage = reader.searchByPlatforms({
+      disease: 'Glioma',
+      direction: 'any',
+      minPlatforms: 2,
+      limit: 25,
+      offset: 0,
+    });
+    expect(
+      explainMultiPlatformAnswer(
+        reader,
+        { disease: 'Glioma', direction: 'any', minPlatforms: 2 },
+        gliomaPage,
+      ),
+    ).toEqual([
+      'HPA profiled Glioma on 1 technology (Olink Explore 1536), so min_platforms 2 cannot match.',
+    ]);
+
+    const vasculitisPage = reader.searchByPlatforms({
+      disease: 'Vasculitis',
+      direction: 'any',
+      minPlatforms: 3,
+      limit: 25,
+      offset: 0,
+    });
+    expect(
+      explainMultiPlatformAnswer(
+        reader,
+        { disease: 'Vasculitis', direction: 'any', minPlatforms: 3 },
+        vasculitisPage,
+      ),
+    ).toEqual([
+      'HPA profiled Vasculitis on 2 technologies (Olink Explore HT and SomaScan), so min_platforms 3 cannot match. Repeat with min_platforms 2.',
+    ]);
+  });
+
+  it('suggests opposite direction or min_platforms 2 on zero hits and names non-agreeing genes', async () => {
+    const reader = await without(/^$/);
+    const downPage = reader.searchByPlatforms({
+      disease: 'Ovarian cancer',
+      direction: 'down',
+      minPlatforms: 2,
+      limit: 25,
+      offset: 0,
+    });
+    expect(
+      explainMultiPlatformAnswer(
+        reader,
+        { disease: 'Ovarian cancer', direction: 'down', minPlatforms: 2 },
+        downPage,
+      ),
+    ).toEqual([
+      'No protein agreed across at least 2 technologies going down in Ovarian cancer (adjusted p < 0.05 and |log2 fold change| >= 0.5). 2 proteins went up: repeat with direction up.',
+    ]);
+
+    const paepThree = reader.searchByPlatforms({
+      disease: 'Ovarian cancer',
+      ensemblIds: [PLASMA_GENES.PAEP],
+      direction: 'any',
+      minPlatforms: 3,
+      limit: 25,
+      offset: 0,
+    });
+    expect(
+      explainMultiPlatformAnswer(
+        reader,
+        {
+          disease: 'Ovarian cancer',
+          genes: genes(PLASMA_GENES.PAEP),
+          direction: 'any',
+          minPlatforms: 3,
+        },
+        paepThree,
+      ),
+    ).toEqual([
+      'No protein agreed across all 3 technologies in Ovarian cancer (adjusted p < 0.05 and |log2 fold change| >= 0.5). 1 protein agrees across 2 technologies: repeat with min_platforms 2.',
+    ]);
+
+    const mixedGenes = genes(MUC16, ALB);
+    const mixedPage = reader.searchByPlatforms({
+      disease: 'Ovarian cancer',
+      ensemblIds: mixedGenes.map((g) => g.ensemblId),
+      direction: 'any',
+      minPlatforms: 2,
+      limit: 25,
+      offset: 0,
+    });
+    expect(
+      explainMultiPlatformAnswer(
+        reader,
+        { disease: 'Ovarian cancer', genes: mixedGenes, direction: 'any', minPlatforms: 2 },
+        mixedPage,
+      ),
+    ).toEqual([
+      'ALB was measured in this comparison, and did not agree across at least 2 technologies (adjusted p < 0.05 and |log2 fold change| >= 0.5).',
     ]);
   });
 });

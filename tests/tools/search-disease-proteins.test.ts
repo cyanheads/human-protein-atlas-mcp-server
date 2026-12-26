@@ -687,14 +687,335 @@ describe('with the profiles loaded', () => {
       });
     });
 
-    it.each([{ control: 'placebo' }, { platform: 'maldi' }, { direction: 'sideways' }])(
-      'names the accepted values of a choice: %j',
-      async (input) => {
-        const failure = await bench.fail({ disease: 'glioma', ...input });
-        expect(failure.code).toBe(JsonRpcErrorCode.InvalidParams);
-        expect(failure.text).toContain(Object.keys(input)[0]);
-      },
+    it.each([
+      { control: 'placebo' },
+      { platform: 'maldi' },
+      { direction: 'sideways' },
+      { sort: 'random' },
+      { min_platforms: 1 },
+      { min_platforms: 4 },
+      { min_platforms: 2.5 },
+      { min_platforms: 'two' },
+    ])('names the accepted values of a choice: %j', async (input) => {
+      const failure = await bench.fail({ disease: 'glioma', ...input });
+      expect(failure.code).toBe(JsonRpcErrorCode.InvalidParams);
+      expect(failure.text).toContain(Object.keys(input)[0]);
+    });
+  });
+
+  describe('sort', () => {
+    it('sorts by adjusted_p ascending inside each group with the 0.05 default cutoff', async () => {
+      const answer = await bench.call({
+        disease: 'Ovarian cancer',
+        control: 'healthy',
+        sort: 'adjusted_p',
+      });
+      expect(brief(answer)).toEqual([
+        'HAGH OID21459 2.472',
+        'PAEP OID20925 4.024',
+        'MUC16 OID21378 3.085',
+      ]);
+      expect(answer.data).toMatchObject({
+        total: 3,
+        applied_filters: 'disease "Ovarian cancer"; control healthy; adjusted p at most 0.05',
+        sorted_by:
+          'platform and panel (Olink Explore 1536, Olink Explore HT, other Olink, SomaScan), then adjusted p, lowest first, then absolute log2 fold change',
+      });
+      expect(answer.data.notice).toBeUndefined();
+      expectSameSurfaces(answer);
+    });
+
+    it('sorts by model importance descending, omits the p cutoff by default, keeps 0, and drops NULL', async () => {
+      const ovarian = await bench.call({
+        disease: 'Ovarian cancer',
+        control: 'healthy',
+        sort: 'importance',
+      });
+      expect(ovarian.data.rows.map((r) => [r.symbol, r.model_importance])).toEqual([
+        ['HAGH', 62.1],
+        ['PAEP', 12],
+        ['MUC16', 10.2],
+      ]);
+      expect(ovarian.data).toMatchObject({
+        total: 3,
+        applied_filters: 'disease "Ovarian cancer"; control healthy; with model importance',
+        sorted_by:
+          'platform and panel (Olink Explore 1536, Olink Explore HT, other Olink, SomaScan), then model importance, highest first, then model runs chosen, then absolute log2 fold change, then adjusted p',
+        notice: 'sort is importance without max_adjusted_p, so no adjusted p cutoff was applied.',
+      });
+      expectSameSurfaces(ovarian);
+
+      // Glioma all_other keeps CDH15 (importance 0, p 0.107) without max_adjusted_p, drops VEGFA (NULL).
+      const glioma = await bench.call({
+        disease: 'Glioma',
+        control: 'all_other',
+        sort: 'importance',
+      });
+      expect(glioma.data.rows.map((r) => [r.symbol, r.model_importance])).toEqual([
+        ['GFAP', 100],
+        ['CDH15', 0],
+      ]);
+      expectSameSurfaces(glioma);
+
+      // Explicit max_adjusted_p applies under importance and drops CDH15 (p 0.107 > 0.05).
+      const gliomaStrict = await bench.call({
+        disease: 'Glioma',
+        control: 'all_other',
+        sort: 'importance',
+        max_adjusted_p: 0.05,
+      });
+      expect(gliomaStrict.data.rows.map((r) => r.symbol)).toEqual(['GFAP']);
+      expect(gliomaStrict.data).toMatchObject({
+        applied_filters:
+          'disease "Glioma"; control all_other; with model importance; adjusted p at most 0.05',
+      });
+      expect(gliomaStrict.data.notice).toBeUndefined();
+      expectSameSurfaces(gliomaStrict);
+    });
+
+    it('reports all_other importance count on empty settled healthy and never prints adjusted p undefined', async () => {
+      const answer = await bench.call({
+        disease: 'Ovarian cancer',
+        genes: ['CRHR1'],
+        sort: 'importance',
+      });
+      expect(answer.data).toMatchObject({
+        rows: [],
+        groups: [],
+        total: 0,
+        applied_control: 'healthy',
+        notice:
+          'control was not given, so these rows compare with healthy people. Against all other diseases, 1 row has published model importance; repeat with control all_other. sort is importance without max_adjusted_p, so no adjusted p cutoff was applied. CRHR1 was measured in Ovarian cancer against healthy controls; none had published model importance.',
+      });
+      expect(answer.data.notice).not.toContain('undefined');
+      expectSameSurfaces(answer);
+    });
+  });
+
+  describe('min_platforms', () => {
+    it('returns agreeing proteins grouped per protein with protein-level paging and no later-group notice', async () => {
+      const answer = await bench.call({
+        disease: 'Ovarian cancer',
+        min_platforms: 2,
+      });
+      expect(answer.data).toMatchObject({
+        total: 2,
+        applied_control: 'all_other',
+        min_platforms: 2,
+        groups: [
+          { control: 'all_other', platform: 'olink', panel: 'Explore 1536', total: 2 },
+          { control: 'all_other', platform: 'olink', panel: 'Explore HT', total: 2 },
+          { control: 'all_other', platform: 'somascan', total: 2 },
+        ],
+        applied_filters:
+          'disease "Ovarian cancer"; control all_other; min_platforms 2 (adjusted p < 0.05, |log2 fold change| >= 0.5)',
+        sorted_by:
+          'agreeing technologies (most first), then largest agreeing absolute log2 fold change, then lowest agreeing adjusted p, then Ensembl ID; rows grouped per protein in order Olink Explore 1536, Olink Explore HT, SomaScan',
+        notice:
+          'control was not given; min_platforms compares across technologies against all other diseases, so control is all_other.',
+      });
+      expect(
+        answer.data.rows.map((r) => `${r.symbol}:${r.assay_id}:${r.platforms_agreeing}`),
+      ).toEqual([
+        'MUC16:OID21378:3',
+        'MUC16:OID43999:3',
+        'MUC16:seq.15565.102:3',
+        'PAEP:OID20925:2',
+        'PAEP:OID44067:2',
+        'PAEP:seq.8867.4:2',
+      ]);
+      // All 3 profiled technologies measured both proteins -> not_measured_on omitted.
+      expect(answer.data.rows.every((r) => !('not_measured_on' in r))).toBe(true);
+      expect(answer.text).toContain('**Minimum platforms:** 2');
+      expect(answer.text).toContain('**Proteins:** 2');
+      expect(answer.text).toContain('| Platforms agreeing |');
+      expect(answer.text).not.toContain('| Not measured on |');
+      expectSameSurfaces(answer);
+
+      // Protein-level pagination: limit 1 returns all 3 rows of MUC16, next_offset 1, no later-group notice.
+      const page1 = await bench.call({
+        disease: 'Ovarian cancer',
+        control: 'all_other',
+        min_platforms: '2' as never,
+        limit: 1,
+      });
+      expect(page1.data.rows.map((r) => r.symbol)).toEqual(['MUC16', 'MUC16', 'MUC16']);
+      expect(page1.data.total).toBe(2);
+      expect(page1.data.next_offset).toBe(1);
+      expect(page1.data.notice).toBeUndefined();
+      expectSameSurfaces(page1);
+
+      const page2 = await bench.call({
+        disease: 'Ovarian cancer',
+        control: 'all_other',
+        min_platforms: 2,
+        limit: 1,
+        offset: 1,
+      });
+      expect(page2.data.rows.map((r) => r.symbol)).toEqual(['PAEP', 'PAEP', 'PAEP']);
+      expect(page2.data.next_offset).toBeUndefined();
+      expectSameSurfaces(page2);
+
+      // Past-end page is empty, preserves total/groups/min_platforms, and matches surfaces.
+      const pastEnd = await bench.call({
+        disease: 'Ovarian cancer',
+        control: 'all_other',
+        min_platforms: 2,
+        offset: 2,
+      });
+      expect(pastEnd.data).toMatchObject({
+        rows: [],
+        total: 2,
+        min_platforms: 2,
+        notice: 'offset 2 is past the end: the total is 2.',
+      });
+      expect(pastEnd.data.next_offset).toBeUndefined();
+      expectSameSurfaces(pastEnd);
+    });
+
+    it('emits ignored notices for explicit sort (including fold_change) and max_adjusted_p', async () => {
+      const withSort = await bench.call({
+        disease: 'Ovarian cancer',
+        control: 'all_other',
+        min_platforms: 2,
+        sort: 'fold_change',
+      });
+      expect(withSort.data.notice).toBe(
+        'sort was ignored because min_platforms orders proteins by agreeing technologies, largest agreeing fold change, and lowest agreeing adjusted p.',
+      );
+
+      const withP = await bench.call({
+        disease: 'Ovarian cancer',
+        control: 'all_other',
+        min_platforms: 2,
+        max_adjusted_p: 0.05,
+      });
+      expect(withP.data.notice).toBe(
+        "max_adjusted_p was ignored because min_platforms applies HPA's fixed cutoffs (adjusted p < 0.05 and |log2 fold change| >= 0.5).",
+      );
+
+      const withBoth = await bench.call({
+        disease: 'Ovarian cancer',
+        control: 'all_other',
+        min_platforms: 2,
+        sort: 'importance',
+        max_adjusted_p: 0.01,
+      });
+      expect(withBoth.data.notice).toBe(
+        "sort and max_adjusted_p were ignored because min_platforms applies HPA's cross-technology cutoffs (adjusted p < 0.05 and |log2 fold change| >= 0.5) and orders by agreeing technologies.",
+      );
+    });
+
+    it('returns empty naming profiled technologies for 1- or 2-tech diseases', async () => {
+      // 1-tech disease (Glioma: Explore 1536 only)
+      const oneTech = await bench.call({
+        disease: 'Glioma',
+        control: 'all_other',
+        min_platforms: 2,
+      });
+      expect(oneTech.data).toMatchObject({
+        rows: [],
+        groups: [],
+        total: 0,
+        min_platforms: 2,
+        notice:
+          'HPA profiled Glioma on 1 technology (Olink Explore 1536), so min_platforms 2 cannot match.',
+      });
+      expectSameSurfaces(oneTech);
+
+      // 2-tech disease (Vasculitis: Explore HT + SomaScan) with min_platforms: 3
+      const twoTech = await bench.call({
+        disease: 'Vasculitis',
+        control: 'all_other',
+        min_platforms: 3,
+      });
+      expect(twoTech.data).toMatchObject({
+        rows: [],
+        groups: [],
+        total: 0,
+        min_platforms: 3,
+        notice:
+          'HPA profiled Vasculitis on 2 technologies (Olink Explore HT and SomaScan), so min_platforms 3 cannot match. Repeat with min_platforms 2.',
+      });
+      expectSameSurfaces(twoTech);
+    });
+
+    it('filters by genes and direction under min_platforms and accepts blank min_platforms as unset', async () => {
+      const filtered = await bench.call({
+        disease: 'Ovarian cancer',
+        control: 'all_other',
+        genes: ['MUC16', 'ALB'],
+        direction: 'up',
+        min_platforms: 2,
+      });
+      expect(filtered.data.total).toBe(1);
+      expect(filtered.data.rows.map((r) => r.symbol)).toEqual(['MUC16', 'MUC16', 'MUC16']);
+      expect(filtered.data.notice).toContain('ALB was measured in this comparison');
+      expectSameSurfaces(filtered);
+
+      // Blank min_platforms falls back to normal mode.
+      const normal = await bench.call({
+        disease: 'Ovarian cancer',
+        min_platforms: '' as never,
+      });
+      expect(normal.data.applied_control).toBe('healthy');
+      expect(normal.data).not.toHaveProperty('min_platforms');
+    });
+  });
+});
+
+describe('min_platforms sparse not_measured_on', () => {
+  const bench = useTool(load);
+  const withoutPaepSoma = PLASMA_TSV.split('\n')
+    .filter((line) => !/^PAEP\t.*\tseq\./.test(line))
+    .join('\n');
+  beforeEach(() => bench.readFiles([FILE, withoutPaepSoma]));
+
+  it('renders not_measured_on when sparse across rows and preserves surface parity', async () => {
+    const sparse = await bench.call({
+      disease: 'Ovarian cancer',
+      control: 'all_other',
+      min_platforms: 2,
+    });
+    expect(sparse.data.rows.find((r) => r.symbol === 'MUC16')).not.toHaveProperty(
+      'not_measured_on',
     );
+    expect(sparse.data.rows.find((r) => r.symbol === 'PAEP')).toMatchObject({
+      platforms_agreeing: 2,
+      not_measured_on: ['SomaScan'],
+    });
+    expect(sparse.text).toContain('| Not measured on |');
+    expectSameSurfaces(sparse);
+  });
+});
+
+describe('incompatible_with_min_platforms before file load', () => {
+  const bench = useTool(load);
+
+  it.each([
+    [{ min_platforms: 2 }, 'disease is required'],
+    [{ genes: ['MUC16'], min_platforms: 2 }, 'disease is required'],
+    [{ disease: 'Ovarian cancer', platform: 'olink', min_platforms: 2 }, 'platform must be any'],
+    [{ disease: 'Ovarian cancer', platform: 'somascan', min_platforms: 3 }, 'platform must be any'],
+    [
+      { disease: 'Ovarian cancer', control: 'healthy', min_platforms: 2 },
+      'control must be omitted or all_other',
+    ],
+    [
+      { disease: 'Ovarian cancer', control: 'class', min_platforms: 2 },
+      'control must be omitted or all_other',
+    ],
+  ])('refuses %j before loading the disease file', async (input, expected) => {
+    const failure = await bench.fail(input);
+    expect(failure).toMatchObject({
+      code: JsonRpcErrorCode.ValidationError,
+      reason: 'incompatible_with_min_platforms',
+      recovery:
+        'Pass disease, leave platform as any, and omit control or pass all_other, then repeat the call.',
+    });
+    expect(failure.message).toContain(expected);
+    // File was not preloaded and must not have been requested.
+    expect(bench.atlas.requests).toEqual([]);
   });
 });
 

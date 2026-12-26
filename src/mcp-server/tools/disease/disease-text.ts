@@ -12,7 +12,8 @@ export const renderDiseaseProteins = (result: DiseaseOutput): string =>
   sections(
     facts(
       ['Compared with', result.applied_control],
-      ['Rows', result.total],
+      ['Minimum platforms', result.min_platforms],
+      [result.min_platforms !== undefined ? 'Proteins' : 'Rows', result.total],
       ['Next offset', result.next_offset],
     ),
     titled(
@@ -46,6 +47,8 @@ export const renderDiseaseProteins = (result: DiseaseOutput): string =>
           'Model importance',
           'Chosen in runs',
           'Model runs',
+          'Platforms agreeing',
+          'Not measured on',
           'Assay',
           'Ensembl ID',
           'UniProt',
@@ -66,6 +69,8 @@ export const renderDiseaseProteins = (result: DiseaseOutput): string =>
           row.model_importance,
           row.model_selected_in,
           row.model_runs,
+          row.platforms_agreeing,
+          row.not_measured_on,
           row.assay_id,
           row.ensembl_id,
           row.uniprot,

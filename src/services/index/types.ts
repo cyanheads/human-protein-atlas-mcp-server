@@ -62,12 +62,21 @@ export interface InteractionPartner {
 export const DISEASE_CONTROLS = ['healthy', 'class', 'all_other'] as const;
 export type DiseaseControl = (typeof DISEASE_CONTROLS)[number];
 
+export const DISEASE_SORTS = ['fold_change', 'adjusted_p', 'importance'] as const;
+export type DiseaseSort = (typeof DISEASE_SORTS)[number];
+
 export const PLASMA_PLATFORMS = ['olink', 'somascan'] as const;
 export type PlasmaPlatform = (typeof PLASMA_PLATFORMS)[number];
 
 /** Olink assay panels, derived from the assay ID prefix (`OID2…` and `OID4…`). */
 export const OLINK_PANELS = ['Explore 1536', 'Explore HT'] as const;
 export type OlinkPanel = (typeof OLINK_PANELS)[number];
+
+/** Plasma technologies compared across platforms by `min_platforms`, in display order. */
+export const PLASMA_TECHNOLOGIES = ['Olink Explore 1536', 'Olink Explore HT', 'SomaScan'] as const;
+export type PlasmaTechnology = (typeof PLASMA_TECHNOLOGIES)[number];
+
+export type MinPlatforms = 2 | 3;
 
 /** As their makers write them, for sentences. */
 export const PLATFORM_NAMES: Readonly<Record<PlasmaPlatform, string>> = {
@@ -95,8 +104,9 @@ export interface DiseaseQuery extends DiseaseSubject {
   readonly control: DiseaseControl;
   readonly direction: 'any' | 'down' | 'up';
   readonly limit: number;
-  readonly maxAdjustedP: number;
+  readonly maxAdjustedP?: number | undefined;
   readonly offset: number;
+  readonly sort?: DiseaseSort | undefined;
 }
 
 export interface DiseaseRow {
@@ -115,9 +125,30 @@ export interface DiseaseRow {
   readonly modelRuns?: number;
   /** How many of HPA's model runs chose the protein. */
   readonly modelSelectedIn?: number;
+  /** Profiled disease technologies that did not measure this protein. Present only in `min_platforms` mode when non-empty. */
+  readonly notMeasuredOn?: readonly PlasmaTechnology[];
   /** Olink panel derived from the assay ID (`OID2…` Explore 1536, `OID4…` Explore HT). */
   readonly panel?: OlinkPanel;
   readonly platform: PlasmaPlatform;
+  /** Technologies where this protein passed HPA's cross-technology cutoffs in the same direction. Present only in `min_platforms` mode. */
+  readonly platformsAgreeing?: MinPlatforms;
+}
+
+export interface MultiPlatformQuery {
+  readonly direction: 'any' | 'down' | 'up';
+  /** Exactly as in `DiseaseEntry.name`. */
+  readonly disease: string;
+  readonly ensemblIds?: readonly string[] | undefined;
+  readonly limit: number;
+  readonly minPlatforms: MinPlatforms;
+  readonly offset: number;
+}
+
+export interface MultiPlatformPage extends DiseasePage {
+  /** Technologies profiled for `disease` under `all_other`, in canonical order. */
+  readonly profiledTechnologies: readonly PlasmaTechnology[];
+  /** Distinct proteins returned on this page (for protein-level `next_offset`). */
+  readonly proteinsReturned: number;
 }
 
 export interface DiseaseGroup {
@@ -129,7 +160,7 @@ export interface DiseaseGroup {
 export interface DiseasePage {
   /** Matching rows by platform and panel (Explore 1536, Explore HT, other Olink, SomaScan), over all pages. */
   readonly groups: readonly DiseaseGroup[];
-  /** By platform and panel, then by absolute fold change, ties by p, then assay. */
+  /** By platform and panel, then by the requested sort order, ties by assay. */
   readonly rows: readonly DiseaseRow[];
   readonly total: number;
 }
@@ -154,6 +185,8 @@ export interface DiseaseReader {
   /** Whether the file holds any row for the subject under the control. Settles an omitted `control`. */
   hasControl(subject: DiseaseSubject, control: DiseaseControl): boolean;
   search(query: DiseaseQuery): DiseasePage;
+  /** HPA's cross-technology agreement query on `all_other` rows for one disease. */
+  searchByPlatforms(query: MultiPlatformQuery): MultiPlatformPage;
 }
 
 // ── Cell lines and TCGA tumor comparisons ───────────────────────────────
