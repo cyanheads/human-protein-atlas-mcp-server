@@ -26,25 +26,50 @@ const DANGLING_JOINER = /(?:^|\s)(AND|NOT)$/;
 const LOWER_CASE_JOINER = /\s(and|or|not)\s+([a-z_]+):/;
 
 interface FieldRule {
-  /** Explicit `Any` accepted in this slot even if not listed in HPA's AJAX options. */
-  readonly acceptAnyInSlot?: number;
-  /** Exception where omitting `requireSlot` is accepted by HPA (`normal_expression:<tissue>;Any`). */
+  /** Explicit `Any` accepted in these slots even if not listed in HPA's AJAX options. */
+  readonly acceptAnyInSlots?: readonly number[];
+  /** Allow skipping parent slots and matching across the union of all parents' values. */
+  readonly allowSkipParentInSlot?: number;
+  /** Exception where omitting `requireSlot` is accepted by HPA (`normal_expression:<tissue>;Any`, `protein_class:<class>`). */
   readonly allowWithoutRequired?: (chosen: ReadonlyMap<number, readonly string[]>) => boolean;
+  /** Slots where `Any` cannot be combined with concrete values in a comma list. */
+  readonly anyOnlyAloneInSlots?: readonly number[];
   /** When this slot is skipped before a later slot, emit `Any` in its place. */
   readonly insertAnyWhenSkipped?: number;
   /** Slots that cannot be skipped over when matching a value to a later slot. */
   readonly noSkip?: readonly number[];
   /** Slot index that must be present unless `allowWithoutRequired` holds. */
   readonly requireSlot?: number;
+  /** When a parent slot holds `Any`, match across the union of all parents' values (excluding `Any`). */
+  readonly unionOnAnyParentInSlot?: number;
 }
 
 const FIELD_RULES: ReadonlyMap<string, FieldRule> = new Map<string, FieldRule>([
-  ['protein_class', { acceptAnyInSlot: 1 }],
-  ['uniprot_keyword', { requireSlot: 1 }],
+  [
+    'protein_class',
+    {
+      acceptAnyInSlots: [0, 1],
+      anyOnlyAloneInSlots: [0],
+      allowSkipParentInSlot: 1,
+      unionOnAnyParentInSlot: 1,
+      requireSlot: 1,
+      allowWithoutRequired: (chosen) => Boolean(chosen.get(0)?.some((cls) => cls !== ANY)),
+    },
+  ],
+  [
+    'uniprot_keyword',
+    {
+      acceptAnyInSlots: [0],
+      anyOnlyAloneInSlots: [0],
+      unionOnAnyParentInSlot: 1,
+      requireSlot: 1,
+    },
+  ],
   [
     'normal_expression',
     {
       noSkip: [0],
+      acceptAnyInSlots: [1],
       requireSlot: 2,
       allowWithoutRequired: (chosen) => {
         const tissues = chosen.get(0);
@@ -54,7 +79,7 @@ const FIELD_RULES: ReadonlyMap<string, FieldRule> = new Map<string, FieldRule>([
     },
   ],
   ['st_niche_category', { noSkip: [0], requireSlot: 2 }],
-  ['ce_enriched', { noSkip: [0], acceptAnyInSlot: 1, insertAnyWhenSkipped: 1 }],
+  ['ce_enriched', { noSkip: [0], acceptAnyInSlots: [1], insertAnyWhenSkipped: 1 }],
   ['conservation_category', { requireSlot: 1 }],
   ['conservation_overlap', { noSkip: [0, 1], requireSlot: 2 }],
 ]);
@@ -248,6 +273,14 @@ function readParts(
         values: [],
       };
       parts.push(current);
+    } else if (
+      rule?.anyOnlyAloneInSlots?.includes(read.slotIndex) &&
+      (read.value === ANY || current.values.includes(ANY))
+    ) {
+      throw badQuery(
+        `${field.name} (${field.slots[read.slotIndex]?.label ?? `part ${read.slotIndex + 1}`}) cannot combine Any with another value in the same part. Pass Any alone or list specific values.`,
+        { field: field.name, value: read.value },
+      );
     }
     current.values.push(read.value);
     const held = chosen.get(read.slotIndex);
@@ -319,7 +352,7 @@ function readValue(
         return { ...listed, slotIndex: index, checked: true, fromBundled: resolved.fromBundled };
       }
     }
-    if (resolved.kind === 'no_values' && rule?.acceptAnyInSlot === index) {
+    if (resolved.kind === 'no_values' && rule?.acceptAnyInSlots?.includes(index)) {
       const listed = readListed([ANY], text);
       if (listed) {
         return { ...listed, slotIndex: index, checked: true, fromBundled: resolved.fromBundled };
@@ -343,7 +376,11 @@ function resolveSlotOptions(
   const slot = field.slots[slotIndex];
   if (!slot) return { kind: 'needs_parent' };
   if (slot.values) {
-    return { kind: 'list', values: slot.values, fromBundled: slot.fromBundled === true };
+    const values =
+      rule?.acceptAnyInSlots?.includes(slotIndex) && !slot.values.includes(ANY)
+        ? [...slot.values, ANY]
+        : slot.values;
+    return { kind: 'list', values, fromBundled: slot.fromBundled === true };
   }
   if (!slot.dependent) return { kind: 'open' };
 
@@ -360,6 +397,18 @@ function resolveSlotOptions(
     );
   }
 
+  // `protein_class` accepts standalone subclasses without naming a parent class.
+  if (
+    rule?.allowSkipParentInSlot === slotIndex &&
+    parents.every((parentIndex) => !chosen.has(parentIndex))
+  ) {
+    return {
+      kind: 'list',
+      values: unionDependentValues(byParent),
+      fromBundled: slot.fromBundled === true,
+    };
+  }
+
   const parentLists: (readonly string[])[] = [];
   for (const parentIndex of parents) {
     const picked = chosen.get(parentIndex);
@@ -367,9 +416,17 @@ function resolveSlotOptions(
     parentLists.push(picked);
   }
 
-  const keys = parentCombinations(parentLists);
   const parentLabel = parentLists.map((list) => list.join(', ')).join('; ');
   const fromBundled = isBundledChoice(field, slot, parents, parentLists);
+
+  if (
+    rule?.unionOnAnyParentInSlot === slotIndex &&
+    parentLists.some((list) => list.length === 1 && list[0] === ANY)
+  ) {
+    return { kind: 'list', values: unionDependentValues(byParent), parentLabel, fromBundled };
+  }
+
+  const keys = parentCombinations(parentLists);
 
   const values: string[] = [];
   let sawMissing = false;
@@ -388,10 +445,20 @@ function resolveSlotOptions(
   if (values.length === 0) {
     return { kind: 'no_values', parentLabel, fromBundled };
   }
-  if (rule?.acceptAnyInSlot === slotIndex && !values.includes(ANY)) {
+  if (rule?.acceptAnyInSlots?.includes(slotIndex) && !values.includes(ANY)) {
     values.push(ANY);
   }
   return { kind: 'list', values: [...new Set(values)], parentLabel, fromBundled };
+}
+
+function unionDependentValues(byParent: ReadonlyMap<string, readonly string[]>): string[] {
+  const all = new Set<string>();
+  for (const list of byParent.values()) {
+    for (const item of list) {
+      if (item !== ANY) all.add(item);
+    }
+  }
+  return [...all];
 }
 
 function resolveSkippedNormalExpression(
@@ -530,11 +597,17 @@ function unknownValue(
   const miss = `"${value}" is not a value of ${field.name}${part}${forParent}`;
 
   if (fold(value) !== fold(ANY)) {
-    const holder = field.slots.find(
+    const holderIndex = field.slots.findIndex(
       (candidate, index) => index !== slotIndex && slotContainsValue(candidate, value),
     );
+    const holder = holderIndex === -1 ? undefined : field.slots[holderIndex];
     if (holder) {
-      const open = field.slots.some(slotHasAny) ? ', and Any leaves one open' : '';
+      const skippedAcceptAny =
+        holderIndex > slotIndex &&
+        field.slots
+          .slice(slotIndex, holderIndex)
+          .every((candidate, offset) => slotAcceptsAny(candidate, slotIndex + offset, rule));
+      const open = skippedAcceptAny ? ', and Any leaves one open' : '';
       return badQuery(
         `${miss}, but one of its part ${holder.label}. The parts stand in the order ${orderOf(field)}${open}.`,
         { field: field.name, value, nearest: [] },
@@ -574,6 +647,14 @@ function slotContainsValue(slot: SearchFieldSlot, value: string): boolean {
     for (const item of list) all.add(item);
   }
   return createSearchNameList(all).find(value) !== undefined;
+}
+
+function slotAcceptsAny(
+  slot: SearchFieldSlot,
+  slotIndex: number,
+  rule: FieldRule | undefined,
+): boolean {
+  return (rule?.acceptAnyInSlots?.includes(slotIndex) ?? false) || slotHasAny(slot);
 }
 
 function slotHasAny(slot: SearchFieldSlot): boolean {

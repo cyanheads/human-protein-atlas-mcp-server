@@ -641,4 +641,217 @@ describe('dependent search fields', () => {
       refusal('Biomarker genes has no Subclass'),
     );
   });
+
+  it('accepts normal_expression:<tissue>;Any and <tissue>;Any;<level> for all 22 single-cell-type tissues and all 59 tissues', () => {
+    const field = snapshot.fields.get('normal_expression');
+    const tissues = (field?.slots[0]?.values ?? []).filter((value) => value !== 'Any');
+    const cellsByTissue = field?.slots[1]?.dependent?.byParent;
+    expect(tissues).toHaveLength(59);
+    const singleCellTissues = tissues.filter(
+      (tissue) => !(cellsByTissue?.get(tissue) ?? []).includes('Any'),
+    );
+    expect(singleCellTissues).toHaveLength(22);
+
+    for (const tissue of tissues) {
+      const anyOnly = parseAdvancedQuery(snapshot, `normal_expression:${tissue};Any`);
+      expect(anyOnly.clauses[0]).toMatchObject({
+        text: `normal_expression:${tissue};Any`,
+        usesBundledOptions: true,
+      });
+      expect(anyOnly.clauses[0]?.notice).toBeUndefined();
+      expect(anyOnly.unchecked).toEqual([]);
+
+      const withLevel = parseAdvancedQuery(snapshot, `normal_expression:${tissue};any;high`);
+      expect(withLevel.clauses[0]).toMatchObject({
+        text: `normal_expression:${tissue};Any;High`,
+        usesBundledOptions: true,
+      });
+      expect(withLevel.unchecked).toEqual([]);
+    }
+
+    for (const tissue of singleCellTissues) {
+      const cell = cellsByTissue?.get(tissue)?.[0];
+      expect(cell).toBeDefined();
+      expect(() => textsOf(`normal_expression:${tissue}`)).toThrow(refusal('Expression'));
+      expect(() => textsOf(`normal_expression:${tissue};${cell}`)).toThrow(refusal('Expression'));
+    }
+    expect(() => textsOf('normal_expression:Any;Any')).toThrow(refusal('Expression'));
+    expect(textsOf('normal_expression:Heart muscle,Prostate;Any')).toEqual([
+      'normal_expression:Heart muscle,Prostate;Any',
+    ]);
+    expect(textsOf('normal_expression:Stomach;Any;High,Medium')).toEqual([
+      'normal_expression:Stomach;Any;High,Medium',
+    ]);
+  });
+
+  it('accepts standalone, comma-separated, and Any;-prefixed protein_class subclasses while refusing wrong parents', () => {
+    const subsByClass = snapshot.fields.get('protein_class')?.slots[1]?.dependent?.byParent;
+    const allSubclasses = [
+      ...new Set(
+        Array.from(subsByClass?.values() ?? []).flatMap((list) =>
+          list.filter((value) => value !== 'Any'),
+        ),
+      ),
+    ];
+    expect(allSubclasses).toHaveLength(181);
+
+    for (const subclass of allSubclasses) {
+      const standalone = parseAdvancedQuery(snapshot, `protein_class:${subclass}`);
+      expect(standalone.clauses[0]).toMatchObject({
+        text: `protein_class:${subclass}`,
+        usesBundledOptions: true,
+      });
+      expect(standalone.clauses[0]?.notice).toBeUndefined();
+      expect(standalone.unchecked).toEqual([]);
+
+      const withAny = parseAdvancedQuery(snapshot, `protein_class:Any;${subclass}`);
+      expect(withAny.clauses[0]).toMatchObject({
+        text: `protein_class:Any;${subclass}`,
+        usesBundledOptions: true,
+      });
+      expect(withAny.clauses[0]?.notice).toBeUndefined();
+      expect(withAny.unchecked).toEqual([]);
+    }
+
+    expect(
+      parseAdvancedQuery(snapshot, 'protein_class:Kinases,Oxidoreductases').clauses[0],
+    ).toMatchObject({
+      text: 'protein_class:Kinases,Oxidoreductases',
+      usesBundledOptions: true,
+    });
+    expect(
+      parseAdvancedQuery(snapshot, 'protein_class:Kinases,Biotech drugs').clauses[0],
+    ).toMatchObject({
+      text: 'protein_class:Kinases,Biotech drugs',
+      usesBundledOptions: true,
+    });
+    expect(
+      parseAdvancedQuery(snapshot, 'protein_class:any;kinases,biotech drugs').clauses[0],
+    ).toMatchObject({
+      text: 'protein_class:Any;Kinases,Biotech drugs',
+      usesBundledOptions: true,
+    });
+    expect(
+      textsOf(
+        'chromosome:7 AND protein_class:\u201cKinases\u201d NOT protein_class:Any;Biotech drugs',
+      ),
+    ).toEqual(['chromosome:7', 'protein_class:Kinases', 'NOT protein_class:Any;Biotech drugs']);
+
+    expect(() => textsOf('protein_class:Biomarker genes;Oxidoreductases')).toThrow(
+      refusal('Biomarker genes has no Subclass'),
+    );
+    expect(() => textsOf('protein_class:Enzymes;Biotech drugs')).toThrow(
+      refusal('FDA approved drug targets has "Biotech drugs".'),
+    );
+    expect(() => textsOf('protein_class:Kinasez')).toThrow(
+      refusal('Did you mean Kinases or Ligase?', { nearest: ['Kinases', 'Ligase'] }),
+    );
+    expect(() => textsOf('protein_class:Any;NotASubclass')).toThrow(refusal('not a value'));
+    expect(() => textsOf('protein_class:Any')).toThrow(refusal('Subclass'));
+    expect(() => textsOf('protein_class:Any;Any')).toThrow(refusal('not a value'));
+    expect(() => textsOf('protein_class:Kinases;Oxidoreductases')).toThrow(refusal('one too many'));
+
+    const newer = { ...snapshot, release: { version: '27.0', date: '2027-11-01' } };
+    expect(() => parseAdvancedQuery(newer, 'protein_class:Any;NotASubclass')).toThrow(
+      refusal('Dependent search values are from release 26.0 and HPA now serves 27.0'),
+    );
+  });
+
+  it('accepts uniprot_keyword:Any;<keyword> across all 3 categories while refusing standalone keywords', () => {
+    const keywordsByCat = snapshot.fields.get('uniprot_keyword')?.slots[1]?.dependent?.byParent;
+    const allKeywords = [...new Set(Array.from(keywordsByCat?.values() ?? []).flat())];
+    expect(allKeywords).toHaveLength(507);
+
+    for (const keyword of allKeywords) {
+      const parsed = parseAdvancedQuery(snapshot, `uniprot_keyword:Any;${keyword}`);
+      expect(parsed.clauses[0]?.text).toBe(`uniprot_keyword:Any;${keyword}`);
+      expect(parsed.clauses[0]?.usesBundledOptions).toBeUndefined();
+      expect(parsed.unchecked).toEqual([]);
+    }
+
+    expect(textsOf('uniprot_keyword:any;epilepsy,kinase')).toEqual([
+      'uniprot_keyword:Any;Epilepsy,Kinase',
+    ]);
+    expect(() => textsOf('uniprot_keyword:Epilepsy')).toThrow(
+      refusal(
+        '"Epilepsy" is not a value of uniprot_keyword (Category), but one of its part Keyword. The parts stand in the order Category; Keyword, and Any leaves one open.',
+      ),
+    );
+    expect(() => textsOf('uniprot_keyword:Any')).toThrow(refusal('Keyword'));
+    expect(() => textsOf('uniprot_keyword:Any;Any')).toThrow(refusal('not a value'));
+    expect(() => textsOf('uniprot_keyword:Any;NotAKeyword')).toThrow(refusal('not a value'));
+    expect(() => textsOf('uniprot_keyword:Biological process;Epilepsy')).toThrow(
+      refusal('Disease'),
+    );
+
+    const newer = { ...snapshot, release: { version: '27.0', date: '2027-11-01' } };
+    try {
+      parseAdvancedQuery(newer, 'uniprot_keyword:Any;NotAKeyword');
+      expect.unreachable();
+    } catch (error) {
+      expect((error as Error).message).not.toContain('Dependent search values are from release');
+    }
+  });
+
+  it('appends ", and Any leaves one open" only when every skipped slot accepts Any', () => {
+    // Skipped slot 0 (Data) does NOT accept Any even though slot 1 (Species) does.
+    try {
+      textsOf('conservation_overlap:Mouse');
+      expect.unreachable();
+    } catch (error) {
+      const message = (error as Error).message;
+      expect(message).toContain('one of its part Species');
+      expect(message).toContain('Data; Species; Category.');
+      expect(message).not.toContain('and Any leaves one open');
+    }
+
+    // Skipped slot 0 (Tissue) of ce_enriched does NOT accept Any even though slot 1 does.
+    try {
+      textsOf('ce_enriched:Very high');
+      expect.unreachable();
+    } catch (error) {
+      const message = (error as Error).message;
+      expect(message).toContain('one of its part Enrichment');
+      expect(message).not.toContain('and Any leaves one open');
+    }
+
+    // Reversed order (holder is an earlier slot, nothing skipped): never suggests Any.
+    try {
+      textsOf('tissue_category_rna:Liver;Liver');
+      expect.unreachable();
+    } catch (error) {
+      const message = (error as Error).message;
+      expect(message).toContain('one of its part Tissue');
+      expect(message).not.toContain('and Any leaves one open');
+    }
+
+    // Skipped slot 1 (Species) DOES accept Any.
+    expect(() => textsOf('conservation_overlap:Brain;Complete overlap (Region elevated)')).toThrow(
+      refusal('Data; Species; Category, and Any leaves one open.'),
+    );
+  });
+
+  it('refuses mixing Any with concrete parent values in protein_class and uniprot_keyword slot 0', () => {
+    for (const bad of [
+      'protein_class:Enzymes,Any',
+      'protein_class:Any,Enzymes',
+      'protein_class:Enzymes,Any;Biotech drugs',
+      'protein_class:Any,Enzymes;Kinases',
+      'protein_class:Enzymes,Transporters,Any;Kinases',
+      'uniprot_keyword:Biological process,Any;Epilepsy',
+      'uniprot_keyword:Any,Disease;Epilepsy',
+    ]) {
+      expect(() => textsOf(bad), bad).toThrow(refusal('cannot combine Any with another value'));
+    }
+
+    // Valid controls remain accepted: Any alone, multi-concrete parents, and native Any combinations.
+    expect(textsOf('protein_class:Any;Kinases')).toEqual(['protein_class:Any;Kinases']);
+    expect(textsOf('protein_class:Enzymes,Transporters')).toEqual([
+      'protein_class:Enzymes,Transporters',
+    ]);
+    expect(textsOf('uniprot_keyword:Any;Epilepsy')).toEqual(['uniprot_keyword:Any;Epilepsy']);
+    expect(textsOf('normal_expression:Liver;Hepatocytes,Any;High')).toEqual([
+      'normal_expression:Liver;Hepatocytes,Any;High',
+    ]);
+  });
 });
